@@ -1,0 +1,30 @@
+name: main-source-guard
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  dev-only:
+    name: dev-only
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require a dev branch from this repository
+        shell: bash
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REF" = "dev" ] && [ "$HEAD_REPO" = "$BASE_REPO" ]; then
+            echo "Allowed: this pull request comes from 'dev' in $BASE_REPO."
+            exit 0
+          fi
+
+          echo "::error::Pull requests to main must come from the dev branch of this repository."
+          echo "This pull request comes from '${HEAD_REF}' in '${HEAD_REPO}'."
+          echo "Merge your work into dev first, then open dev -> main."
+          exit 1

@@ -1,0 +1,50 @@
+name: Bug
+description: Something broke, looks wrong, or does not match the docs.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe what you saw, not what you think the fix is. Do not paste secrets or real student data.
+        AI rule: ask for explanations, not code - see [AI usage policy](https://github.com/Jimuelle07/IskoCheck/blob/main/docs/ai-policy.md).
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps starting from a fresh browser session.
+      value: |
+        1. 
+        2. 
+        3. 
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+      description: What should happen, quoting the docs or the exact UI string if it exists.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: What happens instead. Include the error message or status code if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Drag an image in. For UI bugs, take it at a 360 px wide phone viewport.
+    validations:
+      required: false
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and phone width
+      description: Browser and version, plus the viewport width in pixels.
+      placeholder: Chrome 141 on Windows, 360 px wide
+    validations:
+      required: true
