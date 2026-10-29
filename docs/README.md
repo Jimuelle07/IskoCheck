@@ -13,6 +13,11 @@ Build docs for IskoCheck, an ASP.NET Core MVC app (.NET 10, SQL Server) that imp
 | [setup.md](setup.md) | Local setup: prerequisites, one-time scaffold, after-clone steps, common tasks, phone testing, troubleshooting. |
 | [testing.md](testing.md) | Test strategy, named tests mapped to FRs, manual review checklists. |
 | [roadmap.md](roadmap.md) | Build milestones M0–M7 with scope, FRs closed and exit checks. |
+| [ai-policy.md](ai-policy.md) | How the team may use AI while building: allowed explanations and reviews, what must not be pasted, and how to disclose it. |
+
+## Contributing
+
+Branch model, pull request rules and the daily git flow are in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Reading order
 

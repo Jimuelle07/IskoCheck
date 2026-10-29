@@ -1,0 +1,74 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: build-test
+    runs-on: ubuntu-latest
+
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "IskoCheck_CiOnly_2026"
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P IskoCheck_CiOnly_2026 -C -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+          --health-start-period 20s
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Check whether IskoCheck.sln exists
+        id: check
+        shell: bash
+        run: |
+          if [ -f IskoCheck.sln ]; then
+            echo "has_sln=true" >> "$GITHUB_OUTPUT"
+            echo "IskoCheck.sln found: build and test will run."
+          else
+            echo "has_sln=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::IskoCheck.sln does not exist yet, so build and test are skipped until milestone M0 adds the solution."
+          fi
+
+      - name: Set up .NET
+        if: steps.check.outputs.has_sln == 'true'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore local tools
+        if: steps.check.outputs.has_sln == 'true'
+        run: dotnet tool restore
+
+      - name: Restore packages
+        if: steps.check.outputs.has_sln == 'true'
+        run: dotnet restore IskoCheck.sln
+
+      - name: Build
+        if: steps.check.outputs.has_sln == 'true'
+        run: dotnet build IskoCheck.sln --no-restore -c Release
+
+      - name: Test
+        if: steps.check.outputs.has_sln == 'true'
+        env:
+          ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=IskoCheck_Test;User Id=sa;Password=IskoCheck_CiOnly_2026;TrustServerCertificate=True"
+        run: dotnet test IskoCheck.sln --no-build -c Release

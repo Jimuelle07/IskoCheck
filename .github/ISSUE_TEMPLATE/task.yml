@@ -1,0 +1,125 @@
+name: Task
+description: A unit of build work for one milestone (M0-M7). Read the docs before starting.
+title: "M0-00 "
+labels: ["task"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for build tasks that already exist in the milestone plans.
+        Do not write code in this issue. Questions about the task go in the comments.
+        AI rule: ask for explanations, not code - see [AI usage policy](https://github.com/Jimuelle07/IskoCheck/blob/main/docs/ai-policy.md).
+  - type: textarea
+    id: what-is-it
+    attributes:
+      label: What is it?
+      description: Explain the concept and the component in plain words, so a beginner understands what is being built.
+      placeholder: e.g. A SignalR hub is a server endpoint that keeps a connection open and pushes messages to connected browsers.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why do we need it?
+      description: Which FSD requirement, user story or business rule does it serve, and who benefits (student, office rep, admin)?
+      placeholder: FR-002, US-004 - students see the live board within 60 seconds on the same phone.
+    validations:
+      required: true
+  - type: textarea
+    id: how-it-talks
+    attributes:
+      label: How it talks to other parts
+      description: Which classes, controllers, services or pages call it, what data flows in and out, and the request flow.
+      placeholder: Browser -> BoardController.Index -> StatusResolver -> AppDbContext
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: One or two sentences describing the finished behaviour.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance checklist
+      description: Concrete, checkable items. Include exact test names from docs/testing.md and exact UI strings where they apply.
+      value: |
+        - [ ] 
+        - [ ] 
+        - [ ] 
+    validations:
+      required: true
+  - type: textarea
+    id: hints
+    attributes:
+      label: Step-by-step hints (no code)
+      description: Numbered prose steps naming files, classes and concepts. No C#, Razor, SQL or JavaScript.
+      value: |
+        1. 
+        2. 
+        3. 
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files to touch
+      description: Expected paths, following the folder layout in docs/architecture.md.
+      placeholder: src/IskoCheck.Web/Controllers/BoardController.cs
+    validations:
+      required: true
+  - type: textarea
+    id: read-first
+    attributes:
+      label: Read first
+      description: Doc sections and official learn links to read before starting.
+      placeholder: |
+        - https://github.com/Jimuelle07/IskoCheck/blob/main/docs/features.md#f-002-public-status-board
+        - https://learn.microsoft.com/aspnet/core/signalr/introduction
+    validations:
+      required: true
+  - type: textarea
+    id: ask-ai
+    attributes:
+      label: Ask your AI tutor
+      description: Three to five questions that ask for explanation, concepts or debugging help. Never "write the code for me".
+      placeholder: |
+        - Why does the board need a server-side resolver instead of reading the newest status row directly?
+    validations:
+      required: true
+  - type: input
+    id: depends-on
+    attributes:
+      label: Depends on
+      description: Task keys this task needs first (e.g. M3-01, M3-02), or None.
+      placeholder: None
+    validations:
+      required: true
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: Milestone
+      description: Add the matching milestone label after creating the issue.
+      options:
+        - M0-scaffold
+        - M1-data-admin
+        - M2-rep-posting
+        - M3-board-realtime
+        - M4-reports-confirmations
+        - M5-suspensions
+        - M6-map
+        - M7-metrics-review
+    validations:
+      required: true
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: Difficulty
+      options:
+        - Beginner
+        - Intermediate
+        - Advanced
+    validations:
+      required: true

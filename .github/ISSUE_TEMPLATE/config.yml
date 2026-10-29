@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Setup help
+    url: https://github.com/Jimuelle07/IskoCheck/blob/main/docs/setup.md
+    about: Prerequisites, first-time scaffold, after-clone steps and troubleshooting.
+  - name: How we work
+    url: https://github.com/Jimuelle07/IskoCheck/blob/main/CONTRIBUTING.md
+    about: Branch model, pull request rules and the daily git flow.
+  - name: AI usage policy
+    url: https://github.com/Jimuelle07/IskoCheck/blob/main/docs/ai-policy.md
+    about: What AI may and may not do for this project.

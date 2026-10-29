@@ -1,0 +1,160 @@
+# Contributing to IskoCheck
+
+This guide is for a team of four student beginners. It covers only how we work together in git and on GitHub. For installing the app, connecting to SQL Server and running tests, read [docs/setup.md](docs/setup.md).
+
+AI rule in one line: AI explains, reviews and debugs with you, but you write the code. Read [docs/ai-policy.md](docs/ai-policy.md) before your first task.
+
+## 1. The branch model
+
+We use three kinds of branches and nobody pushes directly to the two long-lived ones.
+
+| Branch | What it is | Who changes it |
+|---|---|---|
+| `main` | Released, stable, always buildable and usable. | Only pull requests from `dev`, merged with a merge commit. |
+| `dev` | Integration branch. All finished work lands here first. | Only pull requests from `feature/*` and `fix/*` branches, squash merged. |
+| `feature/<issue#>-short-name`, `fix/<issue#>-short-name` | One issue of work, owned by one person. | You, on your own fork-free local copy, then pushed to `origin`. |
+
+Two checks protect the model:
+
+- `ci` runs on every pull request to `dev` and `main`, and on every push to them. The required job is `build-test`.
+- `main-source-guard` runs on pull requests to `main`. The job `dev-only` fails unless the pull request head branch is `dev` and comes from this repository, so work cannot reach `main` without passing through `dev`.
+
+Because `dev` to `main` is always a merge commit and never a squash, the two histories stay aligned: every commit on `dev` is also on `main`, so the next `dev` to `main` pull request has nothing to replay.
+
+## 2. Name your branch
+
+Pattern: `feature/<issue#>-short-name` or `fix/<issue#>-short-name`.
+
+- `feature/14-admin-offices-crud`
+- `fix/27-board-card-not-refreshing`
+
+Use the issue number from the project board, lowercase words, hyphens between words. Keep it under about 40 characters.
+
+## 3. The daily flow, step by step
+
+### Step 1: start from a fresh `dev`
+
+```bash
+git switch dev
+git pull origin dev
+```
+
+Never start a branch from an old `dev`. If `git pull` brings changes, that is normal.
+
+### Step 2: create your branch
+
+```bash
+git switch -c feature/14-admin-offices-crud
+```
+
+One branch, one issue. If the issue turns out to be two issues, finish one and open a new branch for the other.
+
+### Step 3: build in small commits
+
+```bash
+git status
+git add src/IskoCheck.Web/Controllers/OfficesController.cs
+git commit -m "feat(admin): list offices ordered by name"
+```
+
+Commit when something small works, not once at the end. See [commit messages](#4-commit-messages).
+
+### Step 4: keep up with `dev` while you work
+
+```bash
+git switch dev
+git pull origin dev
+git switch feature/14-admin-offices-crud
+git merge dev
+```
+
+Resolve conflicts in your editor, run `dotnet test`, then commit the merge. Merge `dev` into your branch at least once a day so conflicts stay small.
+
+### Step 5: run the checks before you ask for review
+
+```bash
+dotnet build
+dotnet test
+dotnet run --project src/IskoCheck.Web
+```
+
+Open the app in a browser narrowed to 360 px wide and click through your change. For UI work, take the screenshots you will attach to the pull request.
+
+### Step 6: push and open a pull request to `dev`
+
+```bash
+git push -u origin feature/14-admin-offices-crud
+```
+
+Then on GitHub, open a pull request from your branch into `dev`. The pull request template asks for `Closes #<issue>`, what changed, and how to test it. Fill all of it, including the AI use field.
+
+### Step 7: get one approval and a green `build-test`
+
+A teammate reviews the diff and the steps in "How to test". Reviewers check the acceptance checklist of the issue, not just whether the code compiles. If `ci` fails, read the failing step in the Actions log and push a fix to the same branch.
+
+### Step 8: squash merge into `dev`
+
+Use **Squash and merge** on the pull request. That turns your branch into one commit on `dev`, which keeps the integration history readable. After the merge, GitHub closes the issue through `Closes #<issue>`, and you delete the branch.
+
+### Step 9: release to `main`
+
+When `dev` holds a milestone that meets its exit check in [docs/roadmap.md](docs/roadmap.md), open a pull request from `dev` into `main` and use **Create a merge commit**, never squash. `dev-only` must pass and the reviewer must approve. Never push to `main` directly.
+
+```bash
+git switch main
+git pull origin main
+```
+
+after the merge, so your local `main` matches.
+
+## 4. Commit messages
+
+Use Conventional Commits: `type(scope): summary`.
+
+| Type | Use for |
+|---|---|
+| `feat` | New behaviour a user can see |
+| `fix` | A bug you found and fixed |
+| `test` | Tests only |
+| `docs` | Documentation only |
+| `chore` | Tooling, packages, configuration, workflow files |
+| `refactor` | Same behaviour, cleaner code |
+
+Scopes that match our areas: `status`, `board`, `window`, `reports`, `suspensions`, `map`, `metrics`, `admin`, `auth`, `db`, `ci`, `docs`.
+
+Good examples:
+
+- `feat(status): add mobile posting form for assigned windows`
+- `fix(board): keep card colours after a SignalR reconnect`
+- `test(resolver): cover the closed-window stale case`
+
+Write the summary in the imperative mood: "add", not "added" or "adds". Keep it under 72 characters, no trailing period.
+
+## 5. Pull request rules
+
+- One issue per pull request. Do not mix a bug fix with a feature.
+- Target `dev`, except the milestone releases that target `main` from `dev`.
+- One approving review from a teammate who is not the author.
+- `build-test` green. A pull request is not ready for review while `ci` is red.
+- Screenshots at 360 px for any visible change.
+- No secrets in the diff: connection strings, `Seed:AdminPassword`, `Device:Salt` and API keys go in user-secrets or environment variables, never in `appsettings*.json`.
+- No payment fields, no staff or student names on public pages (FR-013, FR-014).
+- If you changed a name, route, rule or table, update the matching doc in `docs/` inside the same pull request.
+
+## 6. Picking work from the project board
+
+1. Open the project board and read the milestone you are on in [docs/roadmap.md](docs/roadmap.md).
+2. Choose a card whose **Depends on** tasks are already closed, preferring `good first issue` when you are new.
+3. Assign the issue to yourself and move the card to **In progress**. This is how everyone knows who owns the file set.
+4. Create the branch, work, and move the card to **In review** when you open the pull request.
+5. The card moves to **Done** automatically when the pull request merges, or you move it after the merge.
+
+Shared files (`Program.cs`, `AppDbContext`, `_Layout.cshtml`, `StatusResolver`) belong to one owner at a time. If your task needs one of them, say so in the issue and in the pull request before you start editing.
+
+## 7. Where to get help
+
+- Setup, database and troubleshooting: [docs/setup.md](docs/setup.md)
+- What to build and the exact strings: [docs/features.md](docs/features.md)
+- Test names and manual checklists: [docs/testing.md](docs/testing.md)
+- AI usage limits and how to ask: [docs/ai-policy.md](docs/ai-policy.md)
+- Ask a teammate in the pull request or issue thread, and paste the exact error text and what you already tried.
