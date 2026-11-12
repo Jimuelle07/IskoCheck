@@ -55,3 +55,6 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# LibMan
+src/IskoCheck.Web/wwwroot/lib/
