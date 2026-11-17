@@ -1,0 +1,115 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using IskoCheck.Web.Models;
+using IskoCheck.Web.ViewModels;
+
+namespace IskoCheck.Web.Controllers;
+
+public class AccountController : Controller
+{
+    private const string InvalidLoginMessage = "Invalid email or password.";
+    private const string LockedOutMessage = "Too many failed attempts. Try again in a few minutes.";
+    private const string PasswordChangedMessage = "Your password has been changed.";
+
+    private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly UserManager<ApplicationUser> _userManager;
+
+    public AccountController(SignInManager<ApplicationUser> signInManager, UserManager<ApplicationUser> userManager)
+    {
+        _signInManager = signInManager;
+        _userManager = userManager;
+    }
+
+    [HttpGet]
+    public IActionResult Login(string? returnUrl = null)
+    {
+        return View(new LoginViewModel { ReturnUrl = returnUrl });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Login(LoginViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var user = await _userManager.FindByEmailAsync(model.Email);
+
+        // Refuse inactive accounts before checking the password, so they never get a session
+        // or a failed-attempt increment. The generic message hides whether the email exists.
+        if (user is null || !user.IsActive)
+        {
+            ModelState.AddModelError(string.Empty, InvalidLoginMessage);
+            return View(model);
+        }
+
+        var result = await _signInManager.PasswordSignInAsync(user, model.Password, isPersistent: false, lockoutOnFailure: true);
+        if (result.Succeeded)
+        {
+            return RedirectToLocal(model.ReturnUrl);
+        }
+
+        ModelState.AddModelError(string.Empty, result.IsLockedOut ? LockedOutMessage : InvalidLoginMessage);
+        return View(model);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Logout()
+    {
+        await _signInManager.SignOutAsync();
+        return RedirectToAction(nameof(HomeController.Index), "Home");
+    }
+
+    [HttpGet]
+    public IActionResult AccessDenied(string? returnUrl = null)
+    {
+        return View();
+    }
+
+    [HttpGet, Authorize]
+    public IActionResult ChangePassword()
+    {
+        return View(new ChangePasswordViewModel());
+    }
+
+    [HttpPost, Authorize, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        // A deactivated user must not keep acting with an old cookie (FR-003).
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null || !user.IsActive)
+        {
+            await _signInManager.SignOutAsync();
+            return RedirectToAction(nameof(Login));
+        }
+
+        var result = await _userManager.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error.Description);
+            }
+            return View(model);
+        }
+
+        // The security stamp changed, so reissue the cookie to keep this session valid.
+        await _signInManager.RefreshSignInAsync(user);
+        TempData["StatusMessage"] = PasswordChangedMessage;
+        return RedirectToAction(nameof(ChangePassword));
+    }
+
+    private IActionResult RedirectToLocal(string? returnUrl)
+    {
+        return Url.IsLocalUrl(returnUrl)
+            ? LocalRedirect(returnUrl!)
+            : RedirectToAction(nameof(HomeController.Index), "Home");
+    }
+}
