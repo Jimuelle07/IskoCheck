@@ -27,6 +27,7 @@ Closes #<issue number>
 
 ## Checklist
 
+- [ ] The required `ci / build-test` check is green (merging into `dev` and `main` is blocked while it is red)
 - [ ] `dotnet test` passes locally
 - [ ] Screenshots attached for any UI change, taken at a 360 px wide phone viewport
 - [ ] No secrets committed (passwords, connection strings, keys live in user-secrets or environment variables only)
