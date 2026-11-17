@@ -2,5 +2,6 @@ namespace IskoCheck.Tests;
 
 public class CiFailProbe
 {
-    private readonly int _x = "not an int";
+    [Fact]
+    public void CiMustFail() => Assert.Fail("Deliberate failure to prove CI runs tests (#13)");
 }
