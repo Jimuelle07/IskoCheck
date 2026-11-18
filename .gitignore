@@ -58,3 +58,6 @@ nunit-*.xml
 
 # LibMan
 src/IskoCheck.Web/wwwroot/lib/
+bin/
+obj/
+.vs/
