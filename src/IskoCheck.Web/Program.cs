@@ -44,6 +44,14 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
+// Local-only phase: bring the schema up to date and seed before serving requests.
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    await DbSeeder.SeedAsync(scope.ServiceProvider);
+}
+
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
