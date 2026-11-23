@@ -1,0 +1,67 @@
+@model WindowIndexViewModel
+@{
+    ViewData["Title"] = "Windows";
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h3 mb-0">Windows</h1>
+    <a class="btn btn-primary" asp-action="Create">Create window</a>
+</div>
+
+<form method="get" asp-action="Index" class="d-flex flex-column flex-sm-row align-items-sm-end gap-2 mb-3">
+    <div>
+        <label asp-for="OfficeId" class="form-label small"></label>
+        <select asp-for="OfficeId" asp-items="Model.Offices" class="form-select form-select-sm"></select>
+    </div>
+    <div>
+        <button type="submit" class="btn btn-outline-secondary btn-sm">Filter</button>
+    </div>
+</form>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-3">
+    @foreach (var window in Model.Windows)
+    {
+        <div class="col card h-100">
+            <div class="card-body p-3">
+                <h5 class="card-title small">@window.Name</h5>
+                <p class="card-text text-body-secondary small">
+                    @window.OfficeName
+                </p>
+                <p class="card-text small">
+                    <span class="badge bg-primary me-1">@window.RoleLabel</span>
+                    <span class="badge bg-secondary me-1">Sort: @window.SortOrder</span>
+                    @if (window.IsActive)
+                    {
+                        <span class="badge bg-success">Active</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Inactive</span>
+                    }
+                </p>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@window.Id">Edit</a>
+                    @if (window.IsActive)
+                    {
+                        <form method="post" asp-action="Deactivate" asp-route-id="@window.Id">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form method="post" asp-action="Reactivate" asp-route-id="@window.Id">
+                            <button type="submit" class="btn btn-sm btn-outline-success">Reactivate</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (Model.Windows.Count == 0)
+{
+    <div class="col-12 py-4 text-center text-body-secondary">
+        No windows found.
+    </div>
+}
