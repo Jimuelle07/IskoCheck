@@ -59,7 +59,7 @@ public class AccountController : Controller
     public async Task<IActionResult> Logout()
     {
         await _signInManager.SignOutAsync();
-        return RedirectToAction(nameof(HomeController.Index), "Home");
+        return RedirectToAction(nameof(BoardController.Index), "Board");
     }
 
     [HttpGet]
@@ -111,6 +111,6 @@ public class AccountController : Controller
     {
         return Url.IsLocalUrl(returnUrl)
             ? LocalRedirect(returnUrl!)
-            : RedirectToAction(nameof(HomeController.Index), "Home");
+            : RedirectToAction(nameof(BoardController.Index), "Board");
     }
 }

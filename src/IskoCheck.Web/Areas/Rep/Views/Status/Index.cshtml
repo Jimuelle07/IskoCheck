@@ -5,6 +5,15 @@
 
 <h1 class="h3 mb-3">My windows</h1>
 
+@if (TempData["StatusMessage"] is string msg)
+{
+    <div class="alert alert-success" role="status">@msg</div>
+}
+@if (TempData["StatusError"] is string err)
+{
+    <div class="alert alert-danger" role="alert">@err</div>
+}
+
 @if (Model.Count == 0)
 {
     <div class="alert alert-info" role="status">

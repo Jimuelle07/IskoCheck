@@ -1,0 +1,10 @@
+@model List<IskoCheck.Web.ViewModels.BoardCardViewModel>
+@{
+    ViewData["Title"] = "Board";
+}
+
+<h1 class="h3 mb-3">Office status board</h1>
+
+<div id="board-cards">
+    <partial name="_Cards" model="Model" />
+</div>
