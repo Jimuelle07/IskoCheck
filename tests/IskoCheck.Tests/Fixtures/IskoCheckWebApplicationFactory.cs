@@ -1,10 +1,38 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Time.Testing;
 
-namespace IskoCheck.Tests.Fixtures
+public class IskoCheckWebApplicationFactory : WebApplicationFactory<Program>
 {
-    internal class IskoCheckWebApplicationFactory
+    public const string TestConnection =
+        "Server=(localdb)\\MSSQLLocalDB;Database=IskoCheck_Test;Trusted_Connection=True;";
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.UseEnvironment("Testing");
+
+        // UseSetting is more reliable than ConfigureAppConfiguration
+        // when Program.cs reads config eagerly (minimal hosting)
+        builder.UseSetting("ConnectionStrings:DefaultConnection", TestConnection); // use your real key
+        builder.UseSetting("Seed:AdminEmail", "");     // your real seed keys
+        builder.UseSetting("Seed:AdminPassword", "");
+        builder.UseSetting("Device:Salt", "test-salt"); // your real salt key
+
+        builder.ConfigureServices(services =>
+        {
+            // remove the suspension polling hosted service
+            var hosted = services.Where(d =>
+                d.ServiceType == typeof(IHostedService) &&
+                d.ImplementationType == typeof(SuspensionPollingService)).ToList();
+            foreach (var d in hosted) services.Remove(d);
+
+            // fake clock
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(new FakeTimeProvider());
+        });
     }
 }

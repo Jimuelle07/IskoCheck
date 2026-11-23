@@ -1,10 +1,23 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
-namespace IskoCheck.Tests.Fixtures
+public class DatabaseFixture : IAsyncLifetime
 {
-    internal class DatabaseFixture
+    public IskoCheckWebApplicationFactory Factory { get; } = new();
+
+    public async Task InitializeAsync()
     {
+        using var scope = Factory.Services.CreateScope();   // boots the app once
+        var db = scope.ServiceProvider.GetRequiredService<IskoCheckDbContext>();
+        await db.Database.EnsureDeletedAsync();
+        await db.Database.MigrateAsync();
+
+        var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+        foreach (var r in new[] { "Admin", "OfficeRep" })
+            if (!await roles.RoleExistsAsync(r))
+                await roles.CreateAsync(new IdentityRole(r));
     }
+
+    public async Task DisposeAsync() => await Factory.DisposeAsync();
 }

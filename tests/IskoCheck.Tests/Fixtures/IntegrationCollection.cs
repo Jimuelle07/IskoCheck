@@ -1,10 +1,2 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace IskoCheck.Tests.Fixtures
-{
-    internal class IntegrationCollection
-    {
-    }
-}
+﻿[CollectionDefinition("Integration")]
+public class IntegrationCollection : ICollectionFixture<DatabaseFixture> { }
