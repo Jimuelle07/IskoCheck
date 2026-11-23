@@ -59,6 +59,17 @@ jobs:
         if: steps.check.outputs.has_sln == 'true'
         run: dotnet tool restore
 
+      - name: Install LibMan CLI
+        if: steps.check.outputs.has_sln == 'true'
+        run: |
+          dotnet tool install --global Microsoft.Web.LibraryManager.Cli --version 3.0.114
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Restore client libraries
+        if: steps.check.outputs.has_sln == 'true'
+        working-directory: src/IskoCheck.Web
+        run: libman restore
+
       - name: Restore packages
         if: steps.check.outputs.has_sln == 'true'
         run: dotnet restore IskoCheck.sln
