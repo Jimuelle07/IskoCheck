@@ -12,7 +12,7 @@ public class DatabaseFixture : IAsyncLifetime
         using var scope = Factory.Services.CreateScope();   // boots the app once
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await db.Database.EnsureDeletedAsync();
-        await db.Database.EnsureCreatedAsync();
+        await db.Database.MigrateAsync();
 
         var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
         foreach (var r in new[] { "Admin", "OfficeRep" })
