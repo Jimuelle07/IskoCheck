@@ -8,8 +8,10 @@ using Microsoft.Extensions.Time.Testing;
 
 public class IskoCheckWebApplicationFactory : WebApplicationFactory<Program>
 {
-    public const string TestConnection =
-        "Server=(localdb)\\MSSQLLocalDB;Database=IskoCheck_Test;Trusted_Connection=True;";
+    public static readonly string TestConnection =
+    Environment.GetEnvironmentVariable("CI") == "true"
+        ? Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")!
+        : "Server=(localdb)\\MSSQLLocalDB;Database=IskoCheck_Test;Trusted_Connection=True;";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
