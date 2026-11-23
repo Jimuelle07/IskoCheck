@@ -23,7 +23,7 @@
     <table class="table table-sm align-middle">
         <thead>
             <tr>
-                <th scope="col">Email</th>
+                <th scope="col">User and windows</th>
                 <th scope="col">Role</th>
                 <th scope="col">Status</th>
                 <th scope="col">Actions</th>
@@ -39,7 +39,22 @@
             @foreach (var u in Model)
             {
                 <tr>
-                    <td>@u.Email</td>
+                    <td>
+                        <div class="text-break">@u.Email</div>
+                        @if (u.Windows.Count > 0)
+                        {
+                            <ul class="list-unstyled small text-body-secondary mb-0">
+                                @foreach (var w in u.Windows)
+                                {
+                                    <li>@w</li>
+                                }
+                            </ul>
+                        }
+                        else if (u.IsOfficeRep)
+                        {
+                            <div class="small text-body-secondary">No windows assigned</div>
+                        }
+                    </td>
                     <td>@u.Roles</td>
                     <td>
                         @if (u.IsActive)
@@ -52,22 +67,28 @@
                         }
                     </td>
                     <td>
-                        @if (u.Id == currentUserId)
-                        {
-                            <span>You</span>
-                        }
-                        else if (u.IsActive)
-                        {
-                            <form method="post" asp-action="Deactivate" asp-route-id="@u.Id" class="d-inline">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
-                            </form>
-                        }
-                        else
-                        {
-                            <form method="post" asp-action="Reactivate" asp-route-id="@u.Id" class="d-inline">
-                                <button type="submit" class="btn btn-sm btn-outline-success">Reactivate</button>
-                            </form>
-                        }
+                        <div class="d-flex flex-wrap gap-1">
+                            @if (u.IsOfficeRep)
+                            {
+                                <a class="btn btn-sm btn-outline-primary" asp-action="Windows" asp-route-id="@u.Id">Windows</a>
+                            }
+                            @if (u.Id == currentUserId)
+                            {
+                                <span>You</span>
+                            }
+                            else if (u.IsActive)
+                            {
+                                <form method="post" asp-action="Deactivate" asp-route-id="@u.Id">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <form method="post" asp-action="Reactivate" asp-route-id="@u.Id">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Reactivate</button>
+                                </form>
+                            }
+                        </div>
                     </td>
                 </tr>
             }

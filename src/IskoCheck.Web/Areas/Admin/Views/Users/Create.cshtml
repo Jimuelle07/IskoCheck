@@ -28,6 +28,9 @@
                 <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
             </div>
 
+            <partial name="_WindowPicker" model="Model.AvailableWindows" />
+            <span asp-validation-for="WindowIds" class="text-danger d-block mb-3"></span>
+
             <button type="submit" class="btn btn-primary w-100">Create rep</button>
         </form>
 

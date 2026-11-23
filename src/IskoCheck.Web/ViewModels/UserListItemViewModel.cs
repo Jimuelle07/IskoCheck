@@ -9,5 +9,11 @@ public class UserListItemViewModel
     // Comma-joined role names, or "—" when the user has no role.
     public string Roles { get; set; } = string.Empty;
 
+    // Only reps get window assignments, so only they show the "Windows" action.
+    public bool IsOfficeRep { get; set; }
+
     public bool IsActive { get; set; }
+
+    // "Office · Window" labels of the user's assignments, in office then window order.
+    public List<string> Windows { get; set; } = new();
 }

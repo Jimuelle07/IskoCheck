@@ -17,6 +17,8 @@ public class UsersController : Controller
     private const string DeactivatedMessage = "{0} has been deactivated.";
     private const string ReactivatedMessage = "{0} has been reactivated.";
     private const string SelfDeactivateMessage = "You cannot deactivate your own account.";
+    private const string WindowsUpdatedMessage = "Windows updated for {0}.";
+    private const string UnavailableWindowMessage = "One or more selected windows are no longer available. Review the list and try again.";
 
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _db;
@@ -43,15 +45,31 @@ public class UsersController : Controller
 
         var rolesByUser = userRoles
             .GroupBy(x => x.UserId)
-            .ToDictionary(g => g.Key, g => string.Join(", ", g.Select(x => x.Name).OrderBy(n => n)));
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Name!).OrderBy(n => n).ToList());
+
+        var assignments = await _db.RepWindowAssignments
+            .OrderBy(a => a.ServiceWindow!.Office!.SortOrder)
+            .ThenBy(a => a.ServiceWindow!.SortOrder)
+            .Select(a => new { a.UserId, Office = a.ServiceWindow!.Office!.Name, Window = a.ServiceWindow.Name })
+            .ToListAsync();
+
+        var windowsByUser = assignments
+            .GroupBy(a => a.UserId)
+            .ToDictionary(g => g.Key, g => g.Select(a => $"{a.Office} · {a.Window}").ToList());
 
         var model = users
-            .Select(u => new UserListItemViewModel
+            .Select(u =>
             {
-                Id = u.Id,
-                Email = u.Email ?? string.Empty,
-                Roles = rolesByUser.TryGetValue(u.Id, out var roles) ? roles : "—",
-                IsActive = u.IsActive
+                var roles = rolesByUser.GetValueOrDefault(u.Id) ?? new List<string>();
+                return new UserListItemViewModel
+                {
+                    Id = u.Id,
+                    Email = u.Email ?? string.Empty,
+                    Roles = roles.Count > 0 ? string.Join(", ", roles) : "—",
+                    IsOfficeRep = roles.Contains(Roles.OfficeRep),
+                    IsActive = u.IsActive,
+                    Windows = windowsByUser.GetValueOrDefault(u.Id) ?? new List<string>()
+                };
             })
             .ToList();
 
@@ -60,14 +78,25 @@ public class UsersController : Controller
     }
 
     [HttpGet]
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
-        return View(new CreateRepViewModel());
+        var model = new CreateRepViewModel
+        {
+            AvailableWindows = await LoadWindowGroupsAsync(heldIds: [], selectedIds: [])
+        };
+        return View(model);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreateRepViewModel model)
     {
+        var windowIds = model.WindowIds.Distinct().ToList();
+        model.AvailableWindows = await LoadWindowGroupsAsync(heldIds: [], selectedIds: windowIds);
+        if (!AllOffered(model.AvailableWindows, windowIds))
+        {
+            ModelState.AddModelError(nameof(model.WindowIds), UnavailableWindowMessage);
+        }
+
         if (!ModelState.IsValid)
         {
             return View(model);
@@ -80,8 +109,8 @@ public class UsersController : Controller
             return View(model);
         }
 
-        // The user store shares this scoped AppDbContext, so creating the user and adding the role
-        // commit together; an uncommitted transaction rolls back on dispose.
+        // The user store shares this scoped AppDbContext, so the user, the role and the window
+        // assignments commit together; an uncommitted transaction rolls back on dispose.
         await using var tx = await _db.Database.BeginTransactionAsync();
 
         var user = new ApplicationUser
@@ -107,8 +136,71 @@ public class UsersController : Controller
             return View(model);
         }
 
+        _db.RepWindowAssignments.AddRange(windowIds.Select(wid =>
+            new RepWindowAssignment { UserId = user.Id, ServiceWindowId = wid }));
+        await _db.SaveChangesAsync();
+
         await tx.CommitAsync();
         TempData["StatusMessage"] = string.Format(CreatedMessage, user.Email);
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Windows(string id)
+    {
+        var user = await FindRepAsync(id);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        var heldIds = await _db.RepWindowAssignments
+            .Where(a => a.UserId == user.Id)
+            .Select(a => a.ServiceWindowId)
+            .ToListAsync();
+
+        var model = new EditWindowsViewModel
+        {
+            Email = user.Email ?? string.Empty,
+            WindowIds = heldIds,
+            AvailableWindows = await LoadWindowGroupsAsync(heldIds, heldIds)
+        };
+        return View(model);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Windows(string id, EditWindowsViewModel model)
+    {
+        var user = await FindRepAsync(id);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        var existing = await _db.RepWindowAssignments.Where(a => a.UserId == user.Id).ToListAsync();
+        var heldIds = existing.Select(a => a.ServiceWindowId).ToList();
+        var windowIds = model.WindowIds.Distinct().ToList();
+
+        model.Email = user.Email ?? string.Empty;
+        model.AvailableWindows = await LoadWindowGroupsAsync(heldIds, windowIds);
+        if (!AllOffered(model.AvailableWindows, windowIds))
+        {
+            ModelState.AddModelError(nameof(model.WindowIds), UnavailableWindowMessage);
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        // Touch only the difference so an unchanged (UserId, ServiceWindowId) pair is never re-inserted.
+        _db.RepWindowAssignments.RemoveRange(existing.Where(a => !windowIds.Contains(a.ServiceWindowId)));
+        _db.RepWindowAssignments.AddRange(windowIds
+            .Where(wid => !heldIds.Contains(wid))
+            .Select(wid => new RepWindowAssignment { UserId = user.Id, ServiceWindowId = wid }));
+        await _db.SaveChangesAsync();
+
+        TempData["StatusMessage"] = string.Format(WindowsUpdatedMessage, user.Email);
         return RedirectToAction(nameof(Index));
     }
 
@@ -147,6 +239,56 @@ public class UsersController : Controller
         var result = await _userManager.UpdateAsync(user);
         SetResultMessage(result, ReactivatedMessage, user.Email);
         return RedirectToAction(nameof(Index));
+    }
+
+    // Window assignments belong to reps only; any other id is treated as not found.
+    private async Task<ApplicationUser?> FindRepAsync(string id)
+    {
+        var user = await _userManager.FindByIdAsync(id);
+        return user is not null && await _userManager.IsInRoleAsync(user, Roles.OfficeRep) ? user : null;
+    }
+
+    // Active windows of active offices, grouped by office. Windows in heldIds are listed even when
+    // inactive so that saving the form never drops an existing assignment the admin cannot see.
+    private async Task<List<WindowPickerGroup>> LoadWindowGroupsAsync(List<int> heldIds, List<int> selectedIds)
+    {
+        var windows = await _db.ServiceWindows
+            .Where(w => (w.IsActive && w.Office!.IsActive) || heldIds.Contains(w.Id))
+            .OrderBy(w => w.Office!.SortOrder)
+            .ThenBy(w => w.Office!.Name)
+            .ThenBy(w => w.SortOrder)
+            .ThenBy(w => w.Name)
+            .Select(w => new
+            {
+                w.Id,
+                w.Name,
+                w.OfficeId,
+                OfficeName = w.Office!.Name,
+                IsInactive = !w.IsActive || !w.Office!.IsActive
+            })
+            .ToListAsync();
+
+        return windows
+            .GroupBy(w => new { w.OfficeId, w.OfficeName })
+            .Select(g => new WindowPickerGroup
+            {
+                OfficeName = g.Key.OfficeName,
+                Windows = g.Select(w => new WindowPickerOption
+                {
+                    Id = w.Id,
+                    Name = w.Name,
+                    IsInactive = w.IsInactive,
+                    Selected = selectedIds.Contains(w.Id)
+                }).ToList()
+            })
+            .ToList();
+    }
+
+    // Rejects posted ids the picker did not offer (deleted, deactivated or forged).
+    private static bool AllOffered(List<WindowPickerGroup> groups, List<int> windowIds)
+    {
+        var offered = groups.SelectMany(g => g.Windows).Select(w => w.Id).ToHashSet();
+        return windowIds.All(offered.Contains);
     }
 
     private void SetResultMessage(IdentityResult result, string successFormat, string? email)
