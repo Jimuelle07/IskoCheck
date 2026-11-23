@@ -1,3 +1,4 @@
+using IskoCheck.Web.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Http;
@@ -41,6 +42,9 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             }));
 });
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<ClockService>();
 
 var app = builder.Build();
 
