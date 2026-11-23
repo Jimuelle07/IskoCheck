@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace IskoCheck.Web.ViewModels;
 
@@ -14,4 +16,10 @@ public class CreateRepViewModel
     [Required, DataType(DataType.Password), Display(Name = "Confirm initial password")]
     [Compare(nameof(Password), ErrorMessage = "The passwords do not match.")]
     public string ConfirmPassword { get; set; } = string.Empty;
+
+    // Optional: a rep can be created first and given windows later on the edit screen.
+    public List<int> WindowIds { get; set; } = new();
+
+    [BindNever, ValidateNever]
+    public List<WindowPickerGroup> AvailableWindows { get; set; } = new();
 }

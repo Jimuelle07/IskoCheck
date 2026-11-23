@@ -1,0 +1,26 @@
+@model EditWindowsViewModel
+@{
+    ViewData["Title"] = "Edit windows";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-sm-10 col-md-6 col-lg-4">
+        <h1 class="h3 mb-1">Edit windows</h1>
+        <p class="text-body-secondary text-break mb-3">@Model.Email</p>
+
+        <form method="post" asp-action="Windows" asp-route-id="@ViewContext.RouteData.Values["id"]">
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+            <partial name="_WindowPicker" model="Model.AvailableWindows" />
+            <span asp-validation-for="WindowIds" class="text-danger d-block mb-3"></span>
+
+            <button type="submit" class="btn btn-primary w-100">Save windows</button>
+        </form>
+
+        <p class="form-text mt-3">
+            The rep can post only for the windows checked here. Unchecking every window leaves the account active with nothing to post to.
+        </p>
+
+        <a asp-action="Index">Back to users</a>
+    </div>
+</div>
