@@ -12,6 +12,9 @@ namespace IskoCheck.Web.Data;
 
 public class AppDbContext : IdentityDbContext<ApplicationUser>
 {
+    public DbSet<Suspension> Suspensions => Set<Suspension>();
+    public DbSet<SystemSettings> SystemSettings => Set<SystemSettings>();
+
     // Constructor for AppDbContext that accepts the db settings
     public AppDbContext(DbContextOptions<AppDbContext> options)
         : base(options)
@@ -30,5 +33,16 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 
         builder.Entity<RepWindowAssignment>()
             .HasKey(x => new { x.UserId, x.ServiceWindowId });
+
+        builder.Entity<Suspension>(e =>
+        {
+            e.Property(x => x.SourceUrl).HasMaxLength(500).IsRequired();
+            e.Property(x => x.Title).HasMaxLength(300).IsRequired();
+            e.Property(x => x.ExternalId).HasMaxLength(128).IsRequired();
+            e.HasIndex(x => x.ExternalId).IsUnique();
+        });
+
+        builder.Entity<SystemSettings>()
+            .Property(x => x.Id).ValueGeneratedNever();
     }
 }
