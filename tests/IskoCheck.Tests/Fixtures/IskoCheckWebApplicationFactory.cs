@@ -24,11 +24,13 @@ public class IskoCheckWebApplicationFactory : WebApplicationFactory<Program>
 
         builder.ConfigureServices(services =>
         {
-            // remove the suspension polling hosted service
-            var hosted = services.Where(d =>
-                d.ServiceType == typeof(IHostedService) &&
-                d.ImplementationType == typeof(SuspensionPollingService)).ToList();
-            foreach (var d in hosted) services.Remove(d);
+    
+            // TODO: restore once SuspensionPollingService exists (keeps tests off the network)
+            // // remove the suspension polling hosted service
+            // var hosted = services.Where(d =>
+            //     d.ServiceType == typeof(IHostedService) &&
+            //     d.ImplementationType == typeof(SuspensionPollingService)).ToList();
+            // foreach (var d in hosted) services.Remove(d);
 
             // fake clock
             services.RemoveAll<TimeProvider>();

@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using IskoCheck.Web.Data;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -9,7 +10,7 @@ public class DatabaseFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         using var scope = Factory.Services.CreateScope();   // boots the app once
-        var db = scope.ServiceProvider.GetRequiredService<IskoCheckDbContext>();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await db.Database.EnsureDeletedAsync();
         await db.Database.MigrateAsync();
 
