@@ -17,7 +17,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         : base(options)
     {
     }
-    
+
     /*
         Creates the model that EF Core will understand and work with.
         Currently inherits from the IdentityDBContext on how to create that model,
@@ -27,5 +27,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<RepWindowAssignment>()
+            .HasKey(x => new { x.UserId, x.ServiceWindowId });
     }
 }
