@@ -65,6 +65,7 @@ public class AccountController : Controller
     [HttpGet]
     public IActionResult AccessDenied(string? returnUrl = null)
     {
+        Response.StatusCode = StatusCodes.Status403Forbidden;
         return View();
     }
 

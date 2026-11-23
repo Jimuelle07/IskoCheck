@@ -1,0 +1,38 @@
+﻿@model SettingsViewModel
+@{
+    ViewData["Title"] = "Settings";
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h3 mb-0">Settings</h1>
+</div>
+
+@if (TempData["StatusMessage"] is string msg)
+{
+    <div class="alert alert-success" role="status">@msg</div>
+}
+
+<form asp-area="Admin" asp-controller="Settings" asp-action="Index" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="StalenessThresholdMinutes" class="form-label"></label>
+        <input asp-for="StalenessThresholdMinutes" type="number" min="30" max="720" class="form-control" />
+        <div class="form-text">An official post stays fresh for this long. Allowed range: 30 to 720.</div>
+        <span asp-validation-for="StalenessThresholdMinutes" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ServiceHoursStart" class="form-label"></label>
+        <input asp-for="ServiceHoursStart" type="time" class="form-control" />
+        <span asp-validation-for="ServiceHoursStart" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ServiceHoursEnd" class="form-label"></label>
+        <input asp-for="ServiceHoursEnd" type="time" class="form-control" />
+        <span asp-validation-for="ServiceHoursEnd" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save</button>
+</form>
