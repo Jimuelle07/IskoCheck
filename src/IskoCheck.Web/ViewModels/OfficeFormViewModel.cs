@@ -1,0 +1,48 @@
+using System.ComponentModel.DataAnnotations;
+using IskoCheck.Web.Models;
+
+namespace IskoCheck.Web.ViewModels;
+
+public class OfficeFormViewModel
+{
+    [Required, StringLength(120), Display(Name = "Name")]
+    public string Name { get; set; } = string.Empty;
+
+    [Required, EnumDataType(typeof(OfficeKind)), Display(Name = "Kind")]
+    public OfficeKind? Kind { get; set; }
+
+    [Required, StringLength(120), Display(Name = "Building")]
+    public string Building { get; set; } = string.Empty;
+
+    [Required, Range(-90.0, 90.0, ErrorMessage = "Latitude must be between -90 and 90.")]
+    [Display(Name = "Latitude")]
+    public decimal? Latitude { get; set; }
+
+    [Required, Range(-180.0, 180.0, ErrorMessage = "Longitude must be between -180 and 180.")]
+    [Display(Name = "Longitude")]
+    public decimal? Longitude { get; set; }
+
+    [Range(0, int.MaxValue, ErrorMessage = "Sort order cannot be negative.")]
+    [Display(Name = "Sort order")]
+    public int SortOrder { get; set; }
+
+    public static OfficeFormViewModel From(Office o) => new()
+    {
+        Name = o.Name,
+        Kind = o.Kind,
+        Building = o.Building,
+        Latitude = o.Latitude,
+        Longitude = o.Longitude,
+        SortOrder = o.SortOrder
+    };
+
+    public void ApplyTo(Office o)
+    {
+        o.Name = Name.Trim();
+        o.Kind = Kind!.Value;
+        o.Building = Building.Trim();
+        o.Latitude = Latitude!.Value;
+        o.Longitude = Longitude!.Value;
+        o.SortOrder = SortOrder;
+    }
+}
