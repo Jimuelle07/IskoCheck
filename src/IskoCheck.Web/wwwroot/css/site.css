@@ -29,3 +29,34 @@ body {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+
+/* Rep posting form: comfortable tap targets at 360 px, no horizontal scroll. */
+.rep-post-form .form-check {
+  align-items: center;
+  display: flex;
+  gap: 0.625rem;
+  min-height: 44px;
+  padding-left: 0;
+}
+
+.rep-post-form .form-check-input {
+  flex: 0 0 auto;
+  float: none;
+  height: 1.25rem;
+  margin-left: 0;
+  margin-top: 0;
+  width: 1.25rem;
+}
+
+.rep-post-form .form-check-label {
+  padding-left: 0;
+}
+
+.rep-post-form .btn {
+  min-height: 44px;
+}
+
+.rep-post-form .form-control,
+.rep-post-form .btn {
+  max-width: 100%;
+}
