@@ -1,3 +1,4 @@
+using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
@@ -10,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddSignalR();
 
 var connectionString =
     builder.Configuration.GetConnectionString("DefaultConnection")
@@ -82,6 +84,8 @@ app.MapControllerRoute(
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Board}/{action=Index}/{id?}");
+
+app.MapHub<StatusHub>("/hubs/status");
 
 
 app.Run();
