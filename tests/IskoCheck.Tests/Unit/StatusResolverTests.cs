@@ -5,7 +5,9 @@ using Microsoft.Extensions.Time.Testing;
 
 public class StatusResolverTests
 {
-    private static readonly DateTime Now = new(2026, 11, 23, 6, 0, 0, DateTimeKind.Utc);
+    // 13:00 Manila on 2026-11-23. Every scenario below is written in Manila wall time
+    // and converted here, so no test depends on the machine clock or the host time zone.
+    private static readonly DateTime Now = Manila(2026, 11, 23, 13, 0);
 
     private static readonly ServiceWindow Window = new() { Id = 1, Name = "Window 1" };
 
@@ -16,6 +18,10 @@ public class StatusResolverTests
         ServiceHoursStart = new TimeOnly(8, 0),
         ServiceHoursEnd = new TimeOnly(17, 0)
     };
+
+    /// <summary>Manila wall-clock time expressed as the equivalent UTC instant (UTC+8, no DST).</summary>
+    private static DateTime Manila(int year, int month, int day, int hour, int minute) =>
+        new DateTime(year, month, day, hour, minute, 0, DateTimeKind.Utc).AddHours(-8);
 
     private static DateOnly ManilaDate(DateTime utc) => DateOnly.FromDateTime(utc.AddHours(8));
 
@@ -47,240 +53,271 @@ public class StatusResolverTests
             RoleLabelSnapshot = "Registrar window rep"
         };
 
-private static Suspension MakeSuspension(
-    DateTime startsAtUtc,
-    DateTime endsAtUtc,
-    DateTime publishedAtUtc,
-    int id = 1,
-    string title = "Classes suspended") => new()
+    private static Suspension MakeSuspension(
+        DateTime startsAtUtc,
+        DateTime endsAtUtc,
+        DateTime publishedAtUtc,
+        int id = 1,
+        string title = "Classes suspended") => new()
+        {
+            Id = id,
+            Title = title,
+            SourceUrl = "https://example.com/suspension",
+            Type = SuspensionType.Classes,
+            SourceKind = SuspensionSource.Pup,
+            StartsAtUtc = startsAtUtc,
+            EndsAtUtc = endsAtUtc,
+            PublishedAtUtc = publishedAtUtc
+        };
+
+    private static QueueReport MakeReport(DateTime createdAtUtc, QueueLevel level = QueueLevel.Long) => new()
     {
-        Id = id,
-        Title = title,
-        SourceUrl = "https://example.com/suspension",
-        Type = SuspensionType.Classes,
-        SourceKind = SuspensionSource.Pup,
-        StartsAtUtc = startsAtUtc,
-        EndsAtUtc = endsAtUtc,
-        PublishedAtUtc = publishedAtUtc
+        Level = level,
+        CreatedAtUtc = createdAtUtc,
+        ServiceDate = ManilaDate(createdAtUtc),
+        DeviceHash = new string('a', 64)
     };
 
-private static QueueReport MakeReport(DateTime createdAtUtc, QueueLevel level = QueueLevel.Long) => new()
-{
-    Level = level,
-    CreatedAtUtc = createdAtUtc,
-    ServiceDate = ManilaDate(createdAtUtc),
-    DeviceHash = new string('a', 64)
-};
+    [Fact]
+    public void Resolve_PostOlderThanThreshold_ReturnsUnconfirmed()
+    {
+        // Clock 13:00, threshold 240 min, an Open post at 08:00 today: 5 h old.
+        var view = Resolve(post: MakePost(Manila(2026, 11, 23, 8, 0), WindowState.Open, "Open until noon", cutoff: true));
 
-[Fact]
-public void Resolve_ActiveSuspension_NeverOpenOrLimited()
-{
-    var view = Resolve(
-        post: MakePost(Now.AddMinutes(-5), WindowState.Open, "Open now", cutoff: true),
-        active: MakeSuspension(Now.AddHours(-1), Now.AddHours(10), Now.AddHours(-2)));
+        Assert.Equal(DisplayState.Unconfirmed, view.State);
+        Assert.Equal("Unconfirmed today", view.Label);
+        Assert.Equal("Last official post 5 h 0 min ago", view.AgeText);
+        Assert.Null(view.SourceLine);
+        Assert.Null(view.Note);
+        Assert.False(view.CutoffReached);
+        Assert.DoesNotContain("Open", view.Label + " " + view.AgeText);
+    }
 
-    Assert.Equal(DisplayState.Suspended, view.State);
-    Assert.Equal("Suspended (official)", view.Label);
-    Assert.Equal("Official suspension", view.SourceLine);
-    Assert.Equal("2 h 0 min ago", view.AgeText);
-    Assert.Null(view.Note);
-    Assert.False(view.CutoffReached);
-    Assert.Equal("https://example.com/suspension", view.SuspensionBanner!.SourceUrl);
-    Assert.Equal("2 h 0 min ago", view.SuspensionBanner.AgeText);
-}
+    [Fact]
+    public void Resolve_PreviousDayPost_ReturnsUnconfirmed()
+    {
+        // Open yesterday at 16:00, read today at 09:00, threshold 240 min.
+        var view = Resolve(
+            post: MakePost(Manila(2026, 11, 22, 16, 0), WindowState.Open, "Closed at 5 PM"),
+            now: Manila(2026, 11, 23, 9, 0));
 
-[Theory]
-[InlineData(SuspensionType.Classes)]
-[InlineData(SuspensionType.Work)]
-[InlineData(SuspensionType.ClassesAndWork)]
-public void Resolve_ActiveSuspension_OverridesForEveryType(SuspensionType type)
-{
-    var suspension = MakeSuspension(Now.AddHours(-1), Now.AddHours(10), Now.AddHours(-2));
-    suspension.Type = type;
+        Assert.Equal(DisplayState.Unconfirmed, view.State);
+        Assert.Equal("Unconfirmed today", view.Label);
+        Assert.Equal("Last official post yesterday", view.AgeText);
+        Assert.Null(view.SourceLine);
+        Assert.Null(view.Note);
+    }
 
-    var view = Resolve(post: MakePost(Now.AddMinutes(-5)), active: suspension);
+    [Fact]
+    public void Resolve_FreshPost_ShowsStateWithRoleLabel()
+    {
+        // Open two hours ago today, threshold 240 min, snapshot Registrar window rep.
+        var view = Resolve(post: MakePost(Manila(2026, 11, 23, 11, 0), WindowState.Open, "Back at 3 PM", cutoff: true));
 
-    Assert.Equal(DisplayState.Suspended, view.State);
-}
+        Assert.Equal(DisplayState.Open, view.State);
+        Assert.Equal("Open", view.Label);
+        Assert.Equal("Official office \u00B7 Registrar window rep", view.SourceLine);
+        Assert.Equal("2 h 0 min ago", view.AgeText);
+        Assert.Equal("Back at 3 PM", view.Note);
+        Assert.True(view.CutoffReached);
+    }
 
-[Fact]
-public void Resolve_Suspension_IsActiveAtItsStartButNotAtItsEnd()
-{
-    var atStart = Resolve(active: MakeSuspension(Now, Now.AddHours(8), Now.AddHours(-1)));
-    var atEnd = Resolve(active: MakeSuspension(Now.AddHours(-8), Now, Now.AddHours(-9)));
+    [Fact]
+    public void Resolve_ActiveSuspension_NeverOpenOrLimited()
+    {
+        // An active Classes suspension plus a fresh Open post.
+        var view = Resolve(
+            post: MakePost(Now.AddMinutes(-5), WindowState.Open, "Open now", cutoff: true),
+            active: MakeSuspension(Now.AddHours(-1), Now.AddHours(6), Now.AddHours(-2)));
 
-    Assert.Equal(DisplayState.Suspended, atStart.State);
-    Assert.Equal(DisplayState.Unconfirmed, atEnd.State);
-}
+        Assert.Equal(DisplayState.Suspended, view.State);
+        Assert.Equal("Suspended (official)", view.Label);
+        Assert.Equal("Official suspension", view.SourceLine);
+        Assert.Equal("2 h 0 min ago", view.AgeText);
+        Assert.Null(view.Note);
+        Assert.False(view.CutoffReached);
+        Assert.Equal("https://example.com/suspension", view.SuspensionBanner!.SourceUrl);
+        Assert.Equal("2 h 0 min ago", view.SuspensionBanner.AgeText);
+        Assert.DoesNotContain(view.State, new[] { DisplayState.Open, DisplayState.Limited });
+    }
 
-[Fact]
-public void FindActive_LatestPublishedWinsAndInactiveOnesAreIgnored()
-{
-    var older = MakeSuspension(Now.AddHours(-3), Now.AddHours(5), Now.AddHours(-3), id: 1, title: "Older");
-    var newer = MakeSuspension(Now.AddHours(-2), Now.AddHours(5), Now.AddHours(-1), id: 2, title: "Newer");
-    var expired = MakeSuspension(Now.AddHours(-9), Now.AddHours(-1), Now, id: 3, title: "Expired");
+    [Fact]
+    public void Resolve_PostAtThreshold_IsStillOfficialAndOneMinuteOlderIsNot()
+    {
+        var atThreshold = Resolve(post: MakePost(Now.AddMinutes(-240)));
+        var oneMinuteOlder = Resolve(post: MakePost(Now.AddMinutes(-241)));
 
-    var found = StatusResolver.FindActive(new[] { older, newer, expired }, Now);
+        Assert.Equal(DisplayState.Open, atThreshold.State);
+        Assert.Equal("Open", atThreshold.Label);
+        Assert.Equal("4 h 0 min ago", atThreshold.AgeText);
 
-    Assert.Equal("Newer", found!.Title);
-}
+        Assert.Equal(DisplayState.Unconfirmed, oneMinuteOlder.State);
+        Assert.Equal("Unconfirmed today", oneMinuteOlder.Label);
+        Assert.Equal("Last official post 4 h 1 min ago", oneMinuteOlder.AgeText);
+    }
 
-[Fact]
-public void Resolve_FreshPost_ShowsStateWithRoleLabel()
-{
-    var view = Resolve(post: MakePost(Now.AddMinutes(-30), WindowState.Limited, "Back at 3 PM", cutoff: true));
+    [Fact]
+    public void Resolve_NoPost_ReturnsUnconfirmedWithNoPostText()
+    {
+        var view = Resolve();
 
-    Assert.Equal(DisplayState.Limited, view.State);
-    Assert.Equal("Limited", view.Label);
-    Assert.Equal("Official office \u00B7 Registrar window rep", view.SourceLine);
-    Assert.Equal("30 min ago", view.AgeText);
-    Assert.Equal("Back at 3 PM", view.Note);
-    Assert.True(view.CutoffReached);
-}
+        Assert.Equal(DisplayState.Unconfirmed, view.State);
+        Assert.Equal("Unconfirmed today", view.Label);
+        Assert.Equal("No official post yet", view.AgeText);
+        Assert.Null(view.SourceLine);
+    }
 
-[Fact]
-public void Resolve_FreshPostWithoutCutoff_ReportsNoCutoff()
-{
-    var view = Resolve(post: MakePost(Now.AddMinutes(-30)));
+    [Theory]
+    [InlineData(SuspensionType.Classes)]
+    [InlineData(SuspensionType.Work)]
+    [InlineData(SuspensionType.ClassesAndWork)]
+    public void Resolve_ActiveSuspension_OverridesForEveryType(SuspensionType type)
+    {
+        var suspension = MakeSuspension(Now.AddHours(-1), Now.AddHours(6), Now.AddHours(-2));
+        suspension.Type = type;
 
-    Assert.False(view.CutoffReached);
-}
+        var view = Resolve(post: MakePost(Now.AddMinutes(-5)), active: suspension);
 
-[Fact]
-public void Resolve_PostExactlyAtThreshold_IsStillFresh()
-{
-    var view = Resolve(post: MakePost(Now.AddMinutes(-240)));
+        Assert.Equal(DisplayState.Suspended, view.State);
+    }
 
-    Assert.Equal(DisplayState.Open, view.State);
-}
+    [Fact]
+    public void Resolve_Suspension_IsActiveAtItsStartButNotAtItsEnd()
+    {
+        var atStart = Resolve(active: MakeSuspension(Now, Now.AddHours(8), Now.AddHours(-1)));
+        var atEnd = Resolve(active: MakeSuspension(Now.AddHours(-8), Now, Now.AddHours(-9)));
 
-[Fact]
-public void Resolve_PostOlderThanThreshold_ReturnsUnconfirmed()
-{
-    var view = Resolve(post: MakePost(Now.AddMinutes(-241), WindowState.Closed, "Old note", cutoff: true));
+        Assert.Equal(DisplayState.Suspended, atStart.State);
+        Assert.Equal(DisplayState.Unconfirmed, atEnd.State);
+    }
 
-    Assert.Equal(DisplayState.Unconfirmed, view.State);
-    Assert.Equal("Unconfirmed today", view.Label);
-    Assert.Equal("Last official post 4 h 1 min ago", view.AgeText);
-    Assert.Null(view.Note);
-    Assert.False(view.CutoffReached);
-}
+    [Fact]
+    public void FindActive_LatestPublishedWinsAndInactiveOnesAreIgnored()
+    {
+        var older = MakeSuspension(Now.AddHours(-3), Now.AddHours(5), Now.AddHours(-3), id: 1, title: "Older");
+        var newer = MakeSuspension(Now.AddHours(-2), Now.AddHours(5), Now.AddHours(-1), id: 2, title: "Newer");
+        var expired = MakeSuspension(Now.AddHours(-9), Now.AddHours(-1), Now, id: 3, title: "Expired");
 
-[Theory]
-[InlineData(WindowState.Open)]
-[InlineData(WindowState.Limited)]
-[InlineData(WindowState.Closed)]
-public void Resolve_StalePost_NeverShowsTheOldStateWord(WindowState state)
-{
-    var view = Resolve(post: MakePost(Now.AddMinutes(-300), state, "Old note"));
+        var found = StatusResolver.FindActive(new[] { older, newer, expired }, Now);
 
-    var text = string.Join(" ", view.Label, view.SourceLine, view.AgeText, view.Note);
-    Assert.DoesNotContain(state.ToString(), text);
-}
+        Assert.Equal("Newer", found!.Title);
+    }
 
-[Fact]
-public void Resolve_PreviousDayPost_ReturnsUnconfirmedEvenIfMinutesOld()
-{
-    var now = new DateTime(2026, 11, 23, 16, 2, 0, DateTimeKind.Utc);
-    var post = MakePost(new DateTime(2026, 11, 23, 15, 59, 0, DateTimeKind.Utc));
+    [Fact]
+    public void Resolve_FreshPostWithoutCutoff_ReportsNoCutoff()
+    {
+        var view = Resolve(post: MakePost(Now.AddMinutes(-30)));
 
-    var view = Resolve(post: post, now: now);
+        Assert.False(view.CutoffReached);
+    }
 
-    Assert.Equal(DisplayState.Unconfirmed, view.State);
-    Assert.Equal("Last official post yesterday", view.AgeText);
-}
+    [Theory]
+    [InlineData(WindowState.Open)]
+    [InlineData(WindowState.Limited)]
+    [InlineData(WindowState.Closed)]
+    public void Resolve_StalePost_NeverShowsTheOldStateWord(WindowState state)
+    {
+        var view = Resolve(post: MakePost(Now.AddMinutes(-300), state, "Old note"));
 
-[Theory]
-[InlineData(1, "Last official post yesterday")]
-[InlineData(2, "Last official post 2 days ago")]
-[InlineData(5, "Last official post 5 days ago")]
-public void Resolve_PostFromAnEarlierServiceDay_UsesADayBasedAge(int daysAgo, string expected)
-{
-    var view = Resolve(post: MakePost(Now.AddDays(-daysAgo), WindowState.Closed));
+        var text = string.Join(" ", view.Label, view.SourceLine, view.AgeText, view.Note);
+        Assert.DoesNotContain(state.ToString(), text);
+    }
 
-    Assert.Equal(DisplayState.Unconfirmed, view.State);
-    Assert.Equal(expected, view.AgeText);
-}
+    [Fact]
+    public void Resolve_PreviousDayPost_ReturnsUnconfirmedEvenIfMinutesOld()
+    {
+        // 23:59 yesterday, read at 00:02 today: three minutes old, still not today's news.
+        var view = Resolve(
+            post: MakePost(Manila(2026, 11, 23, 23, 59)),
+            now: Manila(2026, 11, 24, 0, 2));
 
-[Fact]
-public void Resolve_NoPost_ReturnsUnconfirmedWithNoPostText()
-{
-    var view = Resolve();
+        Assert.Equal(DisplayState.Unconfirmed, view.State);
+        Assert.Equal("Last official post yesterday", view.AgeText);
+    }
 
-    Assert.Equal(DisplayState.Unconfirmed, view.State);
-    Assert.Equal("Unconfirmed today", view.Label);
-    Assert.Equal("No official post yet", view.AgeText);
-}
+    [Theory]
+    [InlineData(1, "Last official post yesterday")]
+    [InlineData(2, "Last official post 2 days ago")]
+    [InlineData(5, "Last official post 5 days ago")]
+    public void Resolve_PostFromAnEarlierServiceDay_UsesADayBasedAge(int daysAgo, string expected)
+    {
+        var view = Resolve(post: MakePost(Now.AddDays(-daysAgo), WindowState.Closed));
 
-[Theory]
-[InlineData(30, "just now")]
-[InlineData(59, "just now")]
-[InlineData(60, "1 min ago")]
-[InlineData(3540, "59 min ago")]
-[InlineData(3600, "1 h 0 min ago")]
-[InlineData(3900, "1 h 5 min ago")]
-[InlineData(7500, "2 h 5 min ago")]
-public void Resolve_AgeTextOnTheSameDay_FollowsTheFormat(int secondsAgo, string expected)
-{
-    var view = Resolve(post: MakePost(Now.AddSeconds(-secondsAgo)));
+        Assert.Equal(DisplayState.Unconfirmed, view.State);
+        Assert.Equal(expected, view.AgeText);
+    }
 
-    Assert.Equal(expected, view.AgeText);
-}
+    [Theory]
+    [InlineData(0, "just now")]
+    [InlineData(30, "just now")]
+    [InlineData(59, "just now")]
+    [InlineData(60, "1 min ago")]
+    [InlineData(3540, "59 min ago")]
+    [InlineData(3600, "1 h 0 min ago")]
+    [InlineData(3900, "1 h 5 min ago")]
+    [InlineData(7500, "2 h 5 min ago")]
+    public void Resolve_AgeTextOnTheSameDay_FollowsTheFormat(int secondsAgo, string expected)
+    {
+        var view = Resolve(post: MakePost(Now.AddSeconds(-secondsAgo)));
 
-[Fact]
-public void Resolve_NoStudentReport_SaysNoRecentReports()
-{
-    var view = Resolve(post: MakePost(Now.AddMinutes(-5)));
+        Assert.Equal(expected, view.AgeText);
+    }
 
-    Assert.False(view.StudentReport.HasRecentReport);
-    Assert.Equal("No recent student reports", view.StudentReport.Message);
-}
+    [Fact]
+    public void Resolve_NoStudentReport_SaysNoRecentReports()
+    {
+        var view = Resolve(post: MakePost(Now.AddMinutes(-5)));
 
-[Fact]
-public void Resolve_StudentReportOlderThanThreshold_SaysNoRecentReports()
-{
-    var view = Resolve(report: MakeReport(Now.AddMinutes(-241)), reportsToday: 3);
+        Assert.False(view.StudentReport.HasRecentReport);
+        Assert.Equal("No recent student reports", view.StudentReport.Message);
+    }
 
-    Assert.False(view.StudentReport.HasRecentReport);
-    Assert.Equal("No recent student reports", view.StudentReport.Message);
-}
+    [Fact]
+    public void Resolve_StudentReportOlderThanThreshold_SaysNoRecentReports()
+    {
+        var view = Resolve(report: MakeReport(Now.AddMinutes(-241)), reportsToday: 3);
 
-[Fact]
-public void Resolve_StudentReportFromThePreviousServiceDay_SaysNoRecentReports()
-{
-    var now = new DateTime(2026, 11, 23, 16, 2, 0, DateTimeKind.Utc);
-    var report = MakeReport(new DateTime(2026, 11, 23, 15, 59, 0, DateTimeKind.Utc));
+        Assert.False(view.StudentReport.HasRecentReport);
+        Assert.Equal("No recent student reports", view.StudentReport.Message);
+    }
 
-    var view = Resolve(report: report, reportsToday: 1, now: now);
+    [Fact]
+    public void Resolve_StudentReportFromThePreviousServiceDay_SaysNoRecentReports()
+    {
+        var view = Resolve(
+            report: MakeReport(Manila(2026, 11, 23, 23, 59)),
+            reportsToday: 1,
+            now: Manila(2026, 11, 24, 0, 2));
 
-    Assert.False(view.StudentReport.HasRecentReport);
-}
+        Assert.False(view.StudentReport.HasRecentReport);
+        Assert.Equal("No recent student reports", view.StudentReport.Message);
+    }
 
-[Fact]
-public void Resolve_StudentReport_SeparateFromOfficialState()
-{
-    var view = Resolve(
-        post: MakePost(Now.AddMinutes(-10), WindowState.Open),
-        report: MakeReport(Now.AddMinutes(-3), QueueLevel.NotMoving),
-        reportsToday: 4);
+    [Fact]
+    public void Resolve_StudentReport_SeparateFromOfficialState()
+    {
+        var view = Resolve(
+            post: MakePost(Now.AddMinutes(-10), WindowState.Open),
+            report: MakeReport(Now.AddMinutes(-3), QueueLevel.NotMoving),
+            reportsToday: 4);
 
-    Assert.Equal(DisplayState.Open, view.State);
-    Assert.True(view.StudentReport.HasRecentReport);
-    Assert.Equal("Not moving", view.StudentReport.LevelText);
-    Assert.Equal("3 min ago", view.StudentReport.AgeText);
-    Assert.Equal("4 reports today", view.StudentReport.CountText);
-    Assert.Equal("Student-reported", view.StudentReport.SourceLabel);
-}
+        Assert.Equal(DisplayState.Open, view.State);
+        Assert.True(view.StudentReport.HasRecentReport);
+        Assert.Equal("Not moving", view.StudentReport.LevelText);
+        Assert.Equal("3 min ago", view.StudentReport.AgeText);
+        Assert.Equal("4 reports today", view.StudentReport.CountText);
+        Assert.Equal("Student-reported", view.StudentReport.SourceLabel);
+    }
 
-[Theory]
-[InlineData(typeof(WindowStatusView))]
-[InlineData(typeof(SuspensionBannerView))]
-[InlineData(typeof(StudentReportView))]
-public void ViewModels_CarryNoUserOrPaymentFields(Type type)
-{
-    var forbidden = new[] { "User", "Email", "Fee", "Amount", "Receipt", "Payment", "Credential" };
-    var names = type.GetProperties().Select(p => p.Name);
+    [Theory]
+    [InlineData(typeof(WindowStatusView))]
+    [InlineData(typeof(SuspensionBannerView))]
+    [InlineData(typeof(StudentReportView))]
+    public void ViewModels_CarryNoUserOrPaymentFields(Type type)
+    {
+        var forbidden = new[] { "User", "Email", "Fee", "Amount", "Receipt", "Payment", "Credential" };
+        var names = type.GetProperties().Select(p => p.Name);
 
-    Assert.DoesNotContain(names, n => forbidden.Any(f => n.Contains(f, StringComparison.OrdinalIgnoreCase)));
-}
+        Assert.DoesNotContain(names, n => forbidden.Any(f => n.Contains(f, StringComparison.OrdinalIgnoreCase)));
+    }
 }
