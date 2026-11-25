@@ -1,0 +1,170 @@
+﻿using IskoCheck.Web.Models;
+using IskoCheck.Web.ViewModels;
+
+namespace IskoCheck.Web.Services;
+
+public class StatusResolver
+{
+    private const string OfficeSourcePrefix = "Official office \u00B7 ";
+    private const string SuspendedLabel = "Suspended (official)";
+    private const string OfficialSuspensionSourceLine = "Official suspension";
+    private const string UnconfirmedLabel = "Unconfirmed today";
+    private const string LastPostPrefix = "Last official post ";
+    private const string NoPostText = "No official post yet";
+
+    private readonly ClockService _clock;
+
+    public StatusResolver(ClockService clock)
+    {
+        _clock = clock;
+    }
+
+    public static bool IsActiveAt(Suspension suspension, DateTime nowUtc) =>
+        suspension.StartsAtUtc <= nowUtc && suspension.EndsAtUtc > nowUtc;
+
+    public static Suspension? FindActive(IEnumerable<Suspension> suspensions, DateTime nowUtc) =>
+        suspensions
+            .Where(s => IsActiveAt(s, nowUtc))
+            .OrderByDescending(s => s.PublishedAtUtc)
+            .ThenByDescending(s => s.Id)
+            .FirstOrDefault();
+
+    public WindowStatusView Resolve(
+        ServiceWindow window,
+        OfficeStatus? latest,
+        Suspension? active,
+        QueueReport? latestReport,
+        int reportsToday,
+        DateTime nowUtc,
+        SystemSettings settings)
+    {
+        var today = _clock.Today();
+        var threshold = TimeSpan.FromMinutes(settings.StalenessThresholdMinutes);
+        var student = BuildStudentBlock(latestReport, reportsToday, today, threshold, nowUtc);
+
+        if (active is not null && IsActiveAt(active, nowUtc))
+        {
+            var suspensionAge = FormatAge(active.PublishedAtUtc, today, nowUtc);
+
+            return new WindowStatusView
+            {
+                WindowId = window.Id,
+                WindowName = window.Name,
+                State = DisplayState.Suspended,
+                Label = SuspendedLabel,
+                SourceLine = OfficialSuspensionSourceLine,
+                AgeText = suspensionAge,
+                Note = null,
+                CutoffReached = false,
+                SuspensionBanner = new SuspensionBannerView
+                {
+                    Title = active.Title,
+                    Type = active.Type,
+                    SourceKind = active.SourceKind,
+                    SourceUrl = active.SourceUrl,
+                    AgeText = suspensionAge
+                },
+                StudentReport = student
+            };
+        }
+
+        if (latest is not null
+            && latest.ServiceDate == today
+            && nowUtc - latest.PostedAtUtc <= threshold)
+        {
+            var state = ToDisplayState(latest.State);
+
+            return new WindowStatusView
+            {
+                WindowId = window.Id,
+                WindowName = window.Name,
+                State = state,
+                Label = state.ToString(),
+                SourceLine = OfficeSourcePrefix + latest.RoleLabelSnapshot,
+                AgeText = FormatAge(latest.PostedAtUtc, today, nowUtc),
+                Note = latest.Note,
+                CutoffReached = latest.CutoffReached,
+                StudentReport = student
+            };
+        }
+
+        if (latest is not null)
+        {
+            return Unconfirmed(
+                window,
+                LastPostPrefix + FormatAge(latest.PostedAtUtc, today, nowUtc),
+                student);
+        }
+
+        return Unconfirmed(window, NoPostText, student);
+    }
+
+    private static WindowStatusView Unconfirmed(
+        ServiceWindow window, string secondaryText, StudentReportView student) => new()
+        {
+            WindowId = window.Id,
+            WindowName = window.Name,
+            State = DisplayState.Unconfirmed,
+            Label = UnconfirmedLabel,
+            SourceLine = null,
+            AgeText = secondaryText,
+            Note = null,
+            CutoffReached = false,
+            StudentReport = student
+        };
+
+    private static StudentReportView BuildStudentBlock(
+        QueueReport? latest, int reportsToday, DateOnly today, TimeSpan threshold, DateTime nowUtc)
+    {
+        if (latest is null
+            || latest.ServiceDate != today
+            || nowUtc - latest.CreatedAtUtc > threshold)
+        {
+            return new StudentReportView { Message = StudentReportView.NoRecentReportsText };
+        }
+
+        return new StudentReportView
+        {
+            HasRecentReport = true,
+            LevelText = DescribeLevel(latest.Level),
+            AgeText = FormatElapsed(nowUtc - latest.CreatedAtUtc),
+            CountText = $"{reportsToday} reports today",
+            SourceLabel = StudentReportView.SourceLabelText
+        };
+    }
+
+    private string FormatAge(DateTime fromUtc, DateOnly today, DateTime nowUtc)
+    {
+        var fromDay = DateOnly.FromDateTime(_clock.ToManila(fromUtc));
+        var daysAgo = today.DayNumber - fromDay.DayNumber;
+
+        if (daysAgo == 1) return "yesterday";
+        if (daysAgo >= 2) return $"{daysAgo} days ago";
+
+        return FormatElapsed(nowUtc - fromUtc);
+    }
+
+    private static string FormatElapsed(TimeSpan elapsed)
+    {
+        if (elapsed < TimeSpan.FromMinutes(1)) return "just now";
+        if (elapsed < TimeSpan.FromHours(1)) return $"{(int)elapsed.TotalMinutes} min ago";
+        return $"{(int)elapsed.TotalHours} h {elapsed.Minutes} min ago";
+    }
+
+    private static DisplayState ToDisplayState(WindowState state) => state switch
+    {
+        WindowState.Open => DisplayState.Open,
+        WindowState.Limited => DisplayState.Limited,
+        WindowState.Closed => DisplayState.Closed,
+        _ => throw new ArgumentOutOfRangeException(nameof(state), state, null)
+    };
+
+    private static string DescribeLevel(QueueLevel level) => level switch
+    {
+        QueueLevel.Short => "Short",
+        QueueLevel.Moderate => "Moderate",
+        QueueLevel.Long => "Long",
+        QueueLevel.NotMoving => "Not moving",
+        _ => level.ToString()
+    };
+}
