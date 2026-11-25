@@ -1,3 +1,4 @@
+@using IskoCheck.Web.ViewModels
 @model List<IskoCheck.Web.ViewModels.BoardCardViewModel>
 
 @if (Model.Count == 0)
@@ -9,28 +10,26 @@ else
     <div class="row g-3">
         @foreach (var card in Model)
         {
+            var status = card.Status;
+            var detail = status.SourceLine is null
+                ? status.AgeText
+                : $"{status.SourceLine} \u00B7 {status.AgeText}";
+
             <div class="col-12 col-md-6 col-lg-4">
                 <article class="card h-100" data-window-id="@card.WindowId">
                     <div class="card-body">
                         <h2 class="h5 card-title mb-1 text-break">@card.WindowName</h2>
                         <p class="card-subtitle text-muted mb-2 text-break">@card.OfficeName</p>
-                        @if (card.LatestPost is { } post)
+                        <p class="fs-5 fw-semibold mb-1">@status.Label</p>
+                        @if (status.CutoffReached)
                         {
-                            <p class="fs-5 fw-semibold mb-1">@post.State</p>
-                            @if (post.CutoffReached)
-                            {
-                                <span class="badge text-bg-warning mb-2">Queue cut-off reached</span>
-                            }
-                            @if (!string.IsNullOrEmpty(post.Note))
-                            {
-                                <p class="mb-1 text-break">@post.Note</p>
-                            }
-                            <p class="small text-muted mb-0">Official office · @post.RoleLabelSnapshot</p>
+                            <span class="badge text-bg-warning mb-2">@WindowStatusView.CutoffBadgeText</span>
                         }
-                        else
+                        @if (!string.IsNullOrEmpty(status.Note))
                         {
-                            <p class="text-muted mb-0">No official post yet</p>
+                            <p class="mb-1 text-break">@status.Note</p>
                         }
+                        <p class="small text-muted mb-0">@detail</p>
                     </div>
                 </article>
             </div>

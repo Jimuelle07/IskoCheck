@@ -2,46 +2,102 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using IskoCheck.Web.Data;
+using IskoCheck.Web.Models;
+using IskoCheck.Web.Services;
 using IskoCheck.Web.ViewModels;
 
 namespace IskoCheck.Web.Controllers;
 
-// Temporary public board: latest post per active window. M3-03 replaces the
-// query below with StatusResolver (staleness, service day, suspensions).
 [AllowAnonymous]
 public class BoardController : Controller
 {
-    private readonly AppDbContext _db;
+    private const int SettingsId = 1;
 
-    public BoardController(AppDbContext db)
+    private static readonly SystemSettings DefaultSettings = new()
+    {
+        Id = SettingsId,
+        StalenessThresholdMinutes = 240,
+        ServiceHoursStart = new TimeOnly(8, 0),
+        ServiceHoursEnd = new TimeOnly(17, 0)
+    };
+
+    private readonly AppDbContext _db;
+    private readonly StatusResolver _resolver;
+    private readonly ClockService _clock;
+    private readonly TimeProvider _time;
+
+    public BoardController(
+        AppDbContext db,
+        StatusResolver resolver,
+        ClockService clock,
+        TimeProvider time)
     {
         _db = db;
+        _resolver = resolver;
+        _clock = clock;
+        _time = time;
     }
 
     public async Task<IActionResult> Index()
     {
-        var cards = await _db.ServiceWindows.AsNoTracking()
+        var nowUtc = _time.GetUtcNow().UtcDateTime;
+        var today = _clock.Today();
+
+        var windows = await _db.ServiceWindows.AsNoTracking()
+            .Include(w => w.Office)
             .Where(w => w.IsActive && w.Office!.IsActive)
             .OrderBy(w => w.Office!.SortOrder).ThenBy(w => w.Office!.Name)
             .ThenBy(w => w.SortOrder).ThenBy(w => w.Name)
-            .Select(w => new BoardCardViewModel
-            {
-                WindowId = w.Id,
-                OfficeName = w.Office!.Name,
-                WindowName = w.Name,
-                LatestPost = _db.OfficeStatuses
-                    .Where(s => s.ServiceWindowId == w.Id)
-                    .OrderByDescending(s => s.PostedAtUtc).ThenByDescending(s => s.Id)
-                    .Select(s => new BoardLatestPostViewModel
-                    {
-                        State = s.State,
-                        Note = s.Note,
-                        CutoffReached = s.CutoffReached,
-                        RoleLabelSnapshot = s.RoleLabelSnapshot
-                    })
-                    .FirstOrDefault()
-            })
             .ToListAsync();
+
+        var windowIds = windows.Select(w => w.Id).ToList();
+
+        var latestPosts = (await _db.OfficeStatuses.AsNoTracking()
+            .Where(s => windowIds.Contains(s.ServiceWindowId))
+            .Where(s => !_db.OfficeStatuses.Any(n =>
+                n.ServiceWindowId == s.ServiceWindowId
+                && (n.PostedAtUtc > s.PostedAtUtc
+                    || (n.PostedAtUtc == s.PostedAtUtc && n.Id > s.Id))))
+            .ToListAsync())
+            .ToDictionary(s => s.ServiceWindowId);
+
+        var latestReports = (await _db.QueueReports.AsNoTracking()
+            .Where(r => windowIds.Contains(r.ServiceWindowId))
+            .Where(r => !_db.QueueReports.Any(n =>
+                n.ServiceWindowId == r.ServiceWindowId
+                && (n.CreatedAtUtc > r.CreatedAtUtc
+                    || (n.CreatedAtUtc == r.CreatedAtUtc && n.Id > r.Id))))
+            .ToListAsync())
+            .ToDictionary(r => r.ServiceWindowId);
+
+        var reportCounts = await _db.QueueReports.AsNoTracking()
+            .Where(r => windowIds.Contains(r.ServiceWindowId) && r.ServiceDate == today)
+            .GroupBy(r => r.ServiceWindowId)
+            .Select(g => new { WindowId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.WindowId, x => x.Count);
+
+        var active = await _db.Suspensions.AsNoTracking()
+            .Where(s => s.StartsAtUtc <= nowUtc && s.EndsAtUtc > nowUtc)
+            .OrderByDescending(s => s.PublishedAtUtc).ThenByDescending(s => s.Id)
+            .FirstOrDefaultAsync();
+
+        var settings = await _db.SystemSettings.AsNoTracking()
+            .SingleOrDefaultAsync(s => s.Id == SettingsId) ?? DefaultSettings;
+
+        var cards = windows.Select(w => new BoardCardViewModel
+        {
+            WindowId = w.Id,
+            OfficeName = w.Office!.Name,
+            WindowName = w.Name,
+            Status = _resolver.Resolve(
+                w,
+                latestPosts.GetValueOrDefault(w.Id),
+                active,
+                latestReports.GetValueOrDefault(w.Id),
+                reportCounts.GetValueOrDefault(w.Id),
+                nowUtc,
+                settings)
+        }).ToList();
 
         return View(cards);
     }

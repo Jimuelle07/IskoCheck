@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 [Collection("Integration")]
-public partial class RepStatusPostTests(DatabaseFixture db)
+public partial class PostStatusTests(DatabaseFixture db)
 {
     private const string TestPassword = "Test-Pass1!";
     private const string RoleLabel = "Registrar window rep";
@@ -101,6 +101,7 @@ public partial class RepStatusPostTests(DatabaseFixture db)
         var (client, userId, _) = await SignedInClientAsync();
         await AssignAsync(userId, windowA);
         var token = await TokenAsync(client);
+        var countBefore = await TotalStatusCountAsync();
 
         var response = await PostStatusAsync(client, token, new()
         {
@@ -109,6 +110,7 @@ public partial class RepStatusPostTests(DatabaseFixture db)
         });
 
         await AssertForbiddenAsync(client, response);
+        Assert.Equal(countBefore, await TotalStatusCountAsync());
         Assert.Empty(await StatusesForAsync(windowB));
 
         var windowBName = await WindowNameAsync(windowB);
@@ -297,6 +299,12 @@ public partial class RepStatusPostTests(DatabaseFixture db)
         using var scope = db.Factory.Services.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<AppDbContext>()
             .OfficeStatuses.AsNoTracking().Where(s => s.ServiceWindowId == windowId).ToListAsync();
+    }
+
+    private async Task<int> TotalStatusCountAsync()
+    {
+        using var scope = db.Factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<AppDbContext>().OfficeStatuses.CountAsync();
     }
 
     private async Task<string> WindowNameAsync(int windowId)

@@ -6,12 +6,16 @@ using Microsoft.AspNetCore.Http;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Models;
 using System.Threading.RateLimiting;
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR();
+builder.Services.AddWebEncoders(options =>
+    options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.BasicLatin, UnicodeRanges.Latin1Supplement));
 
 var connectionString =
     builder.Configuration.GetConnectionString("DefaultConnection")
@@ -47,6 +51,8 @@ builder.Services.AddRateLimiter(options =>
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ClockService>();
+
+builder.Services.AddSingleton<StatusResolver>();
 
 var app = builder.Build();
 
