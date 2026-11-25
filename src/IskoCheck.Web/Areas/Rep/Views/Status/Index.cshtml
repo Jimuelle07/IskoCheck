@@ -31,8 +31,8 @@ else
                         <h2 class="h5 card-title mb-1 text-break">@window.WindowName</h2>
                         <p class="card-subtitle text-muted mb-3 text-break">@window.OfficeName</p>
 
-                        @* Slot for the M2-02 posting form. Nothing is rendered here yet. *@
-                        <div class="rep-post-slot" data-window-id="@window.WindowId"></div>
+                        @* The posting form: one per card, filled with that card's window id. *@
+                        <partial name="_PostForm" model="new PostStatusInputModel { ServiceWindowId = window.WindowId }" />
                     </div>
                 </div>
             </div>
