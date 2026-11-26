@@ -1,4 +1,4 @@
-@model List<IskoCheck.Web.ViewModels.BoardCardViewModel>
+@model IskoCheck.Web.ViewModels.BoardViewModel
 @{
     ViewData["Title"] = "Board";
 }
@@ -8,3 +8,7 @@
 <div id="board-cards">
     <partial name="_Cards" model="Model" />
 </div>
+
+@section Scripts {
+    @* board.js (M3-05) refreshes #board-cards from /Board/Cards. *@
+}

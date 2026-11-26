@@ -38,7 +38,14 @@ public class BoardController : Controller
         _time = time;
     }
 
-    public async Task<IActionResult> Index()
+    [HttpGet]
+    public async Task<IActionResult> Index() => View(await LoadBoardAsync());
+
+    // Fragment for the live refresh: no layout, and never logs usage (it runs every 60 s).
+    [HttpGet]
+    public async Task<IActionResult> Cards() => PartialView("_Cards", await LoadBoardAsync());
+
+    private async Task<BoardViewModel> LoadBoardAsync()
     {
         var nowUtc = _time.GetUtcNow().UtcDateTime;
         var today = _clock.Today();
@@ -99,6 +106,11 @@ public class BoardController : Controller
                 settings)
         }).ToList();
 
-        return View(cards);
+        // Resolve the banner on its own so it still shows when there are no windows.
+        var banner = active is null
+            ? null
+            : _resolver.Resolve(new ServiceWindow(), null, active, null, 0, nowUtc, settings).SuspensionBanner;
+
+        return new BoardViewModel { Banner = banner, Cards = cards };
     }
 }
