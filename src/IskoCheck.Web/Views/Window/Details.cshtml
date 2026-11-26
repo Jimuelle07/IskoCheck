@@ -68,6 +68,11 @@
             <p class="text-muted mb-3">@status.StudentReport.Message</p>
         }
 
+        @if (TempData[IskoCheck.Web.Controllers.WindowController.QueueReportMessageKey] is string reportMessage)
+        {
+            <div class="alert alert-warning" role="alert">@reportMessage</div>
+        }
+
         <form action="/Window/@Model.WindowId/QueueReport" method="post" asp-antiforgery="true" class="mb-4">
             <fieldset>
                 <legend class="h6">How is the queue?</legend>
