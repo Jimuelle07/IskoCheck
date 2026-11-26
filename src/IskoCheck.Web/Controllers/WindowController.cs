@@ -1,9 +1,12 @@
 using IskoCheck.Web.Data;
+using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
 using IskoCheck.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace IskoCheck.Web.Controllers;
@@ -13,6 +16,9 @@ namespace IskoCheck.Web.Controllers;
 public class WindowController : Controller
 {
     private const int SettingsId = 1;
+    public const string QueueReportMessageKey = "QueueReportMessage";
+    public const string DuplicateReportMessage = "You already reported this window in the last 15 minutes.";
+    private static readonly TimeSpan ReportCooldown = TimeSpan.FromMinutes(15);
 
     private static readonly SystemSettings DefaultSettings = new()
     {
@@ -27,19 +33,77 @@ public class WindowController : Controller
     private readonly ClockService _clock;
     private readonly TimeProvider _time;
     private readonly DeviceHasher _deviceHasher;
+    private readonly IHubContext<StatusHub> _hub;
+    private readonly ILogger<WindowController> _logger;
 
     public WindowController(
         AppDbContext db,
         StatusResolver resolver,
         ClockService clock,
         TimeProvider time,
-        DeviceHasher deviceHasher)
+        DeviceHasher deviceHasher,
+        IHubContext<StatusHub> hub,
+        ILogger<WindowController> logger)
     {
         _db = db;
         _resolver = resolver;
         _clock = clock;
         _time = time;
         _deviceHasher = deviceHasher;
+        _hub = hub;
+        _logger = logger;
+    }
+
+    [HttpPost("{id:int}/QueueReport"), ValidateAntiForgeryToken, EnableRateLimiting("public-post")]
+    public async Task<IActionResult> QueueReport(int id, QueueLevel? queueLevel)
+    {
+        var exists = await _db.ServiceWindows
+            .AnyAsync(w => w.Id == id && w.IsActive && w.Office!.IsActive);
+        if (!exists)
+        {
+            return NotFound();
+        }
+
+        // Enum binding also accepts numbers, so "7" binds; IsDefined rejects it.
+        if (queueLevel is not { } level || !Enum.IsDefined(level))
+        {
+            return BadRequest();
+        }
+
+        var nowUtc = _time.GetUtcNow().UtcDateTime;
+        var deviceHash = _deviceHasher.Hash(HttpContext);
+        var since = nowUtc - ReportCooldown;
+
+        // shortcut: two simultaneous posts from one device can both pass this check; a time window can't be a unique index.
+        var reportedRecently = await _db.QueueReports.AnyAsync(r =>
+            r.ServiceWindowId == id && r.DeviceHash == deviceHash && r.CreatedAtUtc > since);
+        if (reportedRecently)
+        {
+            TempData[QueueReportMessageKey] = DuplicateReportMessage;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        _db.QueueReports.Add(new QueueReport
+        {
+            ServiceWindowId = id,
+            Level = level,
+            CreatedAtUtc = nowUtc,
+            ServiceDate = _clock.Today(),
+            DeviceHash = deviceHash
+        });
+        await _db.SaveChangesAsync();
+
+        // Same pattern as StatusController: broadcast only after the save, and never fail the post over it.
+        try
+        {
+            await _hub.Clients.All.SendAsync(StatusHub.WindowUpdated, id);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "windowUpdated broadcast failed for window {WindowId}", id);
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpGet("{id:int}")]
