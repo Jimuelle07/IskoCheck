@@ -36,7 +36,9 @@ public class IskoCheckWebApplicationFactory : WebApplicationFactory<Program>
 
             // fake clock
             services.RemoveAll<TimeProvider>();
-            services.AddSingleton<TimeProvider>(new FakeTimeProvider());
+            // 00:00 UTC = 08:00 Manila, like the old default, but in the future: the default
+            // year 2000 made ic_did's 365-day expiry already past, so the test client dropped it.
+            services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2099, 1, 1, 0, 0, 0, TimeSpan.Zero)));
         });
     }
 }
