@@ -54,7 +54,10 @@ builder.Services.AddSingleton<ClockService>();
 
 builder.Services.AddSingleton<StatusResolver>();
 
+builder.Services.AddSingleton<DeviceHasher>();
+
 var app = builder.Build();
+_ = app.Services.GetRequiredService<DeviceHasher>();
 
 // Local-only phase: bring the schema up to date and seed before serving requests.
 if (app.Environment.IsDevelopment())
@@ -76,7 +79,7 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 
-// DeviceIdMiddleware
+app.UseMiddleware<DeviceIdMiddleware>();
 
 app.UseRateLimiter();
 
