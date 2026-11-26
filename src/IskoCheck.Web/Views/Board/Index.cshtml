@@ -5,10 +5,12 @@
 
 <h1 class="h3 mb-3">Office status board</h1>
 
-<div id="board-cards">
+@* board.js replaces the contents of this element with GET /Board/Cards (banner + cards). *@
+<div id="board-cards" data-cards-url="@Url.Action("Cards", "Board")">
     <partial name="_Cards" model="Model" />
 </div>
 
 @section Scripts {
-    @* board.js (M3-05) refreshes #board-cards from /Board/Cards. *@
+    <script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
+    <script src="~/js/board.js" asp-append-version="true"></script>
 }
