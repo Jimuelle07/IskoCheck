@@ -19,6 +19,7 @@ public class WindowController : Controller
     public const string QueueReportMessageKey = "QueueReportMessage";
     public const string DuplicateReportMessage = "You already reported this window in the last 15 minutes.";
     private static readonly TimeSpan ReportCooldown = TimeSpan.FromMinutes(15);
+    private static readonly HashSet<string> DecisionValues = new(StringComparer.Ordinal) { "Went", "DidNotGo", "WentLater" };
 
     private static readonly SystemSettings DefaultSettings = new()
     {
@@ -102,6 +103,36 @@ public class WindowController : Controller
         {
             _logger.LogWarning(ex, "windowUpdated broadcast failed for window {WindowId}", id);
         }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    // FR-015 metric input only: no limit per day, no broadcast, never shown publicly.
+    [HttpPost("{id:int}/Decision"), ValidateAntiForgeryToken, EnableRateLimiting("public-post")]
+    public async Task<IActionResult> Decision(int id, string? value)
+    {
+        var exists = await _db.ServiceWindows
+            .AnyAsync(w => w.Id == id && w.IsActive && w.Office!.IsActive);
+        if (!exists)
+        {
+            return NotFound();
+        }
+
+        if (value is null || !DecisionValues.Contains(value))
+        {
+            return BadRequest();
+        }
+
+        _db.UsageEvents.Add(new UsageEvent
+        {
+            Type = UsageEventType.DecisionReported,
+            ServiceWindowId = id,
+            Value = value,
+            DeviceHash = _deviceHasher.Hash(HttpContext),
+            ServiceDate = _clock.Today(),
+            CreatedAtUtc = _time.GetUtcNow().UtcDateTime
+        });
+        await _db.SaveChangesAsync();
 
         return RedirectToAction(nameof(Details), new { id });
     }
