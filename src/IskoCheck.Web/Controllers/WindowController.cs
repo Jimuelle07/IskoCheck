@@ -5,6 +5,7 @@ using IskoCheck.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace IskoCheck.Web.Controllers;
 
@@ -109,4 +110,60 @@ public class WindowController : Controller
             Status = status
         });
     }
+
+    private const string AlreadyConfirmedMessage = "You already confirmed this window today.";
+
+    [HttpPost("{id:int}/Confirmation")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("public-post")]
+    public async Task<IActionResult> Confirmation(int id, bool? matched)
+    {
+        var windowExists = await _db.ServiceWindows.AsNoTracking()
+            .AnyAsync(w => w.Id == id && w.IsActive && w.Office!.IsActive);
+        if (!windowExists)
+        {
+            return NotFound();
+        }
+
+        if (matched is null)
+        {
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var today = _clock.Today();
+        var deviceHash = _deviceHasher.Hash(HttpContext);
+
+        var alreadyConfirmed = await _db.Confirmations.AsNoTracking()
+            .AnyAsync(c => c.ServiceWindowId == id
+                           && c.ServiceDate == today
+                           && c.DeviceHash == deviceHash);
+        if (alreadyConfirmed)
+        {
+            TempData["StatusMessage"] = AlreadyConfirmedMessage;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        _db.Confirmations.Add(new IskoCheck.Web.Models.Confirmation
+        {
+            ServiceWindowId = id,
+            ServiceDate = today,
+            Matched = matched.Value,
+            CreatedAtUtc = _time.GetUtcNow().UtcDateTime,
+            DeviceHash = deviceHash
+        });
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+        {
+            TempData["StatusMessage"] = AlreadyConfirmedMessage;
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    private static bool IsUniqueViolation(DbUpdateException ex) =>
+        ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 };
 }
