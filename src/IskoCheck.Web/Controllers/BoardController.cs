@@ -26,20 +26,38 @@ public class BoardController : Controller
     private readonly ClockService _clock;
     private readonly TimeProvider _time;
 
+    private readonly DeviceHasher _hasher;
+
     public BoardController(
         AppDbContext db,
         StatusResolver resolver,
         ClockService clock,
-        TimeProvider time)
+        TimeProvider time,
+        DeviceHasher hasher)
     {
         _db = db;
         _resolver = resolver;
         _clock = clock;
         _time = time;
+        _hasher = hasher;
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index() => View(await LoadBoardAsync());
+    public async Task<IActionResult> Index()
+    {
+        var model = await LoadBoardAsync();
+
+        _db.UsageEvents.Add(new UsageEvent
+        {
+            Type = UsageEventType.BoardViewed,
+            DeviceHash = _hasher.Hash(HttpContext),
+            ServiceDate = _clock.Today(),
+            CreatedAtUtc = _time.GetUtcNow().UtcDateTime
+        });
+        await _db.SaveChangesAsync();
+
+        return View(model);
+    }
 
     // Fragment for the live refresh: no layout, and never logs usage (it runs every 60 s).
     [HttpGet]
