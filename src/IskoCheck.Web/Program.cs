@@ -51,6 +51,7 @@ builder.Services.AddRateLimiter(options =>
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ClockService>();
+builder.Services.AddScoped<DeviceHasher>();
 
 builder.Services.AddSingleton<StatusResolver>();
 
