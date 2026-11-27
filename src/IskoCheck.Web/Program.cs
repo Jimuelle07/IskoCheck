@@ -59,6 +59,9 @@ builder.Services.AddSingleton<StatusResolver>();
 
 builder.Services.AddSingleton<DeviceHasher>();
 
+builder.Services.Configure<SuspensionsOptions>(
+    builder.Configuration.GetSection(SuspensionsOptions.SectionName));
+
 var app = builder.Build();
 _ = app.Services.GetRequiredService<DeviceHasher>();
 
