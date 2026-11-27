@@ -9,7 +9,7 @@ How the IskoCheck application is put together: one ASP.NET Core MVC project, con
 | Runtime | .NET 10 (`net10.0`) | Verified with SDK 10.0.400 |
 | Web | ASP.NET Core MVC | Controllers + Razor views; no page framework, no client SPA |
 | Data | EF Core 10 with SQL Server provider | Code-first migrations in `Data/Migrations` |
-| Database | SQL Server Express LocalDB, Docker image as alternative | Database `IskoCheck`; test database `IskoCheck_Test` |
+| Database | SQL Server 2025 Express (`SQLEXPRESS`) local instance; Docker `mcr.microsoft.com/mssql/server:2025-latest` as alternative | Database `IskoCheck`; test database `IskoCheck_Test`; local-first (D2) |
 | Auth | ASP.NET Core Identity | `ApplicationUser : IdentityUser` + `IsActive`; roles `Admin`, `OfficeRep` |
 | Real-time | SignalR | Hub at `/hubs/status`, server-to-client only |
 | Map | Leaflet 1.9.4 with OpenStreetMap tiles | Assets via LibMan in `wwwroot/lib/leaflet/` |
@@ -61,7 +61,7 @@ flowchart LR
     C --> S["Services: StatusResolver, ReliabilityService, MetricsService, ClockService"]
     C --> DB["AppDbContext"]
     S --> DB
-    DB --> SQL["SQL Server: LocalDB or Docker"]
+    DB --> SQL["SQL Server 2025 (local instance or Docker)"]
     P["SuspensionPollingService"] --> CL["SuspensionClassifier"]
     CL --> P
     P --> SRC["Official sources: PUP, DepEd, PCO"]
@@ -72,7 +72,17 @@ flowchart LR
     SEED["DbSeeder at startup"] --> DB
 ```
 
-Reads are synchronous: a controller loads the relevant rows through `AppDbContext`, hands them to a service, and renders a Razor view or JSON. The only writers outside the request pipeline are `DbSeeder` (startup) and `SuspensionPollingService` (background). The poller pushes `suspensionChanged` after an insert so open browsers refetch.
+Reads happen within the request: a controller loads the relevant rows through `AppDbContext` with async EF queries, hands them to a service, and renders a Razor view or JSON. The only writers outside the request pipeline are `DbSeeder` (startup) and `SuspensionPollingService` (background). The poller pushes `suspensionChanged` after an insert so open browsers refetch.
+
+## Data access conventions
+
+The references are the [EF Core in ASP.NET Core MVC: Product Catalog lab with SQL Server 2025](guides/ef-core-mvc-sql-server-2025-guide.pdf) and [Entity Framework Core in ASP.NET Core MVC slides](guides/ef-core-mvc-slides.pdf). Their `CatalogContext` and `Product` names are demo names; this project uses `AppDbContext` and its own entities and custom Razor views, not `dotnet-aspnet-codegenerator` scaffolding.
+
+- Register `AppDbContext` with `AddDbContext` and `UseSqlServer`, scoped per request. Read `DefaultConnection` from configuration and throw if it is missing.
+- LINQ queries that return entities for read-only use call `AsNoTracking()`; `Select` projections into view models or anonymous types are already untracked and need no `AsNoTracking()`. Queries execute asynchronously with `ToListAsync()` or `FirstOrDefaultAsync()`. Return `NotFound()` when a requested key is missing.
+- Writes use `Add` / `Update` / `Remove`, then `SaveChangesAsync()`, then redirect (Post/Redirect/Get). Keep antiforgery on form POSTs and limit binding to allowed fields through view models or explicit allowlists.
+- Change the schema only through migrations in `src/IskoCheck.Web/Data/Migrations`: run `dotnet ef migrations add <Name> --project src/IskoCheck.Web --output-dir Data/Migrations -- --environment Development` and `dotnet ef database update --project src/IskoCheck.Web -- --environment Development` from the repository root. Inspect `Up` / `Down`; the model snapshot is the baseline. The Development argument loads user-secrets.
+- Store connection secrets only in user-secrets, never committed configuration. Use placeholders in shared commands and screenshots.
 
 ## Services
 
@@ -130,7 +140,7 @@ Startup also runs `Database.MigrateAsync()` and `DbSeeder` in Development before
 
 | Key | Where | Meaning |
 |---|---|---|
-| `ConnectionStrings:DefaultConnection` | `appsettings.Development.json`; overridable in user-secrets | SQL Server connection string; LocalDB by default. |
+| `ConnectionStrings:DefaultConnection` | `appsettings.Development.json`; overridable in user-secrets | SQL Server 2025 Express at `localhost\SQLEXPRESS`, Windows authentication, database `IskoCheck`; local `Encrypt=True;TrustServerCertificate=True` (D2). |
 | `Suspensions:PollMinutes` | `appsettings.json` | Poller interval in minutes; `10`. |
 | `Suspensions:Sources` | `appsettings.json` | Array of `{ Name, SourceKind, Url, Format, ItemSelector, Enabled }`. |
 | `Suspensions:Keywords` | `appsettings.json` | Case-insensitive keyword lists for suspension, area and level terms. |
@@ -183,4 +193,4 @@ PCO returned 403 to scripted requests during verification. The poller logs `Susp
 
 ## Deployment scope
 
-Local machines only in this phase; there is no hosting configuration. `docs/setup.md` covers LocalDB and the Docker fallback, and `docs/roadmap.md` sequences the build. Hosting, including the FSD's free-tier risk R-06, is decided separately before any pilot.
+Local-first: building, running and testing use a local SQL Server 2025 instance or container and need no cloud service; there is no hosting configuration. `docs/setup.md` covers SQL Server 2025 Express (`SQLEXPRESS`), the Developer-edition default-instance override and the Docker fallback, and `docs/roadmap.md` sequences the build. Hosting, including the FSD's free-tier risk R-06, is decided separately before any pilot.

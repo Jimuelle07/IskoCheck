@@ -7,7 +7,7 @@ How IskoCheck is verified: unit tests for the time and rule logic, integration t
 |Level|What it exercises|Runs against|Used for|
 |---|---|---|---|
 |Unit|`StatusResolver`, `SuspensionClassifier`, `ReliabilityService`, `MetricsService` — pure inputs and outputs|No database, no HTTP; injected `FakeTimeProvider`|Status precedence, staleness, classifier keywords, 15-minute and same-day limits expressed as service logic, reliability arithmetic, metric arithmetic|
-|Integration|Controllers, filters, antiforgery, Identity, EF Core mappings and migrations, JSON endpoints, the poller's single pass|`WebApplicationFactory<Program>` and LocalDB `IskoCheck_Test`|Routes, authorization, persistence, unique indexes, rendered HTML payloads, `/Map/Pins` JSON, poller ingestion|
+|Integration|Controllers, filters, antiforgery, Identity, EF Core mappings and migrations, JSON endpoints, the poller's single pass|`WebApplicationFactory<Program>` and SQL Server 2025 with `Server=localhost\SQLEXPRESS;Database=IskoCheck_Test;Trusted_Connection=True;MultipleActiveResultSets=true;Encrypt=True;TrustServerCertificate=True`|Routes, authorization, persistence, unique indexes, rendered HTML payloads, `/Map/Pins` JSON, poller ingestion|
 |Manual review|What needs eyes: 360 px layout, tap targets, privacy wording, absence of payment fields|A browser at 360 px and a second browser|FR-013, FR-014 and the NFRs listed at the end|
 
 There is no browser automation in this phase. The board's live-refresh path is covered by the manual 60-second check; the server side of it is covered by the resolver and event-emitting save paths.
@@ -54,7 +54,7 @@ The web project exposes its entry point to the test project by ending `Program.c
 
 |Setting|Test value|Why|
 |---|---|---|
-|`ConnectionStrings:DefaultConnection`|`Server=(localdb)\\MSSQLLocalDB;Database=IskoCheck_Test;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True`|Separate database, never the developer's `IskoCheck`. Overridable with the environment variable `ConnectionStrings__DefaultConnection` for the Docker alternative.|
+|`ConnectionStrings:DefaultConnection`|`Server=localhost\SQLEXPRESS;Database=IskoCheck_Test;Trusted_Connection=True;MultipleActiveResultSets=true;Encrypt=True;TrustServerCertificate=True`|Separate database, never the developer's `IskoCheck`. The environment variable `ConnectionStrings__DefaultConnection` overrides this default on any machine; CI sets it to the SQL Server 2025 container. `DatabaseFixture` refuses to run (and never drops anything) unless the database name ends in `_Test`, because the same variable also configures the app and could otherwise point at the developer's real `IskoCheck` database.|
 |`Seed:AdminEmail`, `Seed:AdminPassword`|empty strings|`DbSeeder` logs the seed-skip warning and creates nothing, so tests never depend on user-secrets on the machine.|
 |`Device:Salt`|`test-salt`|Deterministic `DeviceHash` values without requiring the developer secret.|
 |`Suspensions:PollMinutes`|`10`|Same as production; the hosted timer is not what the tests rely on.|
@@ -71,7 +71,7 @@ The factory runs the app in the `Testing` environment. It does not run migration
 2. Seed the `Admin` and `OfficeRep` roles.
 3. Expose helpers: `CreateOffice`, `CreateWindow`, `CreateUserAsync` (with role), `AssignWindowAsync`, `Advance(TimeSpan)`, `NewClient()`.
 
-The database is dropped and re-migrated once per run, not once per test. Integration test classes join the `"Integration"` collection, which xUnit runs serially; unit tests stay parallel. Each test makes its own offices, windows and users with a unique suffix, so serial execution needs no truncation between tests. The whole run is therefore reproducible from `dotnet test` with no manual database step beyond having LocalDB available.
+The database is dropped and re-migrated once per run, not once per test. Integration test classes join the `"Integration"` collection, which xUnit runs serially; unit tests stay parallel. Each test makes its own offices, windows and users with a unique suffix, so serial execution needs no truncation between tests. The whole run is therefore reproducible from `dotnet test` with no manual database step beyond having the SQLEXPRESS instance running.
 
 Integration tests that need history (a post from yesterday, five confirmations) insert those rows through the `AppDbContext` resolved from the factory's scope; user-initiated actions go through HTTP so the pipeline under test is real.
 
@@ -106,7 +106,7 @@ The poller uses `IHttpClientFactory` (named client `suspensions`), which is the 
 
 ## Running the tests
 
-Prerequisite: the same LocalDB instance used for development, with `MSSQLLocalDB` created and started (see [setup](setup.md#troubleshooting)).
+Prerequisite: the SQL Server 2025 `SQLEXPRESS` instance used for development is running (see [setup troubleshooting](setup.md#troubleshooting)), or a local SQL Server 2025 Docker container is running with the override below.
 
 ```bash
 dotnet test
@@ -116,14 +116,14 @@ dotnet test --filter "FullyQualifiedName~Unit"
 dotnet test --no-build
 ```
 
-For the Docker database instead of LocalDB, set the override before the run (PowerShell):
+For the Docker database (`mcr.microsoft.com/mssql/server:2025-latest`) instead of the Windows instance, set the override before the run (PowerShell). Use the password configured for the local container; never commit it:
 
 ```powershell
-$env:ConnectionStrings__DefaultConnection = "Server=localhost,1433;Database=IskoCheck_Test;User Id=sa;Password=<StrongPass!1>;TrustServerCertificate=True"
+$env:ConnectionStrings__DefaultConnection = "Server=localhost,1433;Database=IskoCheck_Test;User ID=sa;Password=<StrongPass!1>;Encrypt=True;TrustServerCertificate=True"
 dotnet test
 ```
 
-Each test uses a fresh `HttpClient`, so each gets its own `ic_did` cookie and its own `public-post` partition; the 30-per-minute limit is never tripped by the suite itself. If a previous crashed run left `IskoCheck_Test` in use, drop it with `dotnet ef database drop --force --project src/IskoCheck.Web --connection "<test connection string>"` or restart LocalDB, then rerun.
+Each test uses a fresh `HttpClient`, so each gets its own `ic_did` cookie and its own `public-post` partition; the 30-per-minute limit is never tripped by the suite itself. If a previous crashed run left `IskoCheck_Test` in use, drop it with `dotnet ef database drop --force --project src/IskoCheck.Web --connection "<test connection string>" -- --environment Development` or restart the SQLEXPRESS service in elevated PowerShell with `Restart-Service 'MSSQL$SQLEXPRESS'`, then rerun.
 
 ## Named tests
 

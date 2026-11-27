@@ -12,15 +12,17 @@ Architecture decision record for IskoCheck. Each entry captures the context, the
 
 Rejected: Razor Pages (page-centric model fits poorly with the shared `StatusResolver` and partial refresh needed by the board), Blazor (client-side interactivity is not required, and the team wants plain MVC views for the 360 px mobile target).
 
-## D2 SQL Server, local only
+## D2 SQL Server 2025, local-first
 
-**Context.** The FSD targets a free hosting tier (R-06), but this phase is local development only and the team already runs SQL Server on their machines.
+**Context.** The FSD targets a free hosting tier (R-06), but the app is local-first: developers build, run and test on their own machines without a cloud service. The team runs SQL Server 2025 Express locally, and the course references, [EF Core in ASP.NET Core MVC: Product Catalog lab with SQL Server 2025](guides/ef-core-mvc-sql-server-2025-guide.pdf) and [Entity Framework Core in ASP.NET Core MVC slides](guides/ef-core-mvc-slides.pdf), target SQL Server 2025.
 
-**Decision.** Microsoft SQL Server for all environments in this phase. Default is SQL Server Express LocalDB, instance `MSSQLLocalDB`, database `IskoCheck`, connection string under `ConnectionStrings:DefaultConnection` in `appsettings.Development.json`. Non-Windows or LocalDB-free machines use the Docker image `mcr.microsoft.com/mssql/server:2022-latest` on port 1433 and override the connection string through user-secrets. EF Core code-first migrations live in `src/IskoCheck.Web/Data/Migrations`; in Development the app calls `Database.MigrateAsync()` at startup and then `DbSeeder`.
+**Decision.** Microsoft SQL Server 2025 (17.x) for all environments in this phase. Default is SQL Server 2025 Express, named instance `SQLEXPRESS`, Windows authentication, database `IskoCheck`. `ConnectionStrings:DefaultConnection` in `src/IskoCheck.Web/appsettings.Development.json` is `Server=localhost\SQLEXPRESS;Database=IskoCheck;Trusted_Connection=True;MultipleActiveResultSets=true;Encrypt=True;TrustServerCertificate=True` (escape the instance backslash as `localhost\\SQLEXPRESS` in JSON). SQL Server 2025 Developer edition installed as the default instance uses a user-secrets override with `Server=localhost` and the remaining settings unchanged. LocalDB is removed because the team's installation uses the SQL Server 2019 engine, not 2025.
+
+macOS/Linux or machines without a Windows installation use `mcr.microsoft.com/mssql/server:2025-latest` locally on port 1433, with `Server=localhost,1433;Database=IskoCheck;User ID=sa;Password=<StrongPass!1>;Encrypt=True;TrustServerCertificate=True` stored through user-secrets, never committed. `TrustServerCertificate=True` is for local instances only; shared or remote servers require a trusted certificate and `TrustServerCertificate=False`. CI uses a `mcr.microsoft.com/mssql/server:2025-latest` container. EF Core code-first migrations live in `src/IskoCheck.Web/Data/Migrations`; in Development the app calls `Database.MigrateAsync()` at startup and then `DbSeeder`.
 
 **Consequence.** No hosting or deployment work in this phase. The FSD's free-tier hosting (R-06) is revisited before the pilot; if the chosen host cannot run SQL Server, that becomes a new decision (D13) and this record is amended. Integration tests get their own database `IskoCheck_Test` on the same instance.
 
-Rejected: PostgreSQL (team has no operational experience with it and no local instance), SQLite (file-based, would diverge from the SQL Server used for behaviour such as filtered indexes and date handling).
+Rejected: PostgreSQL (team has no operational experience with it and no local instance), SQLite (file-based, would diverge from the SQL Server used for behaviour such as filtered indexes and date handling), MySQL (not the engine used by the course guides or the team's installed tooling; would diverge from SQL Server behaviour such as filtered indexes).
 
 ## D3 SignalR with a 60-second refresh fallback
 

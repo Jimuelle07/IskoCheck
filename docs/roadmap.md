@@ -18,7 +18,7 @@ flowchart LR
 
 ## M0 Scaffold
 
-**Scope.** Create `IskoCheck.sln` and the two projects exactly as [setup](setup.md#first-time-scaffold-one-teammate-once) describes; add the packages, the tool manifest and `libman.json`. Wire ASP.NET Core Identity with `ApplicationUser`, the two roles, the custom account views (`/Account/Login`, `/Account/Logout`, `/Account/ChangePassword`, `/Account/AccessDenied`), the mobile-first Bootstrap layout and the `public partial class Program { }` entry-point shim. Configure LocalDB and generate the first migration so the seed admin from user-secrets can sign in. `DeviceIdMiddleware` and the `public-post` limiter are registered in the documented pipeline order, even though no anonymous POST exists yet.
+**Scope.** Create `IskoCheck.sln` and the two projects exactly as [setup](setup.md#first-time-scaffold-one-teammate-once) describes; add the packages, the tool manifest and `libman.json`. Wire ASP.NET Core Identity with `ApplicationUser`, the two roles, the custom account views (`/Account/Login`, `/Account/Logout`, `/Account/ChangePassword`, `/Account/AccessDenied`), the mobile-first Bootstrap layout and the `public partial class Program { }` entry-point shim. Configure the SQL Server 2025 SQLEXPRESS instance and generate the first migration so the seed admin from user-secrets can sign in. `DeviceIdMiddleware` and the `public-post` limiter are registered in the documented pipeline order, even though no anonymous POST exists yet.
 
 **FRs closed.** None directly. This milestone installs the auth and runtime foundation FR-003 and every admin screen depend on.
 
@@ -37,7 +37,7 @@ flowchart LR
 **FRs closed.** None directly; this milestone is the enabler for FR-003, FR-013 and FR-019.
 
 **Exit check.**
-- `dotnet ef database update --project src/IskoCheck.Web` applies `InitialCreate` from empty; the seeded offices and windows appear on `/Admin/Offices` and `/Admin/Windows`.
+- `dotnet ef database update --project src/IskoCheck.Web -- --environment Development` applies `InitialCreate` from empty; the seeded offices and windows appear on `/Admin/Offices` and `/Admin/Windows`.
 - The admin creates a rep, assigns one window, and that rep can sign in; deactivating the rep makes the next login fail.
 - Staleness threshold (30–720 minutes) and service-hours edits persist and reload.
 - No route in `/Admin` or `/Rep` is reachable anonymously (redirect to login) or by a rep (403).
@@ -122,7 +122,7 @@ flowchart LR
 - Manually: a Monday-start week renders all four metrics from seeded events; changing the week parameter recomputes them; the page is admin-only.
 - Every FR-013, FR-014 and NFR checkbox in [testing](testing.md#manual-review-checklists) is ticked, with the second-browser 60-second check repeated for both a post and a suspension.
 - The full suite passes (`dotnet test`), every named test in [testing](testing.md) exists, and the [features](features.md) traceability table still has exactly 19 FR rows with these test names.
-- `dotnet ef migrations add` produces no pending model changes; the committed migrations match the entities.
+- `dotnet ef migrations add <Name> --project src/IskoCheck.Web --output-dir Data/Migrations -- --environment Development` produces no pending model changes; the committed migrations match the entities.
 
 **Depends on.** M4, M5 and M6 all complete.
 

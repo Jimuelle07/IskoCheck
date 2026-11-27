@@ -3,7 +3,7 @@ IskoCheck: is a real-time campus status board that lets PUP Sta. Mesa students c
 
 ## Docs
 
-Technical docs (ASP.NET Core MVC, .NET 10, SQL Server; local only) start at [docs/README.md](docs/README.md):
+Technical docs (ASP.NET Core MVC, .NET 10, SQL Server 2025; local-first) start at [docs/README.md](docs/README.md):
 
 - [Decisions](docs/decisions.md)
 - [Architecture](docs/architecture.md)
