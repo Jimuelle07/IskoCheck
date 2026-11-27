@@ -152,6 +152,16 @@ public class WindowController : Controller
         var nowUtc = _time.GetUtcNow().UtcDateTime;
         var today = _clock.Today();
 
+        var earliest = ReliabilityService.EarliestIncludedServiceDate(today);
+        var confirmations = await _db.Confirmations.AsNoTracking()
+            .Include(c => c.ServiceWindow)
+            .Where(c => c.ServiceWindow != null
+                        && c.ServiceWindow!.IsActive
+                        && c.ServiceWindow!.OfficeId == window.OfficeId
+                        && c.ServiceDate >= earliest
+                        && c.ServiceDate <= today)
+            .ToListAsync();
+
         var latestStatus = await _db.OfficeStatuses.AsNoTracking()
             .Where(s => s.ServiceWindowId == id)
             .OrderByDescending(s => s.PostedAtUtc)
@@ -201,7 +211,8 @@ public class WindowController : Controller
             WindowName = window.Name,
             OfficeName = window.Office.Name,
             WindowDescription = window.Description,
-            Status = status
+            Status = status,
+            ReliabilityText = ReliabilityService.Compute(confirmations, window.OfficeId, today)
         });
     }
 
