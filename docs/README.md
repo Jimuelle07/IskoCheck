@@ -1,6 +1,6 @@
 # IskoCheck technical docs
 
-Build docs for IskoCheck, an ASP.NET Core MVC app (.NET 10, SQL Server) that implements [FSD v0.2 (approved)](idea/IskoCheck_FSD_v0.2.pdf). This phase is docs only. Everything runs and is tested on local machines; hosting is out of scope (see [D2](decisions.md)).
+Build docs for IskoCheck, an ASP.NET Core MVC app (.NET 10, SQL Server 2025; local-first) that implements [FSD v0.2 (approved)](idea/IskoCheck_FSD_v0.2.pdf). This phase is docs only. Everything runs and is tested on local machines; hosting is out of scope (see [D2](decisions.md)).
 
 ## Documents
 
@@ -32,3 +32,4 @@ Branch model, pull request rules and the daily git flow are in [CONTRIBUTING.md]
 ## Source
 
 - [IskoCheck FSD v0.2 (approved)](idea/IskoCheck_FSD_v0.2.pdf) is the source of every US, FR, BR and NFR ID cited in these docs.
+- EF Core and database reference: [EF Core in ASP.NET Core MVC: Product Catalog lab with SQL Server 2025](guides/ef-core-mvc-sql-server-2025-guide.pdf) and [Entity Framework Core in ASP.NET Core MVC slides](guides/ef-core-mvc-slides.pdf).

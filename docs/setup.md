@@ -1,6 +1,6 @@
 # Local setup
 
-Everything runs on a developer machine against Microsoft SQL Server. There is no hosting or deployment step in this phase (see [decisions.md](decisions.md), D2). Follow the first-time scaffold once per repository, then the after-clone steps on every machine.
+Everything runs local-first on a developer machine against SQL Server 2025 (17.x); no cloud service is needed to build, run or test. Hosting remains a later decision (see [decisions.md](decisions.md), D2). Follow the first-time scaffold once per repository, then the after-clone steps on every machine.
 
 For what gets built in which order, see [roadmap.md](roadmap.md). M0 ends when the app runs and the seed admin can log in.
 
@@ -10,27 +10,32 @@ For what gets built in which order, see [roadmap.md](roadmap.md). M0 ends when t
 |---|---|---|
 | .NET SDK 10.0.x | `dotnet --list-sdks` | Must list a `10.0.x` SDK. The projects target `net10.0`. |
 | Git | `git --version` | Clone `Jimuelle07/IskoCheck`. |
-| SQL Server Express LocalDB | `sqllocaldb info MSSQLLocalDB` | Default database. Ships with the Visual Studio "ASP.NET and web development" workload or the SQL Server Express installer. |
-| Docker (alternative) | `docker --version` | Only if LocalDB is unavailable, for example on macOS. |
+| SQL Server 2025 Express (`SQLEXPRESS`) | `Get-Service 'MSSQL$SQLEXPRESS'` | Install with the SQL Server 2025 Express installer; choose Windows authentication and keep the default instance name `SQLEXPRESS`. |
+| Docker (alternative) | `docker --version` | For macOS/Linux or no Windows installation; use `mcr.microsoft.com/mssql/server:2025-latest`. |
 | IDE | — | Visual Studio 2026 with the "ASP.NET and web development" workload, or VS Code with the C# Dev Kit extension. |
 | SQL client (optional) | — | SQL Server Management Studio or Azure Data Studio, to inspect the `IskoCheck` database. |
 
 Visual Studio 2022 cannot target `net10.0` (see [dotnet/sdk#51678](https://github.com/dotnet/sdk/issues/51678)); do not use it for this solution.
 
-Confirm LocalDB is available:
+Check that the SQL Server service is running:
 
 ```powershell
-sqllocaldb info MSSQLLocalDB
+Get-Service 'MSSQL$SQLEXPRESS'
 ```
 
-If it prints `The automatic instance "MSSQLLocalDB" is not created.`, create and start it:
+If it is stopped, open an elevated PowerShell and start it, or start **SQL Server (SQLEXPRESS)** in the Services app or SQL Server Configuration Manager:
 
 ```powershell
-sqllocaldb create MSSQLLocalDB
-sqllocaldb start MSSQLLocalDB
+Start-Service 'MSSQL$SQLEXPRESS'
 ```
 
-If the instance exists but is stopped, run `sqllocaldb start MSSQLLocalDB`. `sqllocaldb info MSSQLLocalDB` then shows `State: Running`.
+Verify the engine with `sqlcmd` (install the SQL Server command-line tools if needed):
+
+```powershell
+sqlcmd -S localhost\SQLEXPRESS -E -C -Q "SELECT @@VERSION"
+```
+
+The result must identify SQL Server 2025, version `17.x`. For the full lab walkthrough, see the [SQL Server 2025 guide](guides/ef-core-mvc-sql-server-2025-guide.pdf) and the companion [EF Core MVC slides](guides/ef-core-mvc-slides.pdf). Their `CatalogContext` / `Product` names are demo names; this project keeps `AppDbContext`, `DefaultConnection`, `Data/Migrations` and custom Razor views, without adopting code-generator scaffolding.
 
 ## First-time scaffold (one teammate, once)
 
@@ -135,7 +140,7 @@ Edit `src/IskoCheck.Web/appsettings.Development.json` so it contains:
 ```json
 {
   "ConnectionStrings": {
-    "DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=IskoCheck;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True"
+    "DefaultConnection": "Server=localhost\\SQLEXPRESS;Database=IskoCheck;Trusted_Connection=True;MultipleActiveResultSets=true;Encrypt=True;TrustServerCertificate=True"
   },
   "Logging": {
     "LogLevel": {
@@ -153,6 +158,8 @@ dotnet user-secrets init --project src/IskoCheck.Web
 ```
 
 `Seed:AdminEmail`, `Seed:AdminPassword` and `Device:Salt` are set per machine in user-secrets only; see [After clone](#after-clone-everyone).
+
+The doubled backslash is JSON escaping for the named instance. `TrustServerCertificate=True` is only for local instances, including the local Docker alternative. Shared or remote servers must use a trusted certificate and `TrustServerCertificate=False`. Never commit passwords; keep SQL logins in user-secrets and use placeholders in shared commands and screenshots.
 
 ### Commit
 
@@ -190,7 +197,7 @@ If either seed secret is missing, the app still starts and logs `Seed admin skip
 
 ### Database
 
-The default is SQL Server Express LocalDB, already covered by the connection string above. No manual database creation is needed: in Development the app runs `Database.MigrateAsync()` and then `DbSeeder` at startup.
+The default is SQL Server 2025 Express, named instance `SQLEXPRESS`, with Windows authentication and the connection string above. No manual database creation is needed: in Development the app runs `Database.MigrateAsync()` and then `DbSeeder` at startup.
 
 Start the app:
 
@@ -200,24 +207,36 @@ dotnet run --project src/IskoCheck.Web
 
 Open the URL printed in the console, then log in at `/Account/Login` with the seed admin email and password. The database `IskoCheck` is created on first run.
 
+Verify persisted data in SQL Server Management Studio: connect to `localhost\SQLEXPRESS` with Windows authentication, select the `IskoCheck` database, and run `SELECT * FROM dbo.Offices;`. Confirm the seeded offices appear; after saving an office in the admin screen, run the query again to confirm the saved row. For an override, connect to the same server and database that the app uses.
+
 To apply migrations without starting the app:
 
 ```powershell
-dotnet ef database update --project src/IskoCheck.Web
+dotnet ef database update --project src/IskoCheck.Web -- --environment Development
+```
+
+Pass `-- --environment Development` to EF commands so they load Development configuration and user-secrets. Inspect each migration's `Up` and `Down` methods before applying it; the model snapshot in `src/IskoCheck.Web/Data/Migrations` is the baseline.
+
+### Developer-edition default instance
+
+If SQL Server 2025 Developer edition is installed as the default instance, override the server through user-secrets:
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=IskoCheck;Trusted_Connection=True;MultipleActiveResultSets=true;Encrypt=True;TrustServerCertificate=True" --project src/IskoCheck.Web
 ```
 
 ### Docker alternative
 
-For macOS, Linux, or a machine without LocalDB, start SQL Server in a container:
+For macOS, Linux, or a machine without a Windows SQL Server installation, start SQL Server 2025 in a local container:
 
 ```powershell
-docker run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=<StrongPass!1>" -p 1433:1433 --name iskocheck-sql -d mcr.microsoft.com/mssql/server:2022-latest
+docker run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=<StrongPass!1>" -p 1433:1433 --name iskocheck-sql -d mcr.microsoft.com/mssql/server:2025-latest
 ```
 
 Point the app at it through user-secrets, which override `appsettings.Development.json`:
 
 ```powershell
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost,1433;Database=IskoCheck;User Id=sa;Password=<StrongPass!1>;TrustServerCertificate=True" --project src/IskoCheck.Web
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost,1433;Database=IskoCheck;User ID=sa;Password=<StrongPass!1>;Encrypt=True;TrustServerCertificate=True" --project src/IskoCheck.Web
 ```
 
 `<StrongPass!1>` must satisfy SQL Server's password complexity rules and match in both commands. The container's SA password is a local development secret; never put it in `appsettings.json`.
@@ -236,21 +255,25 @@ Find your PC's LAN address with `ipconfig` (Windows) or `ip addr` / `ifconfig` (
 
 | Task | Command |
 |---|---|
-| Add a migration | `dotnet ef migrations add <Name> --project src/IskoCheck.Web --output-dir Data/Migrations` |
-| Apply migrations | `dotnet ef database update --project src/IskoCheck.Web` |
-| Reset the database | `dotnet ef database drop --force --project src/IskoCheck.Web`, then `dotnet ef database update --project src/IskoCheck.Web`, then start the app so `DbSeeder` reseeds |
+| Add a migration | `dotnet ef migrations add <Name> --project src/IskoCheck.Web --output-dir Data/Migrations -- --environment Development` |
+| Apply migrations | `dotnet ef database update --project src/IskoCheck.Web -- --environment Development` |
+| Reset the database | `dotnet ef database drop --force --project src/IskoCheck.Web -- --environment Development`, then `dotnet ef database update --project src/IskoCheck.Web -- --environment Development`, then start the app so `DbSeeder` reseeds |
 | Run all tests | `dotnet test` |
 | Restore tools | `dotnet tool restore` |
 | Restore client libraries | `libman restore` (from `src/IskoCheck.Web`) |
-| Rebuild after a model change | add a migration, then run the app or `dotnet ef database update` |
+| Rebuild after a model change | add a migration, then run the app or `dotnet ef database update --project src/IskoCheck.Web -- --environment Development` |
 
-Integration tests use a separate LocalDB database named `IskoCheck_Test`; they drop and re-migrate it themselves. See [testing.md](testing.md).
+Integration tests use a separate database named `IskoCheck_Test` on the same SQL Server 2025 `SQLEXPRESS` instance; they drop and re-migrate it themselves. See [testing.md](testing.md).
 
 ## Troubleshooting
 
-**LocalDB says the instance is not created.** Run `sqllocaldb create MSSQLLocalDB`, then `sqllocaldb start MSSQLLocalDB`. Verify with `sqllocaldb info MSSQLLocalDB` and look for `State: Running`.
-
-**LocalDB exists but is stopped.** Run `sqllocaldb start MSSQLLocalDB`. Connection errors mentioning `(localdb)\MSSQLLocalDB` almost always mean the instance is stopped.
+| Symptom | Check / fix |
+|---|---|
+| Connection timeout / instance stopped or not found | Check `Get-Service 'MSSQL$SQLEXPRESS'`. Start it with `Start-Service 'MSSQL$SQLEXPRESS'` in elevated PowerShell, or use the Services app. Verify `localhost\SQLEXPRESS` with the `sqlcmd` command above; for Docker, check the container is running and the mapped host/port matches the connection string. |
+| Login failed | The default uses Windows authentication: confirm the current Windows account can connect and access `IskoCheck`. For Docker, use SQL authentication and verify the login/password in user-secrets matches the container. |
+| SQL certificate trust error | For a local instance only, use `Encrypt=True;TrustServerCertificate=True`. For shared or remote servers, install a trusted certificate and use `TrustServerCertificate=False`. |
+| `Invalid object name` | Confirm the app and SQL client target the same `IskoCheck` database; apply migrations with `dotnet ef database update --project src/IskoCheck.Web -- --environment Development`. |
+| EF tool or scaffolding error | Run `dotnet tool restore`, then `dotnet build`; check the .NET SDK, EF Core packages and `dotnet-ef` are compatible `10.0.x` versions. The guide's scaffolding is a demo, not this project's custom-view workflow. |
 
 **Port already in use.** Pick another URL, for example `dotnet run --project src/IskoCheck.Web --urls http://localhost:5081`. To find the holder on Windows, run `netstat -ano | findstr :5080` and then `taskkill /PID <pid> /F`; on macOS or Linux use `lsof -i :5080`.
 
