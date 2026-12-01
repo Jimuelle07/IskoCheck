@@ -1,0 +1,50 @@
+﻿@model List<IskoCheck.Web.ViewModels.SuspensionRowViewModel>
+@{
+    ViewData["Title"] = "Suspensions";
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h3 mb-0">Suspensions</h1>
+    <a asp-action="Create">Add manual suspension</a>
+</div>
+
+@if (TempData["StatusMessage"] is string msg)
+{
+    <div class="alert alert-success" role="status">@msg</div>
+}
+
+<div class="table-responsive">
+    <table class="table table-sm align-middle">
+        <thead>
+            <tr>
+                <th scope="col">Title</th>
+                <th scope="col">Source</th>
+                <th scope="col">Type</th>
+                <th scope="col">Starts (Manila)</th>
+                <th scope="col">Ends (Manila)</th>
+                <th scope="col">Origin</th>
+                <th scope="col">Link</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr>
+                    <td colspan="7">No suspensions yet.</td>
+                </tr>
+            }
+            @foreach (var s in Model)
+            {
+                <tr>
+                    <td>@s.Title</td>
+                    <td>@s.SourceKind</td>
+                    <td>@s.Type</td>
+                    <td>@s.StartsAtManila.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>@s.EndsAtManila.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>@s.Origin</td>
+                    <td><a href="@s.SourceUrl" target="_blank" rel="noopener noreferrer">View Source</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
