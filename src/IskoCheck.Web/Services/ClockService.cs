@@ -41,6 +41,12 @@ public class ClockService
         return TimeZoneInfo.ConvertTimeFromUtc(asUtc, _manila);
     }
 
+    public DateTime ToUtc(DateTime manilaTime)
+    {
+        var unspecified = DateTime.SpecifyKind(manilaTime, DateTimeKind.Unspecified);
+        return TimeZoneInfo.ConvertTimeToUtc(unspecified, _manila);
+    }
+
     private static TimeZoneInfo ResolveManilaTimeZone()
     {
         try
