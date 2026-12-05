@@ -1,4 +1,5 @@
-﻿using IskoCheck.Web.Models;
+﻿using System.Globalization;
+using IskoCheck.Web.Models;
 using IskoCheck.Web.ViewModels;
 using IskoCheck.Web.ViewModels.Shared;
 
@@ -14,6 +15,7 @@ public class StatusResolver
     private const string NoPostText = "No official post yet";
     private const string WaitingFirstText = "Waiting for the office’s first update today";
     private const string WaitingFreshText = "Waiting for a fresh update from the office";
+    private const string OpensAtPrefix = "Office updates usually start at ";
 
     private readonly ClockService _clock;
 
@@ -95,7 +97,7 @@ public class StatusResolver
 
         if (latest is not null)
         {
-            var hint = latest.ServiceDate == today ? WaitingFreshText : WaitingFirstText;
+            var hint = ServiceHint(latest, today, nowUtc, settings);
             return Unconfirmed(
                 window,
                 LastPostPrefix + FormatAge(latest.PostedAtUtc, today, nowUtc),
@@ -104,6 +106,22 @@ public class StatusResolver
         }
 
         return Unconfirmed(window, NoPostText, hint: null, student);
+    }
+
+    // Only promise an update while the office is serving: before opening say when it
+    // starts, after closing say nothing (an overnight "waiting" would never resolve).
+    private string? ServiceHint(OfficeStatus latest, DateOnly today, DateTime nowUtc, SystemSettings settings)
+    {
+        var timeOfDay = TimeOnly.FromDateTime(_clock.ToManila(nowUtc));
+        if (timeOfDay < settings.ServiceHoursStart)
+        {
+            return OpensAtPrefix + settings.ServiceHoursStart.ToString("h:mm tt", CultureInfo.InvariantCulture);
+        }
+        if (timeOfDay >= settings.ServiceHoursEnd)
+        {
+            return null;
+        }
+        return latest.ServiceDate == today ? WaitingFreshText : WaitingFirstText;
     }
 
     private static WindowStatusView Unconfirmed(
