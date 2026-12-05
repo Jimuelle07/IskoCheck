@@ -17,8 +17,21 @@ namespace IskoCheck.Web.Controllers;
 public class WindowController : Controller
 {
     private const int SettingsId = 1;
-    public const string QueueReportMessageKey = "QueueReportMessage";
     public const string DuplicateReportMessage = "You already reported this window in the last 15 minutes.";
+    public const string ReportThanksMessage = "Thanks, your report is in.";
+    public const string NoLevelMessage = "Choose how long the queue is, then submit.";
+    public const string ConfirmThanksMessage = "Thanks, your answer helps the next student.";
+    public const string NoMatchChoiceMessage = "Choose whether the status matched what you saw.";
+    public const string DecisionThanksMessage = "Thanks, noted.";
+    private const string AlreadyConfirmedMessage = "You already confirmed this window today.";
+
+    // Each form posts back to its own card: the redirect carries the card's id as the
+    // fragment, and the card shows the message stored under its key.
+    public const string ReportSection = "report";
+    public const string ConfirmSection = "confirm";
+    public const string DecisionSection = "decide";
+    public static string FlashKey(string section) => $"Flash.{section}";
+    public static string FlashKindKey(string section) => $"FlashKind.{section}";
     private static readonly TimeSpan ReportCooldown = TimeSpan.FromMinutes(15);
     private static readonly HashSet<string> DecisionValues = new(StringComparer.Ordinal) { "Went", "DidNotGo", "WentLater" };
 
@@ -66,6 +79,12 @@ public class WindowController : Controller
             return NotFound();
         }
 
+        // Nothing picked: send the student back to the card instead of an error page.
+        if (queueLevel is null && ModelState.IsValid)
+        {
+            return BackTo(id, ReportSection, NoLevelMessage, success: false);
+        }
+
         // Enum binding also accepts numbers, so "7" binds; IsDefined rejects it.
         if (queueLevel is not { } level || !Enum.IsDefined(level))
         {
@@ -81,8 +100,7 @@ public class WindowController : Controller
             r.ServiceWindowId == id && r.DeviceHash == deviceHash && r.CreatedAtUtc > since);
         if (reportedRecently)
         {
-            TempData[QueueReportMessageKey] = DuplicateReportMessage;
-            return RedirectToAction(nameof(Details), new { id });
+            return BackTo(id, ReportSection, DuplicateReportMessage, success: false);
         }
 
         _db.QueueReports.Add(new QueueReport
@@ -105,7 +123,7 @@ public class WindowController : Controller
             _logger.LogWarning(ex, "windowUpdated broadcast failed for window {WindowId}", id);
         }
 
-        return RedirectToAction(nameof(Details), new { id });
+        return BackTo(id, ReportSection, ReportThanksMessage, success: true);
     }
 
     // FR-015 metric input only: no limit per day, no broadcast, never shown publicly.
@@ -135,7 +153,7 @@ public class WindowController : Controller
         });
         await _db.SaveChangesAsync();
 
-        return RedirectToAction(nameof(Details), new { id });
+        return BackTo(id, DecisionSection, DecisionThanksMessage, success: true);
     }
 
     [HttpGet("{id:int}")]
@@ -196,11 +214,29 @@ public class WindowController : Controller
             nowUtc,
             settings);
 
+        var deviceHash = _deviceHasher.Hash(HttpContext);
+
+        // This device's answers today, so the page shows them instead of asking again.
+        var myConfirmation = await _db.Confirmations.AsNoTracking()
+            .Where(c => c.ServiceWindowId == id && c.ServiceDate == today && c.DeviceHash == deviceHash)
+            .Select(c => (bool?)c.Matched)
+            .FirstOrDefaultAsync();
+
+        var myDecision = await _db.UsageEvents.AsNoTracking()
+            .Where(e => e.Type == UsageEventType.DecisionReported
+                        && e.ServiceWindowId == id
+                        && e.ServiceDate == today
+                        && e.DeviceHash == deviceHash)
+            .OrderByDescending(e => e.CreatedAtUtc)
+            .ThenByDescending(e => e.Id)
+            .Select(e => e.Value)
+            .FirstOrDefaultAsync();
+
         _db.UsageEvents.Add(new UsageEvent
         {
             Type = UsageEventType.WindowViewed,
             ServiceWindowId = window.Id,
-            DeviceHash = _deviceHasher.Hash(HttpContext),
+            DeviceHash = deviceHash,
             ServiceDate = today,
             CreatedAtUtc = nowUtc
         });
@@ -213,11 +249,11 @@ public class WindowController : Controller
             OfficeName = window.Office.Name,
             WindowDescription = window.Description,
             Status = status,
-            ReliabilityText = ReliabilityService.Compute(confirmations, window.OfficeId, today)
+            ReliabilityText = ReliabilityService.Compute(confirmations, window.OfficeId, today),
+            Matched = myConfirmation,
+            Decision = myDecision
         });
     }
-
-    private const string AlreadyConfirmedMessage = "You already confirmed this window today.";
 
     [HttpPost("{id:int}/Confirmation")]
     [ValidateAntiForgeryToken]
@@ -233,7 +269,7 @@ public class WindowController : Controller
 
         if (matched is null)
         {
-            return RedirectToAction(nameof(Details), new { id });
+            return BackTo(id, ConfirmSection, NoMatchChoiceMessage, success: false);
         }
 
         var today = _clock.Today();
@@ -245,8 +281,7 @@ public class WindowController : Controller
                            && c.DeviceHash == deviceHash);
         if (alreadyConfirmed)
         {
-            TempData["StatusMessage"] = AlreadyConfirmedMessage;
-            return RedirectToAction(nameof(Details), new { id });
+            return BackTo(id, ConfirmSection, AlreadyConfirmedMessage, success: false);
         }
 
         _db.Confirmations.Add(new IskoCheck.Web.Models.Confirmation
@@ -264,10 +299,17 @@ public class WindowController : Controller
         }
         catch (DbUpdateException ex) when (IsUniqueViolation(ex))
         {
-            TempData["StatusMessage"] = AlreadyConfirmedMessage;
+            return BackTo(id, ConfirmSection, AlreadyConfirmedMessage, success: false);
         }
 
-        return RedirectToAction(nameof(Details), new { id });
+        return BackTo(id, ConfirmSection, ConfirmThanksMessage, success: true);
+    }
+
+    private RedirectToActionResult BackTo(int id, string section, string message, bool success)
+    {
+        TempData[FlashKey(section)] = message;
+        TempData[FlashKindKey(section)] = success ? "success" : "warning";
+        return RedirectToAction(nameof(Details), null, new { id }, section);
     }
 
     private static bool IsUniqueViolation(DbUpdateException ex) =>

@@ -104,7 +104,7 @@ public class ConfirmationTests(DatabaseFixture db)
         var response = await PostAsync(client, windowId, token, "true");
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.EndsWith($"/Window/{windowId}", response.Headers.Location!.OriginalString);
+        Assert.EndsWith($"/Window/{windowId}#confirm", response.Headers.Location!.OriginalString);
 
         var rows = await RowsAsync(windowId);
         var clock = db.Factory.Services.GetRequiredService<ClockService>();
@@ -119,6 +119,7 @@ public class ConfirmationTests(DatabaseFixture db)
         Assert.Equal(5, rows.Count);
 
         var page = await PageAsync(client, response);
+        Assert.Contains("Thanks, your answer helps the next student.", page);
         Assert.Contains(Reliability60, page);   // 3 of 5 matched
         Assert.DoesNotContain("Not enough confirmations yet", page);
         Assert.DoesNotContain(AlreadyConfirmed, page);
@@ -180,6 +181,42 @@ public class ConfirmationTests(DatabaseFixture db)
     }
 
     [Fact]
+    public async Task Confirmation_Answered_ShowsChoiceAndDisablesButtons()
+    {
+        var windowId = await CreateWindowAsync();
+        var client = db.NewClient();
+        var (_, token, _) = await OpenDetailsAsync(client, windowId);
+
+        var response = await PostAsync(client, windowId, token, "false");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.EndsWith($"/Window/{windowId}#confirm", response.Headers.Location!.OriginalString);
+        var page = WebUtility.HtmlDecode(await PageAsync(client, response));
+        var start = page.IndexOf("id=\"confirm\"", StringComparison.Ordinal);
+        var end = page.IndexOf("id=\"decide\"", StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start, "Expected confirmation and decision sections in order.");
+        var section = page[start..end];
+        Assert.Contains("You answered today. You can answer again tomorrow.", section);
+        Assert.Contains("<fieldset disabled", section);
+        Assert.Contains("aria-pressed=\"true\"", ButtonWithLabel(section, "Went today: didn’t match"));
+        Assert.Contains("aria-pressed=\"false\"", ButtonWithLabel(section, "Went today: matched"));
+
+        var other = db.NewClient();
+        var (otherPage, _, _) = await OpenDetailsAsync(other, windowId);
+        Assert.DoesNotContain("You answered today", otherPage);
+        Assert.DoesNotContain("<fieldset disabled", otherPage);
+
+        static string ButtonWithLabel(string html, string label)
+        {
+            var labelIndex = html.IndexOf($"aria-label=\"{label}\"", StringComparison.Ordinal);
+            Assert.True(labelIndex >= 0, $"Expected a button labelled {label}.");
+            var buttonStart = html.LastIndexOf("<button", labelIndex, StringComparison.Ordinal);
+            Assert.True(buttonStart >= 0, $"Expected a button labelled {label}.");
+            return html[buttonStart..(html.IndexOf('>', labelIndex) + 1)];
+        }
+    }
+
+    [Fact]
     public async Task Confirmation_MissingChoice_SavesNothing()
     {
         var windowId = await CreateWindowAsync();
@@ -189,6 +226,8 @@ public class ConfirmationTests(DatabaseFixture db)
         var response = await PostAsync(client, windowId, token, null);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.EndsWith($"/Window/{windowId}#confirm", response.Headers.Location!.OriginalString);
+        Assert.Contains("Choose whether the status matched what you saw.", await PageAsync(client, response));
         Assert.Empty(await RowsAsync(windowId));
     }
 

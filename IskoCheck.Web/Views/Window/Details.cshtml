@@ -1,10 +1,13 @@
 @model IskoCheck.Web.ViewModels.Window.WindowDetailsViewModel
+@using IskoCheck.Web.Controllers
 @{
     ViewData["Title"] = Model.WindowName;
     var status = Model.Status;
     var kicker = string.IsNullOrWhiteSpace(Model.WindowDescription)
         ? Model.OfficeName
         : $"{Model.OfficeName} · {Model.WindowDescription}";
+    var confirmed = Model.Matched is not null;
+    var decisionLabels = new (string Value, string Label)[] { ("Went", "Went"), ("DidNotGo", "Did not go"), ("WentLater", "Went later") };
 }
 
 <a class="btn btn-outline-brand back-link" asp-controller="Board" asp-action="Index">
@@ -19,10 +22,6 @@
             <h1 id="window-heading" class="window-title fs-1">@Model.WindowName</h1>
             <partial name="_StatusPill" model="status" />
         </div>
-        @if (TempData["StatusMessage"] is string statusMessage)
-        {
-            <div class="alert alert-info" role="status">@statusMessage</div>
-        }
 
         <h2 id="official-status-heading" class="visually-hidden">Official status</h2>
         @if (status.SuspensionBanner is { } suspension)
@@ -39,6 +38,10 @@
             @if (!string.IsNullOrWhiteSpace(status.Note))
             {
                 <p class="window-note mb-2">@status.Note</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(status.Hint))
+            {
+                <p class="window-hint mb-2">@status.Hint</p>
             }
             @if (status.CutoffReached)
             {
@@ -59,6 +62,10 @@
             {
                 <p class="student-level">@status.StudentReport.LevelText</p>
                 <p class="student-line small text-muted">@status.StudentReport.AgeText · @status.StudentReport.CountText</p>
+                @if (status.StudentReport.ConflictNote is { } conflict)
+                {
+                    <p class="student-conflict">@conflict</p>
+                }
             }
             else
             {
@@ -67,17 +74,15 @@
         </div>
     </section>
 
-    <section class="ic-card" aria-labelledby="report-heading">
+    <section class="ic-card section-anchor" id="@WindowController.ReportSection" aria-labelledby="report-heading">
+        <p class="section-kicker">At the window now</p>
         <h2 id="report-heading" class="section-title">Report the queue</h2>
-        @if (TempData[IskoCheck.Web.Controllers.WindowController.QueueReportMessageKey] is string reportMessage)
-        {
-            <div class="alert alert-warning" role="alert">@reportMessage</div>
-        }
+        <partial name="_SectionFlash" model="WindowController.ReportSection" />
         <form action="/Window/@Model.WindowId/QueueReport" method="post" asp-antiforgery="true">
             <fieldset>
                 <legend class="visually-hidden">How is the queue?</legend>
                 <div class="choice-grid">
-                    <label class="choice"><input type="radio" asp-for="QueueLevel" value="Short" />Short</label>
+                    <label class="choice"><input type="radio" asp-for="QueueLevel" value="Short" required />Short</label>
                     <label class="choice"><input type="radio" asp-for="QueueLevel" value="Moderate" />Moderate</label>
                     <label class="choice"><input type="radio" asp-for="QueueLevel" value="Long" />Long</label>
                     <label class="choice"><input type="radio" asp-for="QueueLevel" value="NotMoving" />Not moving</label>
@@ -90,29 +95,42 @@
         </form>
     </section>
 
-    <section class="ic-card" aria-labelledby="confirm-heading">
+    <section class="ic-card section-anchor" id="@WindowController.ConfirmSection" aria-labelledby="confirm-heading">
+        <p class="section-kicker">After your visit</p>
         <h2 id="confirm-heading" class="section-title">Was it right?</h2>
+        <partial name="_SectionFlash" model="WindowController.ConfirmSection" />
         <form action="/Window/@Model.WindowId/Confirmation" method="post" asp-antiforgery="true">
-            <fieldset>
+            <fieldset disabled="@confirmed">
                 <legend class="visually-hidden">Did the status match what you saw?</legend>
                 <div class="choice-grid">
-                    <button class="choice-btn" type="submit" name="Matched" value="true" aria-label="Went today: matched"><small>Went today:</small><strong>matched</strong></button>
-                    <button class="choice-btn" type="submit" name="Matched" value="false" aria-label="Went today: didn’t match"><small>Went today:</small><strong>didn’t match</strong></button>
+                    <button class="choice-btn @(Model.Matched == true ? "is-selected" : null)" type="submit" name="Matched" value="true"
+                            aria-pressed="@(confirmed ? (Model.Matched == true ? "true" : "false") : null)" aria-label="Went today: matched"><small>Went today:</small><strong>matched</strong></button>
+                    <button class="choice-btn @(Model.Matched == false ? "is-selected" : null)" type="submit" name="Matched" value="false"
+                            aria-pressed="@(confirmed ? (Model.Matched == false ? "true" : "false") : null)" aria-label="Went today: didn’t match"><small>Went today:</small><strong>didn’t match</strong></button>
                 </div>
             </fieldset>
         </form>
+        @if (confirmed)
+        {
+            <p class="answered">You answered today. You can answer again tomorrow.</p>
+        }
         <p class="reliability">@Model.ReliabilityText</p>
     </section>
 
-    <section class="ic-card" aria-labelledby="decision-heading">
+    <section class="ic-card section-anchor" id="@WindowController.DecisionSection" aria-labelledby="decision-heading">
+        <p class="section-kicker">After your visit</p>
         <h2 id="decision-heading" class="section-title">What did you decide?</h2>
+        <partial name="_SectionFlash" model="WindowController.DecisionSection" />
         <form action="/Window/@Model.WindowId/Decision" method="post" asp-antiforgery="true">
             <fieldset>
                 <legend class="visually-hidden">What did you decide?</legend>
                 <div class="choice-grid cols-3 mb-0">
-                    <button class="decision-btn" type="submit" name="Value" value="Went">Went</button>
-                    <button class="decision-btn" type="submit" name="Value" value="DidNotGo">Did not go</button>
-                    <button class="decision-btn" type="submit" name="Value" value="WentLater">Went later</button>
+                    @foreach (var (value, label) in decisionLabels)
+                    {
+                        var chosen = Model.Decision == value;
+                        <button class="decision-btn @(chosen ? "is-selected" : null)" type="submit" name="Value" value="@value"
+                                aria-pressed="@(Model.Decision is null ? null : chosen ? "true" : "false")">@label</button>
+                    }
                 </div>
             </fieldset>
         </form>

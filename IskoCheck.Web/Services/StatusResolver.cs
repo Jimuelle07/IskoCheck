@@ -12,6 +12,8 @@ public class StatusResolver
     private const string UnconfirmedLabel = "Unconfirmed today";
     private const string LastPostPrefix = "Last official post ";
     private const string NoPostText = "No official post yet";
+    private const string WaitingFirstText = "Waiting for the office’s first update today";
+    private const string WaitingFreshText = "Waiting for a fresh update from the office";
 
     private readonly ClockService _clock;
 
@@ -65,7 +67,7 @@ public class StatusResolver
                     SourceUrl = active.SourceUrl,
                     AgeText = suspensionAge
                 },
-                StudentReport = student
+                StudentReport = WithConflict(student, latestReport, active.StartsAtUtc, StudentReportView.DuringSuspensionText)
             };
         }
 
@@ -85,23 +87,27 @@ public class StatusResolver
                 AgeText = FormatAge(latest.PostedAtUtc, today, nowUtc),
                 Note = latest.Note,
                 CutoffReached = latest.CutoffReached,
-                StudentReport = student
+                StudentReport = state == DisplayState.Closed
+                    ? WithConflict(student, latestReport, latest.PostedAtUtc, StudentReportView.AfterClosedText)
+                    : student
             };
         }
 
         if (latest is not null)
         {
+            var hint = latest.ServiceDate == today ? WaitingFreshText : WaitingFirstText;
             return Unconfirmed(
                 window,
                 LastPostPrefix + FormatAge(latest.PostedAtUtc, today, nowUtc),
+                hint,
                 student);
         }
 
-        return Unconfirmed(window, NoPostText, student);
+        return Unconfirmed(window, NoPostText, hint: null, student);
     }
 
     private static WindowStatusView Unconfirmed(
-        ServiceWindow window, string secondaryText, StudentReportView student) => new()
+        ServiceWindow window, string secondaryText, string? hint, StudentReportView student) => new()
         {
             WindowId = window.Id,
             WindowName = window.Name,
@@ -110,6 +116,7 @@ public class StatusResolver
             SourceLine = null,
             AgeText = secondaryText,
             Note = null,
+            Hint = hint,
             CutoffReached = false,
             StudentReport = student
         };
@@ -129,10 +136,26 @@ public class StatusResolver
             HasRecentReport = true,
             LevelText = DescribeLevel(latest.Level),
             AgeText = FormatElapsed(nowUtc - latest.CreatedAtUtc),
-            CountText = $"{reportsToday} reports today",
+            CountText = reportsToday == 1 ? "1 report today" : $"{reportsToday} reports today",
             SourceLabel = StudentReportView.SourceLabelText
         };
     }
+
+    // A student report newer than the official Closed post (or made during a suspension)
+    // disagrees with the pill; say so instead of leaving the student to guess which wins.
+    private static StudentReportView WithConflict(
+        StudentReportView student, QueueReport? report, DateTime officialSinceUtc, string note) =>
+        student.HasRecentReport && report!.CreatedAtUtc > officialSinceUtc
+            ? new StudentReportView
+            {
+                HasRecentReport = true,
+                LevelText = student.LevelText,
+                AgeText = student.AgeText,
+                CountText = student.CountText,
+                SourceLabel = student.SourceLabel,
+                ConflictNote = note
+            }
+            : student;
 
     private string FormatAge(DateTime fromUtc, DateOnly today, DateTime nowUtc)
     {

@@ -12,6 +12,14 @@
     <p>Check office status before you go.</p>
 </section>
 
+@* Hidden until board.js runs: without script there is nothing to filter with. *@
+<div class="board-search" id="board-search-wrap" hidden>
+    <label class="visually-hidden" for="board-search">Search offices and windows</label>
+    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" /><path d="m13 13 4 4" /></svg>
+    <input type="search" id="board-search" class="form-control" placeholder="Search an office or window" autocomplete="off" />
+</div>
+<p class="board-search-empty" id="board-search-empty" role="status" hidden></p>
+
 @* board.js replaces the contents of this element with GET /Board/Cards (banner + cards). *@
 <div id="board-cards" data-cards-url="@Url.Action("Cards", "Board")">
     <partial name="_Cards" model="Model" />

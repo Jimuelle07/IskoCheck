@@ -77,7 +77,7 @@ public partial class BoardTests(DatabaseFixture db)
 
         var studentCard = CardHtml(html, student);
         Assert.Contains("Student-reported", studentCard);
-        Assert.Contains("Short · 5 min ago · 1 reports today", studentCard);
+        Assert.Contains("Short · 5 min ago · 1 report today", studentCard);
 
         var title = $"Classes suspended {suffix}";
         var suspensionId = await AddSuspensionAsync(title, now);

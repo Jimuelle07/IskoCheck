@@ -27,7 +27,7 @@ public class QueueReportTests(DatabaseFixture db)
         var response = await PostReportAsync(client, windowId, token, "Long");
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.EndsWith($"/Window/{windowId}", response.Headers.Location!.OriginalString);
+        Assert.EndsWith($"/Window/{windowId}#report", response.Headers.Location!.OriginalString);
 
         var row = Assert.Single(await ReportsForAsync(windowId));
         Assert.Equal(QueueLevel.Long, row.Level);
@@ -35,16 +35,20 @@ public class QueueReportTests(DatabaseFixture db)
         Assert.Equal(64, row.DeviceHash.Length);
         Assert.Equal(DeviceHasher.Compute(deviceId, "test-salt"), row.DeviceHash);
 
-        var html = await (await client.GetAsync($"/Window/{windowId}")).Content.ReadAsStringAsync();
+        var html = await (await client.GetAsync(response.Headers.Location)).Content.ReadAsStringAsync();
+        Assert.Contains("Thanks, your report is in.", ReportSection(html));
         var studentBlock = html[html.IndexOf("student-reports-heading", StringComparison.Ordinal)..];
         Assert.Contains("Student-reported", studentBlock);
         Assert.Contains(">Long</p>", studentBlock);                         // the report line, not the radio label
-        Assert.Contains("just now \u00B7 1 reports today", studentBlock);
+        Assert.Contains("just now \u00B7 1 report today", studentBlock);
 
         // FR-010: the official block is untouched by a student report.
         var officialBlock = OfficialBlock(html);
         Assert.Contains("No official post yet", officialBlock);
         Assert.DoesNotContain("Long", officialBlock);
+
+        var nextPage = await (await client.GetAsync($"/Window/{windowId}")).Content.ReadAsStringAsync();
+        Assert.DoesNotContain("Thanks, your report is in.", nextPage);
     }
 
     [Fact]
@@ -60,9 +64,11 @@ public class QueueReportTests(DatabaseFixture db)
         db.Advance(TimeSpan.FromMinutes(14));   // 09:14
         var second = await PostReportAsync(client, windowId, token, "Long");
         Assert.Equal(HttpStatusCode.Redirect, second.StatusCode);
+        Assert.EndsWith($"/Window/{windowId}#report", second.Headers.Location!.OriginalString);
         Assert.Equal(QueueLevel.Short, Assert.Single(await ReportsForAsync(windowId)).Level);
         var page = await (await client.GetAsync(second.Headers.Location)).Content.ReadAsStringAsync();
         Assert.Contains(DuplicateMessage, page);
+        Assert.Contains(DuplicateMessage, ReportSection(page));
 
         db.Advance(TimeSpan.FromMinutes(2));    // 09:16
         var third = await PostReportAsync(client, windowId, token, "Moderate");
@@ -80,7 +86,6 @@ public class QueueReportTests(DatabaseFixture db)
     [Theory]
     [InlineData("7")]
     [InlineData("Bogus")]
-    [InlineData("")]
     public async Task QueueReport_InvalidLevel_ReturnsBadRequestAndSavesNothing(string level)
     {
         var windowId = await CreateWindowAsync();
@@ -90,6 +95,26 @@ public class QueueReportTests(DatabaseFixture db)
         var response = await PostReportAsync(client, windowId, token, level);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(await ReportsForAsync(windowId));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task QueueReport_NoLevelChosen_ShowsHintAndSavesNothing(string? level)
+    {
+        var windowId = await CreateWindowAsync();
+        var client = db.NewClient();
+        var (token, _) = await OpenDetailsAsync(client, windowId);
+        var fields = new Dictionary<string, string> { [AntiforgeryHelper.FieldName] = token };
+        if (level is not null) fields["QueueLevel"] = level;
+
+        var response = await client.PostAsync($"/Window/{windowId}/QueueReport", new FormUrlEncodedContent(fields));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.EndsWith($"/Window/{windowId}#report", response.Headers.Location!.OriginalString);
+        var page = await (await client.GetAsync(response.Headers.Location)).Content.ReadAsStringAsync();
+        Assert.Contains("Choose how long the queue is, then submit.", ReportSection(page));
         Assert.Empty(await ReportsForAsync(windowId));
     }
 
@@ -174,6 +199,14 @@ public class QueueReportTests(DatabaseFixture db)
             ["QueueLevel"] = level,
             [AntiforgeryHelper.FieldName] = token
         }));
+
+    private static string ReportSection(string html)
+    {
+        var start = html.IndexOf("id=\"report\"", StringComparison.Ordinal);
+        var end = html.IndexOf("id=\"confirm\"", StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start, "Expected report and confirmation sections in order.");
+        return html[start..end];
+    }
 
     private static string OfficialBlock(string html)
     {

@@ -140,6 +140,16 @@ body { min-height: 100vh; }
 }
 .hero-campus svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 
+.board-search { position: relative; width: 100%; max-width: 420px; margin: 0 0 1.5rem; }
+.board-search svg {
+  position: absolute; left: .85rem; top: 50%; transform: translateY(-50%);
+  width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8;
+  color: var(--ic-muted); pointer-events: none;
+}
+.board-search input { width: 100%; min-width: 0; min-height: 44px; padding-left: 2.6rem; }
+.board-search-empty { color: var(--ic-muted); overflow-wrap: anywhere; }
+.window-card[hidden], .office-group[hidden] { display: none; }
+
 .office-group + .office-group { margin-top: 2rem; }
 .office-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
 .office-head h2 { font-size: 1.45rem; font-weight: 700; margin: 0; }
@@ -163,6 +173,7 @@ body { min-height: 100vh; }
 .window-sub { margin: 0; font-size: .85rem; color: var(--ic-muted); overflow-wrap: anywhere; }
 .window-note { margin: .25rem 0 0; font-size: 1.02rem; overflow-wrap: anywhere; }
 .window-meta { margin: 0; font-size: .8rem; color: var(--ic-muted); overflow-wrap: anywhere; }
+.window-hint { margin: .25rem 0 0; font-size: .85rem; color: var(--ic-muted); overflow-wrap: anywhere; }
 .cutoff { margin: 0; font-size: .8rem; font-weight: 700; color: #8a6100; }
 
 .status-pill {
@@ -185,6 +196,7 @@ body { min-height: 100vh; }
 .student-line { margin: 0; font-size: .9rem; }
 .student-empty { margin: 0; font-size: .82rem; color: var(--ic-muted); }
 .student-level { margin: 0; font-size: 1.05rem; font-weight: 700; }
+.student-conflict { margin: .3rem 0 0; font-size: .78rem; color: #7a5600; overflow-wrap: anywhere; }
 
 .card-action { margin-top: .5rem; }
 .card-action .btn { background: var(--ic-maroon-soft); border-color: var(--ic-maroon-border); color: var(--ic-maroon); box-shadow: none; }
@@ -210,6 +222,11 @@ body { min-height: 100vh; }
   .details-grid { max-width: none; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
   .details-grid .details-status { grid-row: span 3; position: sticky; top: 1.5rem; }
 }
+
+.section-anchor { scroll-margin-top: 1.5rem; transition: border-color .2s ease; }
+.section-anchor:target { border-color: var(--ic-maroon-border); }
+.section-kicker { margin: 0 0 .35rem; font-size: .75rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--ic-muted); overflow-wrap: anywhere; }
+.flash { padding: .65rem .85rem; margin-bottom: .9rem; font-size: .9rem; border-radius: var(--ic-radius-sm); overflow-wrap: anywhere; }
 
 .kicker { margin: 0 0 .5rem; font-size: .75rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--ic-maroon); overflow-wrap: anywhere; }
 .section-title { font-size: 1.45rem; font-weight: 700; margin: 0 0 1rem; }
@@ -243,11 +260,31 @@ body { min-height: 100vh; }
 }
 .decision-btn:hover { border-color: var(--ic-maroon); background: var(--ic-maroon-soft); }
 
+.choice-btn.is-selected, .decision-btn.is-selected {
+  position: relative; padding-right: 1.7rem;
+  border-color: var(--ic-maroon); background: var(--ic-maroon-soft);
+}
+.choice-btn.is-selected::after, .decision-btn.is-selected::after {
+  content: "\2713"; position: absolute; right: .55rem; top: .5rem;
+  color: var(--ic-maroon); font-weight: 700; line-height: 1;
+}
+.choice-btn, .decision-btn { min-width: 0; overflow-wrap: anywhere; }
+fieldset:disabled .choice-btn {
+  opacity: .55; cursor: default;
+  border-color: var(--ic-border); background: var(--ic-surface);
+}
+fieldset:disabled .choice-btn.is-selected {
+  opacity: 1; border-color: var(--ic-maroon); background: var(--ic-maroon-soft);
+}
+.answered { margin: .25rem 0 .5rem; font-size: .8rem; color: var(--ic-muted); overflow-wrap: anywhere; }
+
 .reliability { margin: 0; font-size: .8rem; color: var(--ic-muted); }
 
 /* ---------- Forms and other pages ---------- */
 .form-control, .form-select { border-radius: var(--ic-radius-sm); min-height: 44px; }
 .card { border-color: var(--ic-border); border-radius: var(--ic-radius); }
+.status-page { max-width: 560px; margin: 2rem 0; overflow-wrap: anywhere; }
+.status-page .btn { max-width: 100%; margin-top: 1rem; white-space: normal; }
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
   color: var(--bs-secondary-color);
   text-align: end;
@@ -344,4 +381,5 @@ body { min-height: 100vh; }
 
 @media (prefers-reduced-motion: reduce) {
   .app-sidebar, .app-sidebar * { transition: none !important; }
+  .section-anchor { transition: none; }
 }

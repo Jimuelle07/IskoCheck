@@ -39,7 +39,7 @@ public partial class DecisionTests(DatabaseFixture db)
         var response = await PostDecisionAsync(client, windowId, token, "DidNotGo");
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.EndsWith($"/Window/{windowId}", response.Headers.Location!.OriginalString);
+        Assert.EndsWith($"/Window/{windowId}#decide", response.Headers.Location!.OriginalString);
         Assert.Empty(hub.Calls);
 
         var row = Assert.Single(await DecisionsForAsync(windowId));
@@ -50,6 +50,9 @@ public partial class DecisionTests(DatabaseFixture db)
         Assert.Equal(DeviceHasher.Compute(deviceId, "test-salt"), row.DeviceHash);
         Assert.Equal(factory.Services.GetRequiredService<ClockService>().Today(), row.ServiceDate);
         Assert.Equal(factory.Services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime, row.CreatedAtUtc);
+
+        var page = await (await client.GetAsync(response.Headers.Location)).Content.ReadAsStringAsync();
+        Assert.Contains("Thanks, noted.", page);
     }
 
     [Fact]
@@ -66,6 +69,38 @@ public partial class DecisionTests(DatabaseFixture db)
 
         var rows = await DecisionsForAsync(windowId);
         Assert.Equal(new[] { "Went", "Went", "WentLater" }, rows.Select(r => r.Value).Order().ToArray());
+    }
+
+    [Fact]
+    public async Task Decision_Chosen_IsMarkedOnReturn()
+    {
+        var windowId = await CreateWindowAsync();
+        var client = NewClient();
+        var (token, _) = await OpenDetailsAsync(client, windowId);
+
+        var response = await PostDecisionAsync(client, windowId, token, "WentLater");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.EndsWith($"/Window/{windowId}#decide", response.Headers.Location!.OriginalString);
+        var page = await (await client.GetAsync(response.Headers.Location)).Content.ReadAsStringAsync();
+        var selected = ButtonWithValue(page, "WentLater");
+        Assert.Contains("aria-pressed=\"true\"", selected);
+        Assert.Contains("is-selected", selected);
+        foreach (var value in new[] { "Went", "DidNotGo" })
+        {
+            var button = ButtonWithValue(page, value);
+            Assert.Contains("aria-pressed=\"false\"", button);
+            Assert.DoesNotContain("is-selected", button);
+        }
+
+        static string ButtonWithValue(string html, string value)
+        {
+            var valueIndex = html.IndexOf($"name=\"Value\" value=\"{value}\"", StringComparison.Ordinal);
+            Assert.True(valueIndex >= 0, $"Expected a decision button for {value}.");
+            var buttonStart = html.LastIndexOf("<button", valueIndex, StringComparison.Ordinal);
+            Assert.True(buttonStart >= 0, $"Expected a decision button for {value}.");
+            return html[buttonStart..(html.IndexOf('>', valueIndex) + 1)];
+        }
     }
 
     [Theory]
