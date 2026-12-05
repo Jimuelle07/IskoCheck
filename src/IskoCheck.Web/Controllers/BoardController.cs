@@ -114,6 +114,7 @@ public class BoardController : Controller
             WindowId = w.Id,
             OfficeName = w.Office!.Name,
             WindowName = w.Name,
+            WindowDescription = w.Description,
             Status = _resolver.Resolve(
                 w,
                 latestPosts.GetValueOrDefault(w.Id),

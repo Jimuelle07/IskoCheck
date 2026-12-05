@@ -10,22 +10,24 @@
 
     @foreach (var group in Model)
     {
-        <div class="mb-2">
-            <div class="fw-semibold small">@group.OfficeName</div>
+        <div class="student-block mb-3">
+            <div class="fw-semibold small text-break mb-2">@group.OfficeName</div>
+            <div class="d-grid gap-2">
             @foreach (var w in group.Windows)
             {
                 var inputId = $"window-{w.Id}";
-                <div class="form-check">
-                    <input class="form-check-input" type="checkbox" name="WindowIds" value="@w.Id" id="@inputId" checked="@w.Selected" />
-                    <label class="form-check-label" for="@inputId">
+                <label class="choice w-100" for="@inputId">
+                    <input class="form-check-input flex-shrink-0" type="checkbox" name="WindowIds" value="@w.Id" id="@inputId" checked="@w.Selected" />
+                    <span class="text-break">
                         @w.Name
                         @if (w.IsInactive)
                         {
                             <span class="badge bg-secondary">Inactive</span>
                         }
-                    </label>
-                </div>
+                    </span>
+                </label>
             }
+            </div>
         </div>
     }
 </fieldset>

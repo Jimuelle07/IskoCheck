@@ -2,7 +2,8 @@
 
 <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 
-<div class="mb-3">
+<div class="row g-3 mb-4">
+<div class="col-12">
     <label asp-for="OfficeId" class="form-label"></label>
     <select asp-for="OfficeId" asp-items="Model.Offices" class="form-select">
         <option value="">-- Select office --</option>
@@ -10,21 +11,21 @@
     <span asp-validation-for="OfficeId" class="text-danger"></span>
 </div>
 
-<div class="mb-3">
+<div class="col-12">
     <label asp-for="Name" class="form-label"></label>
     <input asp-for="Name" class="form-control" autocomplete="off" />
     <span asp-validation-for="Name" class="text-danger"></span>
     <div class="form-text">Required. Maximum 120 characters.</div>
 </div>
 
-<div class="mb-3">
+<div class="col-12">
     <label asp-for="Description" class="form-label"></label>
     <input asp-for="Description" class="form-control" />
     <span asp-validation-for="Description" class="text-danger"></span>
     <div class="form-text">Optional description of the window.</div>
 </div>
 
-<div class="mb-3">
+<div class="col-12">
     <label asp-for="RoleLabel" class="form-label"></label>
     <input asp-for="RoleLabel" class="form-control" />
     <span asp-validation-for="RoleLabel" class="text-danger"></span>
@@ -33,15 +34,18 @@
     </div>
 </div>
 
-<div class="mb-3">
+<div class="col-12 col-sm-6">
     <label asp-for="SortOrder" class="form-label"></label>
     <input asp-for="SortOrder" type="number" class="form-control" />
     <span asp-validation-for="SortOrder" class="text-danger"></span>
 </div>
 
+<div class="col-12">
 <div class="form-check">
     <input asp-for="IsActive" class="form-check-input" id="isActive" />
-    <label class="form-check-label" for="isActive">
+    <label class="form-check-label d-flex align-items-center py-2" for="isActive">
         Active
     </label>
+</div>
+</div>
 </div>

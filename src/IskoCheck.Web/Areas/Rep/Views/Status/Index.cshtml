@@ -3,7 +3,9 @@
     ViewData["Title"] = "My windows";
 }
 
-<h1 class="h3 mb-3">My windows</h1>
+<header class="mb-4">
+    <h1 class="h2 fw-bold mb-1">My windows</h1>
+</header>
 
 @if (TempData["StatusMessage"] is string msg)
 {
@@ -16,24 +18,23 @@
 
 @if (Model.Count == 0)
 {
-    <div class="alert alert-info" role="status">
+    <div class="ic-card alert alert-info mb-4" role="status">
         You have no active windows assigned to you yet. An admin assigns windows on the Users screen.
     </div>
 }
 else
 {
-    <div class="row g-3">
+    <div class="row g-4">
         @foreach (var window in Model)
         {
-            <div class="col-12 col-md-6 col-lg-4">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h2 class="h5 card-title mb-1 text-break">@window.WindowName</h2>
-                        <p class="card-subtitle text-muted mb-3 text-break">@window.OfficeName</p>
-
-                        @* The posting form: one per card, filled with that card's window id. *@
-                        <partial name="_PostForm" model="new PostStatusInputModel { ServiceWindowId = window.WindowId }" />
+            <div class="col-12 col-xl-6">
+                <div class="ic-card h-100">
+                    <div class="mb-4">
+                        <h2 class="section-title mb-1 text-break">@window.WindowName</h2>
+                        <p class="window-meta text-break">@window.OfficeName</p>
                     </div>
+                    @* The posting form: one per card, filled with that card's window id. *@
+                    <partial name="_PostForm" model="new PostStatusInputModel { ServiceWindowId = window.WindowId }" />
                 </div>
             </div>
         }

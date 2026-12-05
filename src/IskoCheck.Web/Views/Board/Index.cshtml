@@ -1,9 +1,12 @@
 @model IskoCheck.Web.ViewModels.BoardViewModel
 @{
-    ViewData["Title"] = "Board";
+    ViewData["Title"] = "Status board";
 }
 
-<h1 class="h3 mb-3">Office status board</h1>
+<section class="hero">
+    <h1>Your next trip, <em>better informed.</em></h1>
+    <p>Check office status before you go.</p>
+</section>
 
 @* board.js replaces the contents of this element with GET /Board/Cards (banner + cards). *@
 <div id="board-cards" data-cards-url="@Url.Action("Cards", "Board")">

@@ -3,30 +3,32 @@
 @{
     ViewData["Title"] = Model.WindowName;
     var status = Model.Status;
+    var kicker = string.IsNullOrWhiteSpace(Model.WindowDescription)
+        ? Model.OfficeName
+        : $"{Model.OfficeName} · {Model.WindowDescription}";
 }
 
-<div class="d-flex flex-column flex-sm-row align-items-sm-start justify-content-between gap-2 mb-3">
-    <div class="min-w-0">
-        <p class="text-muted mb-1">@Model.OfficeName</p>
-        <h1 class="h2 text-break mb-1">@Model.WindowName</h1>
+<a class="btn btn-outline-brand back-link" asp-controller="Board" asp-action="Index">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H5m4-4-4 4 4 4" /></svg>
+    Back to board
+</a>
+
+<div class="details-grid">
+    <section class="ic-card details-status" aria-labelledby="window-heading">
+        <p class="kicker">@kicker</p>
+        <div class="window-card-head mb-2">
+            <h1 id="window-heading" class="window-title fs-1">@Model.WindowName</h1>
+            <partial name="_StatusPill" model="status" />
+        </div>
         @if (TempData["StatusMessage"] is string statusMessage)
         {
             <div class="alert alert-info" role="status">@statusMessage</div>
         }
-        @if (!string.IsNullOrWhiteSpace(Model.WindowDescription))
-        {
-            <p class="text-muted text-break mb-0">@Model.WindowDescription</p>
-        }
-    </div>
-    <a class="btn btn-outline-secondary flex-shrink-0" asp-controller="Board" asp-action="Index">Back to board</a>
-</div>
 
-<section class="card mb-3" aria-labelledby="official-status-heading">
-    <div class="card-body">
-        <h2 id="official-status-heading" class="h5 card-title">Official status</h2>
+        <h2 id="official-status-heading" class="visually-hidden">Official status</h2>
         @if (status.SuspensionBanner is { } suspension)
         {
-            <div class="alert alert-warning mb-3" role="status">
+            <div class="suspension-banner mb-0" role="status">
                 <strong>@suspension.Title</strong>
                 <div>@status.Label</div>
                 <small>@status.SourceLine · @status.AgeText</small>
@@ -35,16 +37,15 @@
         }
         else
         {
-            <p class="fs-4 fw-semibold mb-1">@status.Label</p>
-            @if (status.CutoffReached)
-            {
-                <span class="badge text-bg-warning mb-2">@WindowStatusView.CutoffBadgeText</span>
-            }
             @if (!string.IsNullOrWhiteSpace(status.Note))
             {
-                <p class="text-break mb-2">@status.Note</p>
+                <p class="window-note mb-2">@status.Note</p>
             }
-            <p class="small text-muted mb-0">
+            @if (status.CutoffReached)
+            {
+                <p class="cutoff mb-2">@WindowStatusView.CutoffBadgeText</p>
+            }
+            <p class="window-meta">
                 @if (!string.IsNullOrWhiteSpace(status.SourceLine))
                 {
                     <span>@status.SourceLine · </span>
@@ -52,60 +53,69 @@
                 @status.AgeText
             </p>
         }
-        <p class="small text-muted mt-3 mb-0">@Model.ReliabilityText</p>
-    </div>
-</section>
 
-<section class="card border-primary-subtle mb-3" aria-labelledby="student-reports-heading">
-    <div class="card-body">
-        <h2 id="student-reports-heading" class="h5 card-title">Student-reported</h2>
-        @if (status.StudentReport.HasRecentReport)
-        {
-            <p class="fs-5 fw-semibold mb-1">@status.StudentReport.LevelText</p>
-            <p class="small text-muted mb-3">@status.StudentReport.AgeText · @status.StudentReport.CountText</p>
-        }
-        else
-        {
-            <p class="text-muted mb-3">@status.StudentReport.Message</p>
-        }
+        <div class="student-block mt-3">
+            <h2 id="student-reports-heading" class="student-label">Student-reported</h2>
+            @if (status.StudentReport.HasRecentReport)
+            {
+                <p class="student-level">@status.StudentReport.LevelText</p>
+                <p class="student-line small text-muted">@status.StudentReport.AgeText · @status.StudentReport.CountText</p>
+            }
+            else
+            {
+                <p class="student-empty">@status.StudentReport.Message</p>
+            }
+        </div>
+    </section>
 
+    <section class="ic-card" aria-labelledby="report-heading">
+        <h2 id="report-heading" class="section-title">Report the queue</h2>
         @if (TempData[IskoCheck.Web.Controllers.WindowController.QueueReportMessageKey] is string reportMessage)
         {
             <div class="alert alert-warning" role="alert">@reportMessage</div>
         }
-
-        <form action="/Window/@Model.WindowId/QueueReport" method="post" asp-antiforgery="true" class="mb-4">
+        <form action="/Window/@Model.WindowId/QueueReport" method="post" asp-antiforgery="true">
             <fieldset>
-                <legend class="h6">How is the queue?</legend>
-                <div class="d-grid gap-2 mb-2">
-                    <label class="btn btn-outline-secondary text-start"><input class="form-check-input me-2" type="radio" asp-for="QueueLevel" value="Short" />Short</label>
-                    <label class="btn btn-outline-secondary text-start"><input class="form-check-input me-2" type="radio" asp-for="QueueLevel" value="Moderate" />Moderate</label>
-                    <label class="btn btn-outline-secondary text-start"><input class="form-check-input me-2" type="radio" asp-for="QueueLevel" value="Long" />Long</label>
-                    <label class="btn btn-outline-secondary text-start"><input class="form-check-input me-2" type="radio" asp-for="QueueLevel" value="NotMoving" />Not moving</label>
+                <legend class="visually-hidden">How is the queue?</legend>
+                <div class="choice-grid">
+                    <label class="choice"><input type="radio" asp-for="QueueLevel" value="Short" />Short</label>
+                    <label class="choice"><input type="radio" asp-for="QueueLevel" value="Moderate" />Moderate</label>
+                    <label class="choice"><input type="radio" asp-for="QueueLevel" value="Long" />Long</label>
+                    <label class="choice"><input type="radio" asp-for="QueueLevel" value="NotMoving" />Not moving</label>
                 </div>
-                <button class="btn btn-primary w-100" type="submit">Report queue</button>
+                <button class="btn btn-brand btn-arrow btn-block" type="submit">
+                    <span>Submit report</span>
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" /></svg>
+                </button>
             </fieldset>
         </form>
+    </section>
 
-        <form action="/Window/@Model.WindowId/Confirmation" method="post" asp-antiforgery="true" class="mb-4">
+    <section class="ic-card" aria-labelledby="confirm-heading">
+        <h2 id="confirm-heading" class="section-title">Was it right?</h2>
+        <form action="/Window/@Model.WindowId/Confirmation" method="post" asp-antiforgery="true">
             <fieldset>
-                <legend class="h6">Did the status match what you saw?</legend>
-                <div class="d-grid gap-2">
-                    <button class="btn btn-outline-primary" type="submit" name="Matched" value="true">Went today: matched</button>
-                    <button class="btn btn-outline-primary" type="submit" name="Matched" value="false">Went today: didn’t match</button>
+                <legend class="visually-hidden">Did the status match what you saw?</legend>
+                <div class="choice-grid">
+                    <button class="choice-btn" type="submit" name="Matched" value="true" aria-label="Went today: matched"><small>Went today:</small><strong>matched</strong></button>
+                    <button class="choice-btn" type="submit" name="Matched" value="false" aria-label="Went today: didn’t match"><small>Went today:</small><strong>didn’t match</strong></button>
                 </div>
             </fieldset>
         </form>
+        <p class="reliability">@Model.ReliabilityText</p>
+    </section>
 
+    <section class="ic-card" aria-labelledby="decision-heading">
+        <h2 id="decision-heading" class="section-title">What did you decide?</h2>
         <form action="/Window/@Model.WindowId/Decision" method="post" asp-antiforgery="true">
             <fieldset>
-                <legend class="h6">What did you decide?</legend>
-                <div class="d-grid gap-2">
-                    <button class="btn btn-outline-secondary" type="submit" name="Value" value="Went">Went</button>
-                    <button class="btn btn-outline-secondary" type="submit" name="Value" value="DidNotGo">Did not go</button>
-                    <button class="btn btn-outline-secondary" type="submit" name="Value" value="WentLater">Went later</button>
+                <legend class="visually-hidden">What did you decide?</legend>
+                <div class="choice-grid cols-3 mb-0">
+                    <button class="decision-btn" type="submit" name="Value" value="Went">Went</button>
+                    <button class="decision-btn" type="submit" name="Value" value="DidNotGo">Did not go</button>
+                    <button class="decision-btn" type="submit" name="Value" value="WentLater">Went later</button>
                 </div>
             </fieldset>
         </form>
-    </div>
-</section>
+    </section>
+</div>
