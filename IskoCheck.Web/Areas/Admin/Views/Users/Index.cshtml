@@ -24,7 +24,8 @@
     <table class="table table-hover align-middle mb-0">
         <thead>
             <tr>
-                <th scope="col">User and windows</th>
+                <th scope="col">User</th>
+                <th scope="col">Windows</th>
                 <th scope="col">Role</th>
                 <th scope="col">Status</th>
                 <th scope="col">Actions</th>
@@ -34,7 +35,7 @@
             @if (Model.Count == 0)
             {
                 <tr>
-                    <td colspan="4">No users yet.</td>
+                    <td colspan="5">No users yet.</td>
                 </tr>
             }
             @foreach (var u in Model)
@@ -42,7 +43,9 @@
                 <tr>
                     <td>
                         <div class="text-break">@u.Email</div>
-                        @if (u.Windows.Count > 0)
+                    </td>
+                    <td>
+                        @if (u.IsOfficeRep && u.Windows.Count > 0)
                         {
                             <ul class="list-unstyled small text-body-secondary mb-0">
                                 @foreach (var w in u.Windows)
@@ -54,6 +57,10 @@
                         else if (u.IsOfficeRep)
                         {
                             <div class="small text-body-secondary">No windows assigned</div>
+                        }
+                        else
+                        {
+                            <span>—</span>
                         }
                     </td>
                     <td>@u.Roles</td>
@@ -79,7 +86,7 @@
                             }
                             else if (u.IsActive)
                             {
-                                <form method="post" asp-action="Deactivate" asp-route-id="@u.Id">
+                                <form method="post" asp-action="Deactivate" asp-route-id="@u.Id" data-confirm="Deactivate @u.Email? They can no longer sign in.">
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
                                 </form>
                             }

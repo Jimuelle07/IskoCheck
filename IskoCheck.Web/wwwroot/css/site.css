@@ -283,6 +283,29 @@ fieldset:disabled .choice-btn.is-selected {
 /* ---------- Forms and other pages ---------- */
 .form-control, .form-select { border-radius: var(--ic-radius-sm); min-height: 44px; }
 .card { border-color: var(--ic-border); border-radius: var(--ic-radius); }
+
+.ic-card .table {
+  --bs-table-bg: var(--ic-surface);
+  --bs-table-color: var(--ic-ink);
+  --bs-table-border-color: var(--ic-border);
+  --bs-table-striped-bg: var(--ic-muted-surface);
+  --bs-table-striped-color: var(--ic-ink);
+  --bs-table-hover-bg: var(--ic-muted-surface);
+  --bs-table-hover-color: var(--ic-ink);
+  --bs-table-active-bg: var(--ic-muted-surface);
+  --bs-table-active-color: var(--ic-ink);
+}
+.ic-card .table thead th,
+.ic-card .table .table-group th {
+  --bs-table-bg: var(--ic-muted-surface);
+  font-weight: 700;
+}
+.ic-card .table .table-group th {
+  color: var(--ic-muted);
+  font-size: .75rem;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
 .status-page { max-width: 560px; margin: 2rem 0; overflow-wrap: anywhere; }
 .status-page .btn { max-width: 100%; margin-top: 1rem; white-space: normal; }
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {

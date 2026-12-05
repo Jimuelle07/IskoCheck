@@ -22,3 +22,11 @@
     localStorage.setItem(KEY, collapsed ? '1' : '0');
   });
 })();
+
+(() => {
+  document.addEventListener('submit', (e) => {
+    const form = e.target.closest('form[data-confirm]');
+    if (!form) return;
+    if (!confirm(form.dataset.confirm)) e.preventDefault();
+  });
+})();
