@@ -101,7 +101,7 @@ The campus map (F-007) uses OpenStreetMap tiles ([D6](decisions.md#d6-leaflet-wi
 With one host there is nothing in front of Railway to show a fallback page. Instead:
 
 - A static status page on **GitHub Pages** ("IskoCheck is over capacity or down. Check official PUP channels for suspensions."), linked from the QR tarpaulins, the student council page and the app footer.
-- Usage alerts at 70% of the Railway credit and Neon CU-hours go to the on-call person, who posts on the status page.
+- Usage alerts at 70% of the Railway credit and Neon CU-hours go to the team, who post on the status page.
 
 ## 5. Release runbook
 
@@ -118,21 +118,3 @@ Secrets live only in Railway environment variables: the Neon connection string, 
 ## 6. Load test before launch
 
 k6, run from outside Railway, against a staging copy (a separate Neon branch and Railway environment) so production quotas are not spent. Script: 1,500 virtual users holding SignalR and polling every 60 s, 5,000 first loads over the hour, 3 writes/s. Pass: p95 under 1 s, no 5xx, a posted status visible in a second browser within 60 s, and measured Railway and Neon usage extrapolated to a month stays inside §2.
-
-## 7. Operations
-
-On call: a rotating team member, named in the team channel each week. On a typhoon morning they watch the Railway and Neon usage dashboards and update the status page.
-
-## 8. Answers
-
-| # | Question | Answer |
-|---|---|---|
-| Q1 | Where the frontend runs | In the same Railway app; no separate frontend host |
-| Q2 | Database engine | PostgreSQL on Neon (proposed D13) |
-| Q3 | Staff auth | Built-in ASP.NET Core Identity (D4 unchanged) |
-| Q4 | Worst case | Typhoon morning: 5,000 visitors in an hour, 1,500 active at once |
-| Q5 | When a quota runs out | Static status page on GitHub Pages, linked from QR codes and social posts |
-| Q6 | Cache | In-process ASP.NET Core output cache; no Valkey |
-| Q7 | On call | A rotating team member |
-| Q8 | Railway sleeping overnight (poller paused until the first visit) | Open |
-| Q9 | Railway Free credit: $5 or $1 a month | Open; confirm before launch |

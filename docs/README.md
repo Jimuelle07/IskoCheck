@@ -13,10 +13,8 @@ Build docs for IskoCheck, an ASP.NET Core MVC app (.NET 10, SQL Server 2025; loc
 | [setup.md](setup.md) | Local setup: prerequisites, one-time scaffold, after-clone steps, common tasks, phone testing, troubleshooting. |
 | [testing.md](testing.md) | Test strategy, named tests mapped to FRs, manual review checklists. |
 | [roadmap.md](roadmap.md) | Build milestones M0–M7 with scope, FRs closed and exit checks. |
-| [deployment.md](deployment.md) | Plan only, applied after M0–M7 are done: free-tier deployment on Railway and Neon, worst-case sizing, quotas, runbook and agreed answers. |
+| [deployment.md](deployment.md) | Plan only, applied after M0–M7 are done: free-tier deployment on Railway and Neon, worst-case sizing, quotas, runbook and load test. |
 | [ai-policy.md](ai-policy.md) | How the team may use AI: allowed explanations and reviews, disclosure, the [precedence rule](ai-policy.md#precedence-the-docs-always-win) (P1), [docs authority](ai-policy.md#precedence-the-docs-always-win) (P2: AI may draft docs; drafts count only after a PR into `dev` or `main` whose final head commit was either pushed by `@Jimuelle07` himself, shown as his push in the PR timeline, or approved by `@Jimuelle07` in a GitHub review of that exact commit is merged; commit author or committer names and emails never count, because anyone can set them), and [M6/M7 read-only tutor mode](ai-policy.md#m6-and-m7-read-only-tutor-mode) (R1–R6). |
-
-Codex, Cursor and the Copilot coding agent read [AGENTS.md](../AGENTS.md). Claude Code reads [CLAUDE.md](../CLAUDE.md), which imports `AGENTS.md`; Gemini CLI reads [GEMINI.md](../GEMINI.md), which imports `AGENTS.md`. Copilot Chat reads [.github/copilot-instructions.md](../.github/copilot-instructions.md). Browser chats, such as ChatGPT, read none of these files. These files are instructions that compliant tools follow, not technical enforcement. Enforcement comes from students' obligations, the PR checkboxes, review and P2 approval.
 
 ## Contributing
 
