@@ -1,0 +1,73 @@
+<template id="sk-board">
+    <div class="hero">
+        <div class="sk sk-title sk-line w-60"></div>
+        <div class="sk sk-line w-80"></div>
+        <div class="sk sk-line w-30"></div>
+    </div>
+    <div class="board-search"><div class="sk sk-input"></div></div>
+    <div class="office-head"><div class="sk sk-title sk-line w-30"></div></div>
+    <div class="window-list">
+        @for (var i = 0; i < 4; i++)
+        {
+            <div class="ic-card window-card">
+                <div class="window-card-body">
+                    <div class="sk sk-line w-30"></div>
+                    <div class="sk sk-title sk-line w-60"></div>
+                    <div class="sk sk-line w-80"></div>
+                    <div class="card-halves">
+                        <div class="sk sk-tile"></div>
+                        <div class="sk sk-tile"></div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</template>
+<template id="sk-details">
+    <div class="back-link"><div class="sk sk-button"></div></div>
+    <div class="details-grid">
+        <div class="ic-card details-status">
+            <div class="sk sk-line w-30"></div>
+            <div class="sk sk-title sk-line w-60"></div>
+            <div class="sk sk-line w-80"></div>
+            <div class="sk sk-tile"></div>
+        </div>
+        @for (var i = 0; i < 3; i++)
+        {
+            <div class="ic-card">
+                <div class="sk sk-line w-30"></div>
+                <div class="sk sk-title sk-line w-60"></div>
+                <div class="sk sk-input"></div>
+                <div class="sk sk-button"></div>
+            </div>
+        }
+    </div>
+</template>
+<template id="sk-table">
+    <div class="sk-heading">
+        <div class="sk sk-title"></div>
+        <div class="sk sk-button"></div>
+    </div>
+    <div class="ic-card">
+        @for (var i = 0; i < 6; i++)
+        {
+            <div class="sk-row">
+                <div class="sk sk-line"></div>
+                <div class="sk sk-line"></div>
+                <div class="sk sk-line"></div>
+            </div>
+        }
+    </div>
+</template>
+<template id="sk-form">
+    <div class="sk-form ic-card">
+        <div class="sk sk-title sk-line w-60"></div>
+        @for (var i = 0; i < 3; i++)
+        {
+            <div class="sk sk-line w-30"></div>
+            <div class="sk sk-input"></div>
+        }
+        <div class="sk sk-button"></div>
+    </div>
+</template>
+<div class="visually-hidden" aria-live="polite" id="nav-status"></div>
