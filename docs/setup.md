@@ -100,10 +100,10 @@ Set-Location ..
 This writes `IskoCheck.Web/libman.json` and installs into `wwwroot/lib/`. Also add Bootstrap 5, jQuery and jQuery validation to `libman.json` (see [D12](decisions.md#d12-libman-for-client-libraries-not-npm)) instead of committing the template's copies. Do not commit `wwwroot/lib/`; add it to `.gitignore`:
 
 ```powershell
-Add-Content .gitignore "IskoCheck.Web/wwwroot/lib/"
+Add-Content .gitignore "**/wwwroot/lib/"
 ```
 
-On macOS or Linux, use `echo 'IskoCheck.Web/wwwroot/lib/' >> .gitignore` instead.
+On macOS or Linux, use `echo '**/wwwroot/lib/' >> .gitignore` instead.
 
 ### Folders
 
