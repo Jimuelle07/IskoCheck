@@ -470,7 +470,7 @@ fieldset:disabled .choice-btn.is-selected {
 }
 
 /* ---------- Navigation skeletons ---------- */
-.app-content.is-loading > :not(.skeleton-root) { display: none; }
+.app-content.is-loading > :not(.skeleton-root) { display: none !important; }
 .skeleton-root { width: 100%; min-width: 0; pointer-events: none; }
 .skeleton-root .ic-card { box-shadow: none; }
 .sk {

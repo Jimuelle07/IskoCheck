@@ -8,6 +8,7 @@
   let pendingTimer;
   let safetyTimer;
   let root;
+  let focusedElement;
 
   const reset = () => {
     clearTimeout(pendingTimer);
@@ -17,6 +18,8 @@
     main.removeAttribute('aria-busy');
     main.classList.remove('is-loading');
     status.textContent = '';
+    if (focusedElement && focusedElement.isConnected) focusedElement.focus({ preventScroll: true });
+    focusedElement = null;
   };
 
   const templateFor = (path) => {
@@ -31,6 +34,8 @@
     reset();
     pendingTimer = setTimeout(() => {
       if (event.defaultPrevented) return;
+      const activeElement = document.activeElement;
+      if (main.contains(activeElement)) focusedElement = activeElement;
       const template = document.getElementById(templateFor(url.pathname));
       root = document.createElement('div');
       root.className = 'skeleton-root';
@@ -64,8 +69,7 @@
     if (outsideTarget(target)) return;
     const url = destination(link.getAttribute('href'));
     if (!url) return;
-    if (url.pathname === location.pathname && url.search === location.search &&
-        (url.hash || url.hash !== location.hash)) return;
+    if (url.pathname === location.pathname && url.search === location.search && (url.hash || link.getAttribute('href').trim().endsWith('#'))) return;
     schedule(url, event);
   });
 
