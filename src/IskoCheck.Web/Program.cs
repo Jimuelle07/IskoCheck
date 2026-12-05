@@ -8,6 +8,8 @@ using IskoCheck.Web.Models;
 using System.Threading.RateLimiting;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
+using IskoCheck.Web.Middleware;
+using IskoCheck.Web.Services.Suspensions;
 
 var builder = WebApplication.CreateBuilder(args);
 

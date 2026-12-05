@@ -1,5 +1,6 @@
 using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
+using IskoCheck.Web.Services.Suspensions;
 
 public class SuspensionClassifierTests
 {

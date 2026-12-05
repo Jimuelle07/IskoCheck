@@ -123,17 +123,7 @@ k6, run from outside Railway, against a staging copy (a separate Neon branch and
 
 On call: a rotating team member, named in the team channel each week. On a typhoon morning they watch the Railway and Neon usage dashboards and update the status page.
 
-## 8. Considered and rejected
-
-| Option | Why not |
-|---|---|
-| Vercel as frontend, CDN or proxy | Cannot run .NET, so it would only proxy the Razor app. Separate `*.vercel.app` and `*.up.railway.app` sites make the device cookie third-party; its Hobby plan pauses up to 30 days on overage and is limited to non-commercial use. Static files from Railway cost ~$0.04 per storm morning, so a CDN is not needed at this size. |
-| Valkey cache (Aiven, Upstash or Railway) | Only needed with several instances. With one instance, the in-process output cache keeps Neon asleep just as well, with no extra service to run or lose. |
-| Clerk for staff auth | The built-in ASP.NET Core Identity login (D4) already covers admins and office reps; no rewrite needed. |
-| Azure SQL Database free offer (keep SQL Server) | ~28 vCore-hours a month; its 0.5 vCore minimum needs ~110 vCore-hours even with caching. |
-| Azure App Service Free | 5 WebSockets per instance and 60 CPU minutes a day. |
-
-## 9. Answers
+## 8. Answers
 
 | # | Question | Answer |
 |---|---|---|

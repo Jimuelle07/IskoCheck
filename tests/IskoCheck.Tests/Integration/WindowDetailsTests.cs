@@ -5,6 +5,7 @@ using IskoCheck.Web.Services;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using IskoCheck.Web.Middleware;
 
 [Collection("Integration")]
 public class WindowDetailsTests(DatabaseFixture db)

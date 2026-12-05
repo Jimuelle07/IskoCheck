@@ -4,6 +4,7 @@ using System.Text;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
 using Microsoft.Extensions.Options;
+using IskoCheck.Web.Services.Suspensions;
 
 public class SuspensionSourceParserTests
 {

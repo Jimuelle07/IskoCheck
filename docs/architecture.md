@@ -23,6 +23,8 @@ How the IskoCheck application is put together: one ASP.NET Core MVC project, con
 ```
 IskoCheck.sln
 ├── .config/dotnet-tools.json          # dotnet-ef local tool manifest
+├── .github/                           # CI workflows, issue and PR templates
+├── data/                              # reference data (PUP Main Campus offices), see data/README.md
 ├── docs/                              # this documentation set
 ├── src/
 │   └── IskoCheck.Web/
@@ -39,15 +41,22 @@ IskoCheck.sln
 │       │   ├── DbSeeder.cs
 │       │   └── Migrations/
 │       ├── Hubs/StatusHub.cs
+│       ├── Middleware/                # DeviceIdMiddleware
 │       ├── Models/                    # EF entities + enums
-│       ├── Services/                  # ClockService, StatusResolver, ReliabilityService, ...
-│       ├── ViewModels/
+│       ├── Services/                  # ClockService, StatusResolver, ReliabilityService, DeviceHasher
+│       │   └── Suspensions/           # options, source fetcher and parser, classifier, poller
+│       ├── ViewModels/                # one folder per feature
+│       │   ├── Account/  Admin/  Board/  Rep/  Window/
+│       │   └── Shared/                # WindowStatusView (resolver output), ErrorViewModel
 │       ├── Views/                     # shared layout, board, window, map, account
 │       └── wwwroot/
-│           ├── css/, js/              # board.js, map.js
-│           └── lib/                   # leaflet/, signalr/ (restored, not committed)
+│           ├── css/, js/, img/        # site.css, board.js, site.js, map.js, logo
+│           └── lib/                   # Bootstrap, jQuery, validation, Leaflet, SignalR (restored by LibMan, not committed)
 └── tests/
-    └── IskoCheck.Tests/               # xUnit; unit + integration tests
+    └── IskoCheck.Tests/               # xUnit
+        ├── Fixtures/                  # web app factory, database fixture, helpers, Rss/ feed fixtures
+        ├── Integration/
+        └── Unit/
 ```
 
 One web project carries controllers, views, data access and services. There is no separate Core/Infrastructure assembly at this size; the folder boundaries above are the seams if one is ever split out.

@@ -5,6 +5,7 @@ using IskoCheck.Web.Data;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
 using IskoCheck.Web.ViewModels;
+using IskoCheck.Web.ViewModels.Board;
 
 namespace IskoCheck.Web.Controllers;
 

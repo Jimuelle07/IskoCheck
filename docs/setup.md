@@ -97,7 +97,7 @@ libman install "@microsoft/signalr@latest" --provider jsdelivr --destination www
 Set-Location ../..
 ```
 
-This writes `src/IskoCheck.Web/libman.json` and installs into `wwwroot/lib/`. Bootstrap 5 and jQuery validation already come from the MVC template. Do not commit `wwwroot/lib/`; add it to `.gitignore`:
+This writes `src/IskoCheck.Web/libman.json` and installs into `wwwroot/lib/`. Also add Bootstrap 5, jQuery and jQuery validation to `libman.json` (see [D12](decisions.md#d12-libman-for-client-libraries-not-npm)) instead of committing the template's copies. Do not commit `wwwroot/lib/`; add it to `.gitignore`:
 
 ```powershell
 Add-Content .gitignore "src/IskoCheck.Web/wwwroot/lib/"
@@ -285,7 +285,7 @@ Integration tests use a separate database named `IskoCheck_Test` on the same SQL
 
 **No offices or windows appear after first run.** Seeding only runs in Development and only when the tables are empty. Check that `ASPNETCORE_ENVIRONMENT` is `Development`, then reset the database and run again.
 
-**Leaflet or SignalR files are missing.** Run `libman restore` from `src/IskoCheck.Web`. If `libman` itself is not found, install it with `dotnet tool install -g Microsoft.Web.LibraryManager.Cli` and reopen the terminal.
+**Bootstrap, jQuery, Leaflet or SignalR files are missing (unstyled pages).** Run `libman restore` from `src/IskoCheck.Web`. If `libman` itself is not found, install it with `dotnet tool install -g Microsoft.Web.LibraryManager.Cli` and reopen the terminal.
 
 **Visual Studio 2022 refuses to load the projects.** It cannot target `net10.0` (see [dotnet/sdk#51678](https://github.com/dotnet/sdk/issues/51678)). Use Visual Studio 2026 or VS Code with C# Dev Kit.
 

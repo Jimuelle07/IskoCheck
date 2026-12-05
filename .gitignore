@@ -61,3 +61,4 @@ src/IskoCheck.Web/wwwroot/lib/
 bin/
 obj/
 .vs/
+*.user

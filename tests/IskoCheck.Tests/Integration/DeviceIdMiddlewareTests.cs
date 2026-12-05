@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Net.Http.Headers;
+using IskoCheck.Web.Middleware;
 
 [Collection("Integration")]
 public class DeviceIdMiddlewareTests(DatabaseFixture db)
@@ -66,7 +67,7 @@ public class DeviceIdMiddlewareTests(DatabaseFixture db)
     [Fact]
     public async Task StaticFile_GetsNoDeviceCookie()
     {
-        var response = await NewClient().GetAsync("/favicon.ico");
+        var response = await NewClient().GetAsync("/css/site.css");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Empty(DeviceCookies(response));
