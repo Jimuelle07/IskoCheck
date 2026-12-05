@@ -32,9 +32,6 @@ Closes #<issue number>
 - [ ] Screenshots attached for any UI change, taken at a 360 px wide phone viewport
 - [ ] No secrets committed (passwords, connection strings, keys live in user-secrets or environment variables only)
 - [ ] No payment fields and no staff or student names on public pages (FR-013, FR-014)
-- [ ] AI was used only as allowed by [docs/ai-policy.md](../docs/ai-policy.md), and I describe below what I asked it
-- [ ] M6/M7 only: no AI tool wrote code, edited files other than requested protected-docs drafts disclosed below, committed, pushed or opened this pull request, and I can explain every line ([read-only tutor mode](../docs/ai-policy.md#m6-and-m7-read-only-tutor-mode))
-- [ ] If this PR changes docs (docs/, README.md, CONTRIBUTING.md, AGENTS.md, CLAUDE.md, GEMINI.md, .github templates or copilot instructions): it needs a final head commit either pushed by @Jimuelle07 himself (shown as his push in the PR timeline) or approved by @Jimuelle07 in a GitHub review of that exact commit before merge, and any AI-drafted docs text is disclosed below (P2). Commit author or committer names and emails never count, because anyone can set them.
 - [ ] Docs updated if names, routes or rules changed (`docs/features.md`, `docs/data-model.md`, `docs/architecture.md`, `docs/testing.md`)
 
 ## AI use
