@@ -202,6 +202,7 @@
                         <p class="d-lg-none">No student sign-in required</p>
                         <p>&copy; @Clock.Today().Year IskoCheck</p>
                         <a href="https://www.openstreetmap.org/copyright" rel="external">Map &copy; OpenStreetMap contributors</a>
+                        @await RenderSectionAsync("PhotoUtilities", required: false)
                         <a class="footer-top" href="#top">
                             Back to top
                             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9" /></svg>

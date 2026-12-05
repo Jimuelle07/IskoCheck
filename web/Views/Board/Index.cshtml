@@ -4,6 +4,14 @@
 }
 
 <section class="hero">
+    <div class="hero-media" aria-hidden="true">
+        <div class="hero-photo-track">
+            <img src="~/img/campus/entrance.webp" asp-append-version="true" width="960" height="420" alt="" draggable="false" />
+            <img src="~/img/campus/pylon.webp" asp-append-version="true" width="960" height="420" alt="" draggable="false" />
+            <img src="~/img/campus/lagoon-arch.webp" asp-append-version="true" width="960" height="420" alt="" draggable="false" />
+            <img src="~/img/campus/entrance.webp" asp-append-version="true" width="960" height="420" alt="" draggable="false" />
+        </div>
+    </div>
     <p class="hero-campus">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s-5.5-5.2-5.5-9.5a5.5 5.5 0 0 1 11 0C15.5 12.8 10 18 10 18Z" /><circle cx="10" cy="8.5" r="2" /></svg>
         PUP Sta. Mesa
@@ -25,7 +33,13 @@
     <partial name="_Cards" model="Model" />
 </div>
 
+@section PhotoUtilities {
+    <a href="~/img/campus/credits.txt">Campus photography</a>
+    <button type="button" class="footer-photo-toggle" hidden>Pause background motion</button>
+}
+
 @section Scripts {
+    <script src="~/js/board-photos.js" asp-append-version="true"></script>
     <script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
     <script src="~/js/board.js" asp-append-version="true"></script>
 }
