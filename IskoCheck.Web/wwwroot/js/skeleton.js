@@ -30,7 +30,7 @@
     return 'sk-form';
   };
 
-  const schedule = (url, event) => {
+  const schedule = (url, event, title = '') => {
     reset();
     pendingTimer = setTimeout(() => {
       if (event.defaultPrevented) return;
@@ -41,6 +41,14 @@
       root.className = 'skeleton-root';
       root.setAttribute('aria-hidden', 'true');
       root.appendChild(template.content.cloneNode(true));
+      const heading = root.querySelector('[data-sk-title]');
+      if (heading && title) {
+        heading.textContent = title;
+        heading.classList.add('sk-title-filled');
+      }
+      const progress = document.createElement('div');
+      progress.className = 'sk-progress';
+      root.insertBefore(progress, root.firstChild);
       main.insertBefore(root, main.firstChild);
       main.setAttribute('aria-busy', 'true');
       main.classList.add('is-loading');
@@ -70,7 +78,10 @@
     const url = destination(link.getAttribute('href'));
     if (!url) return;
     if (url.pathname === location.pathname && url.search === location.search && (url.hash || link.getAttribute('href').trim().endsWith('#'))) return;
-    schedule(url, event);
+    const card = link.closest('.window-card');
+    const label = link.closest('.side-nav, .dropdown-menu') ? (link.querySelector('.side-label') || link).textContent.trim() : '';
+    const title = card ? ((card.querySelector('.title-name') || {}).textContent || '').trim() : label;
+    schedule(url, event, title);
   });
 
   window.addEventListener('submit', (event) => {
