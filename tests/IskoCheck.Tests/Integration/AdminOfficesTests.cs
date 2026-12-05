@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.RegularExpressions;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Models;
 using Microsoft.AspNetCore.Identity;
@@ -8,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 [Collection("Integration")]
-public partial class AdminOfficesTests(DatabaseFixture db)
+public class AdminOfficesTests(DatabaseFixture db)
 {
     private const string TestPassword = "Test-Pass1!";
 
@@ -121,10 +120,7 @@ public partial class AdminOfficesTests(DatabaseFixture db)
         HttpClient client, string formPage, string postUrl, Dictionary<string, string> fields)
     {
         var html = await (await client.GetAsync(formPage)).Content.ReadAsStringAsync();
-        var token = TokenRegex().Match(html);
-        Assert.True(token.Success, $"No antiforgery token on {formPage}");
-
-        fields["__RequestVerificationToken"] = WebUtility.HtmlDecode(token.Groups[1].Value);
+        fields[AntiforgeryHelper.FieldName] = AntiforgeryHelper.ExtractToken(html, formPage);
         return await client.PostAsync(postUrl, new FormUrlEncodedContent(fields));
     }
 
@@ -177,7 +173,4 @@ public partial class AdminOfficesTests(DatabaseFixture db)
         return await scope.ServiceProvider.GetRequiredService<AppDbContext>()
             .Offices.AsNoTracking().SingleOrDefaultAsync(o => o.Name == name);
     }
-
-    [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
-    private static partial Regex TokenRegex();
 }

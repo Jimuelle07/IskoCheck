@@ -1,12 +1,31 @@
-﻿using IskoCheck.Web.Data;
+﻿﻿using IskoCheck.Web.Data;
+using IskoCheck.Web.Services;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 public class DatabaseFixture : IAsyncLifetime
 {
     public IskoCheckWebApplicationFactory Factory { get; } = new();
+
+    public FakeTimeProvider Clock => (FakeTimeProvider)Factory.Services.GetRequiredService<TimeProvider>();
+
+    public HttpClient NewClient() =>
+        Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+    public void Advance(TimeSpan by) => Clock.Advance(by);
+
+    // Jumps to the given Manila wall-clock time on the next service day. Rows other tests
+    // wrote "now" (e.g. an hour-long suspension) are then in the past.
+    public void AdvanceToNextServiceDay(TimeOnly manilaTime)
+    {
+        var clock = Factory.Services.GetRequiredService<ClockService>();
+        var target = clock.ToUtc(clock.Today().AddDays(1).ToDateTime(manilaTime));
+        Advance(target - Clock.GetUtcNow().UtcDateTime);
+    }
 
     public async Task InitializeAsync()
     {

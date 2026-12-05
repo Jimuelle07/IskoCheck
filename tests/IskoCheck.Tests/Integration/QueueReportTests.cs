@@ -1,6 +1,4 @@
 using System.Net;
-using System.Text.RegularExpressions;
-using IskoCheck.Web.Controllers;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Models;
@@ -10,16 +8,20 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
 
 [Collection("Integration")]
-public partial class QueueReportTests(DatabaseFixture db)
+public class QueueReportTests(DatabaseFixture db)
 {
+    private const string DuplicateMessage = "You already reported this window in the last 15 minutes.";
+
     [Fact]
     public async Task QueueReport_Submitted_ShowsOnWindowWithAge()
     {
+        // Suspensions are global rows: a fresh service day keeps another test's active
+        // suspension out of the official block.
+        db.AdvanceToNextServiceDay(new TimeOnly(9, 0));
         var windowId = await CreateWindowAsync();
-        var client = NewClient();
+        var client = db.NewClient();
         var (token, deviceId) = await OpenDetailsAsync(client, windowId);
 
         var response = await PostReportAsync(client, windowId, token, "Long");
@@ -36,9 +38,8 @@ public partial class QueueReportTests(DatabaseFixture db)
         var html = await (await client.GetAsync($"/Window/{windowId}")).Content.ReadAsStringAsync();
         var studentBlock = html[html.IndexOf("student-reports-heading", StringComparison.Ordinal)..];
         Assert.Contains("Student-reported", studentBlock);
-        Assert.Contains("Long", studentBlock);
-        Assert.Contains("just now", studentBlock);
-        Assert.Contains("1 reports today", studentBlock);
+        Assert.Contains(">Long</p>", studentBlock);                         // the report line, not the radio label
+        Assert.Contains("just now \u00B7 1 reports today", studentBlock);
 
         // FR-010: the official block is untouched by a student report.
         var officialBlock = OfficialBlock(html);
@@ -49,24 +50,31 @@ public partial class QueueReportTests(DatabaseFixture db)
     [Fact]
     public async Task QueueReport_SecondWithin15Min_Rejected()
     {
-        var clock = (FakeTimeProvider)db.Factory.Services.GetRequiredService<TimeProvider>();
+        db.AdvanceToNextServiceDay(new TimeOnly(9, 0));
         var windowId = await CreateWindowAsync();
-        var client = NewClient();
+        var client = db.NewClient();
         var (token, _) = await OpenDetailsAsync(client, windowId);
 
         Assert.Equal(HttpStatusCode.Redirect, (await PostReportAsync(client, windowId, token, "Short")).StatusCode);
 
-        clock.Advance(TimeSpan.FromMinutes(14));
+        db.Advance(TimeSpan.FromMinutes(14));   // 09:14
         var second = await PostReportAsync(client, windowId, token, "Long");
         Assert.Equal(HttpStatusCode.Redirect, second.StatusCode);
-        Assert.Single(await ReportsForAsync(windowId));
-
+        Assert.Equal(QueueLevel.Short, Assert.Single(await ReportsForAsync(windowId)).Level);
         var page = await (await client.GetAsync(second.Headers.Location)).Content.ReadAsStringAsync();
-        Assert.Contains(WindowController.DuplicateReportMessage, page);
+        Assert.Contains(DuplicateMessage, page);
 
-        clock.Advance(TimeSpan.FromMinutes(2));
-        Assert.Equal(HttpStatusCode.Redirect, (await PostReportAsync(client, windowId, token, "Moderate")).StatusCode);
-        Assert.Equal(2, (await ReportsForAsync(windowId)).Count);
+        db.Advance(TimeSpan.FromMinutes(2));    // 09:16
+        var third = await PostReportAsync(client, windowId, token, "Moderate");
+        Assert.Equal(HttpStatusCode.Redirect, third.StatusCode);
+        page = await (await client.GetAsync(third.Headers.Location)).Content.ReadAsStringAsync();
+        Assert.DoesNotContain(DuplicateMessage, page);
+
+        var rows = await ReportsForAsync(windowId);
+        Assert.Equal(2, rows.Count);
+        var clock = db.Factory.Services.GetRequiredService<ClockService>();
+        Assert.Equal(new TimeOnly(9, 0), TimeOnly.FromDateTime(clock.ToManila(rows[0].CreatedAtUtc)));
+        Assert.Equal(new TimeOnly(9, 16), TimeOnly.FromDateTime(clock.ToManila(rows[1].CreatedAtUtc)));
     }
 
     [Theory]
@@ -76,7 +84,7 @@ public partial class QueueReportTests(DatabaseFixture db)
     public async Task QueueReport_InvalidLevel_ReturnsBadRequestAndSavesNothing(string level)
     {
         var windowId = await CreateWindowAsync();
-        var client = NewClient();
+        var client = db.NewClient();
         var (token, _) = await OpenDetailsAsync(client, windowId);
 
         var response = await PostReportAsync(client, windowId, token, level);
@@ -89,7 +97,7 @@ public partial class QueueReportTests(DatabaseFixture db)
     public async Task QueueReport_WithoutAntiforgeryToken_IsRejected()
     {
         var windowId = await CreateWindowAsync();
-        var client = NewClient();
+        var client = db.NewClient();
         await OpenDetailsAsync(client, windowId);
 
         var response = await client.PostAsync($"/Window/{windowId}/QueueReport",
@@ -103,7 +111,7 @@ public partial class QueueReportTests(DatabaseFixture db)
     public async Task QueueReport_OverPublicPostLimit_Returns429AndSavesNothing()
     {
         var windowId = await CreateWindowAsync();
-        var client = NewClient();
+        var client = db.NewClient();
         var (token, _) = await OpenDetailsAsync(client, windowId);
 
         // 30 rejected posts use up this device's public-post permits without writing a row.
@@ -143,7 +151,7 @@ public partial class QueueReportTests(DatabaseFixture db)
     [Fact]
     public async Task QueueReport_UnknownWindow_ReturnsNotFound()
     {
-        var client = NewClient();
+        var client = db.NewClient();
         var (token, _) = await OpenDetailsAsync(client, await CreateWindowAsync());
 
         var response = await PostReportAsync(client, int.MaxValue, token, "Long");
@@ -151,31 +159,20 @@ public partial class QueueReportTests(DatabaseFixture db)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    private HttpClient NewClient() =>
-        db.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-
     // GETs the details page: it issues the ic_did cookie and renders the antiforgery token.
     private static async Task<(string token, string deviceId)> OpenDetailsAsync(HttpClient client, int windowId)
     {
         var response = await client.GetAsync($"/Window/{windowId}");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = await response.Content.ReadAsStringAsync();
-
-        var token = TokenRegex().Match(html);
-        Assert.True(token.Success, "No antiforgery token on the details page");
-
-        var deviceId = response.Headers.GetValues("Set-Cookie")
-            .Single(v => v.StartsWith($"{DeviceIdMiddleware.CookieName}=", StringComparison.Ordinal))
-            .Split(';', 2)[0].Split('=', 2)[1];
-
-        return (WebUtility.HtmlDecode(token.Groups[1].Value), deviceId);
+        return (AntiforgeryHelper.ExtractToken(html, $"/Window/{windowId}"), DeviceCookie.From(response));
     }
 
     private static Task<HttpResponseMessage> PostReportAsync(HttpClient client, int windowId, string token, string level) =>
         client.PostAsync($"/Window/{windowId}/QueueReport", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["QueueLevel"] = level,
-            ["__RequestVerificationToken"] = token
+            [AntiforgeryHelper.FieldName] = token
         }));
 
     private static string OfficialBlock(string html)
@@ -214,9 +211,7 @@ public partial class QueueReportTests(DatabaseFixture db)
     {
         using var scope = db.Factory.Services.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<AppDbContext>()
-            .QueueReports.AsNoTracking().Where(r => r.ServiceWindowId == windowId).ToListAsync();
+            .QueueReports.AsNoTracking().Where(r => r.ServiceWindowId == windowId)
+            .OrderBy(r => r.Id).ToListAsync();
     }
-
-    [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
-    private static partial Regex TokenRegex();
 }

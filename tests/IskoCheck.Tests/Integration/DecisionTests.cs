@@ -124,21 +124,15 @@ public partial class DecisionTests(DatabaseFixture db)
     {
         var response = await client.GetAsync($"/Window/{windowId}");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var token = TokenRegex().Match(await response.Content.ReadAsStringAsync());
-        Assert.True(token.Success, "No antiforgery token on the details page");
-
-        var deviceId = response.Headers.GetValues("Set-Cookie")
-            .Single(v => v.StartsWith($"{DeviceIdMiddleware.CookieName}=", StringComparison.Ordinal))
-            .Split(';', 2)[0].Split('=', 2)[1];
-
-        return (WebUtility.HtmlDecode(token.Groups[1].Value), deviceId);
+        var html = await response.Content.ReadAsStringAsync();
+        return (AntiforgeryHelper.ExtractToken(html, $"/Window/{windowId}"), DeviceCookie.From(response));
     }
 
     private static Task<HttpResponseMessage> PostDecisionAsync(HttpClient client, int windowId, string token, string value) =>
         client.PostAsync($"/Window/{windowId}/Decision", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["Value"] = value,
-            ["__RequestVerificationToken"] = token
+            [AntiforgeryHelper.FieldName] = token
         }));
 
     private async Task<int> CreateWindowAsync()
@@ -173,9 +167,6 @@ public partial class DecisionTests(DatabaseFixture db)
             .Where(e => e.ServiceWindowId == windowId && e.Type == UsageEventType.DecisionReported)
             .ToListAsync();
     }
-
-    [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
-    private static partial Regex TokenRegex();
 
     [GeneratedRegex("name=\"Value\" value=\"([^\"]+)\"")]
     private static partial Regex DecisionValueRegex();

@@ -297,16 +297,22 @@ public class StatusResolverTests
     public void Resolve_StudentReport_SeparateFromOfficialState()
     {
         var view = Resolve(
-            post: MakePost(Now.AddMinutes(-10), WindowState.Open),
-            report: MakeReport(Now.AddMinutes(-3), QueueLevel.NotMoving),
-            reportsToday: 4);
+            post: MakePost(Now.AddMinutes(-10), WindowState.Closed),
+            report: MakeReport(Now.AddMinutes(-3), QueueLevel.Short),
+            reportsToday: 1);
 
-        Assert.Equal(DisplayState.Open, view.State);
+        // Official block: the rep's Closed, untouched by the student report.
+        Assert.Equal(DisplayState.Closed, view.State);
+        Assert.Equal("Closed", view.Label);
+        Assert.Equal("Official office \u00B7 Registrar window rep", view.SourceLine);
+        Assert.Equal("10 min ago", view.AgeText);
+
+        // Separate student block with its own source, level, age and count.
         Assert.True(view.StudentReport.HasRecentReport);
-        Assert.Equal("Not moving", view.StudentReport.LevelText);
-        Assert.Equal("3 min ago", view.StudentReport.AgeText);
-        Assert.Equal("4 reports today", view.StudentReport.CountText);
         Assert.Equal("Student-reported", view.StudentReport.SourceLabel);
+        Assert.Equal("Short", view.StudentReport.LevelText);
+        Assert.Equal("3 min ago", view.StudentReport.AgeText);
+        Assert.Equal("1 reports today", view.StudentReport.CountText);
     }
 
     [Theory]
