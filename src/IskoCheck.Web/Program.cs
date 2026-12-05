@@ -61,6 +61,9 @@ builder.Services.AddSingleton<DeviceHasher>();
 
 builder.Services.Configure<SuspensionsOptions>(
     builder.Configuration.GetSection(SuspensionsOptions.SectionName));
+builder.Services.AddHttpClient(SuspensionSourceFetcher.HttpClientName, client =>
+    client.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddSingleton<SuspensionSourceFetcher>();
 
 var app = builder.Build();
 _ = app.Services.GetRequiredService<DeviceHasher>();

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	>
+
+<channel>
+	<title>Department of Education</title>
+	<atom:link href="https://www.deped.gov.ph/feed/" rel="self" type="application/rss+xml" />
+	<link>https://www.deped.gov.ph</link>
+	<description></description>
+	<lastBuildDate>Fri, 04 Dec 2026 08:38:39 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<generator>https://wordpress.org/?v=6.5.13</generator>
+	<item>
+		<title>December 4, 2026 Advisory No. 243, s. 2026 – Suspension of Classes in All Levels in Metro Manila</title>
+		<link>https://www.deped.gov.ph/2026/12/04/december-4-2026-advisory-no-243-s-2026-suspension-of-classes/?utm_source=rss&#038;utm_medium=rss</link>
+		<dc:creator><![CDATA[MARIA SOCORRO MONTEMOR]]></dc:creator>
+		<pubDate>Fri, 04 Dec 2026 08:35:10 +0000</pubDate>
+		<category><![CDATA[DepEd Advisories]]></category>
+		<guid isPermaLink="false">https://www.deped.gov.ph/?p=173072</guid>
+		<description><![CDATA[Suspension of Classes in All Levels in Metro Manila A_s2026_243]]></description>
+		<content:encoded><![CDATA[<p style="text-align: center;">Suspension of Classes</p>]]></content:encoded>
+	</item>
+	<item>
+		<title>December 4, 2026 Advisory No. 242, s. 2026 – 19th National Scout Jamboree of the Boy Scouts of the Philippines</title>
+		<link>https://www.deped.gov.ph/2026/12/04/december-4-2026-advisory-no-242-s-2026-19th-national-scout-jamboree-of-the-boy-scouts-of-the-philippines/?utm_source=rss&#038;utm_medium=rss</link>
+		<dc:creator><![CDATA[MARIA SOCORRO MONTEMOR]]></dc:creator>
+		<pubDate>Fri, 04 Dec 2026 08:33:32 +0000</pubDate>
+		<category><![CDATA[DepEd Advisories]]></category>
+		<guid isPermaLink="false">https://www.deped.gov.ph/?p=173071</guid>
+		<description><![CDATA[19th National Scout Jamboree of the Boy Scouts of the Philippines A_s2026_242]]></description>
+		<content:encoded><![CDATA[<p><a href="https://www.deped.gov.ph/wp-content/uploads/A_s2026_242.pdf">A_s2026_242</a></p>]]></content:encoded>
+	</item>
+</channel>
+</rss>
