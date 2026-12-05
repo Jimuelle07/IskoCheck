@@ -77,7 +77,11 @@ public partial class BoardTests(DatabaseFixture db)
 
         var studentCard = CardHtml(html, student);
         Assert.Contains("Student-reported", studentCard);
-        Assert.Contains("Short · 5 min ago · 1 report today", studentCard);
+        Assert.Contains("Student-reported · 5 min ago · 1 report today", studentCard);
+        Assert.Contains(">Short</p>", studentCard);
+        Assert.Contains("data-level=\"0\"", studentCard);
+        Assert.Single(Regex.Matches(studentCard, "<span class=\"on\">"));
+        Assert.DoesNotContain("View details", studentCard);
 
         var title = $"Classes suspended {suffix}";
         var suspensionId = await AddSuspensionAsync(title, now);
@@ -252,6 +256,6 @@ public partial class BoardTests(DatabaseFixture db)
     [GeneratedRegex(@"(Official office · [^<]+ · |Official suspension · |Last official post )" + Age)]
     private static partial Regex OfficialLineRegex();
 
-    [GeneratedRegex(@"Student-reported</p>\s*<p[^>]*>[^<]+ · " + Age + " · ")]
+    [GeneratedRegex(@"Student-reported · " + Age + " · ")]
     private static partial Regex StudentLineRegex();
 }

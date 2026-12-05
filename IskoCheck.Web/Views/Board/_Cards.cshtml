@@ -41,54 +41,74 @@ else
                     var detail = status.SourceLine is null
                         ? status.AgeText
                         : $"{status.SourceLine} · {status.AgeText}";
+                    var enDashAt = card.WindowName.IndexOf(" – ", StringComparison.Ordinal);
+                    var hyphenAt = card.WindowName.IndexOf(" - ", StringComparison.Ordinal);
+                    var separatorAt = enDashAt < 0 ? hyphenAt : hyphenAt < 0 ? enDashAt : Math.Min(enDashAt, hyphenAt);
+                    var titleNumber = separatorAt < 0 ? null : card.WindowName[..separatorAt];
+                    var titleName = separatorAt < 0 ? card.WindowName : card.WindowName[(separatorAt + 3)..];
 
-                    <article class="ic-card window-card" data-window-id="@card.WindowId" data-search="@($"{card.WindowName} {card.WindowDescription}")">
-                        <div class="window-card-head">
-                            <div class="min-w-0">
-                                <h3 class="window-title">@card.WindowName<span class="visually-hidden">, @card.OfficeName</span></h3>
+                    <article class="ic-card window-card state-@status.State.ToString().ToLowerInvariant()" data-window-id="@card.WindowId" data-search="@($"{card.WindowName} {card.WindowDescription}")">
+                        <div class="window-card-body">
+                            <div class="window-card-header">
+                                <h3 class="window-title">
+                                    <a class="stretched-link" href="/Window/@card.WindowId">
+                                        @if (titleNumber is not null)
+                                        {
+                                            <span class="title-number">@titleNumber</span><span class="visually-hidden"> – </span>
+                                        }
+                                        <span class="title-name">@titleName</span>
+                                        <span class="visually-hidden">, @card.OfficeName, @status.Label</span>
+                                    </a>
+                                    <span class="card-chevron" aria-hidden="true">›</span>
+                                </h3>
                                 @if (!string.IsNullOrWhiteSpace(card.WindowDescription))
                                 {
                                     <p class="window-sub">@card.WindowDescription</p>
                                 }
                             </div>
-                            <partial name="_StatusPill" model="status" />
-                        </div>
-                        @if (!string.IsNullOrEmpty(status.Note))
-                        {
-                            <p class="window-note">@status.Note</p>
-                        }
-                        @if (!string.IsNullOrEmpty(status.Hint))
-                        {
-                            <p class="window-hint">@status.Hint</p>
-                        }
-                        @if (status.CutoffReached)
-                        {
-                            <p class="cutoff">@WindowStatusView.CutoffBadgeText</p>
-                        }
-                        <p class="window-meta">@detail</p>
-
-                        <div class="student-block">
-                            @if (student.HasRecentReport)
-                            {
-                                <p class="student-label">@student.SourceLabel</p>
-                                <p class="student-line">@student.LevelText · @student.AgeText · @student.CountText</p>
-                                @if (student.ConflictNote is { } conflict)
-                                {
-                                    <p class="student-conflict">@conflict</p>
-                                }
-                            }
-                            else
-                            {
-                                <p class="student-label">@StudentReportView.SourceLabelText</p>
-                                <p class="student-empty">@student.Message</p>
-                            }
-                        </div>
-
-                        <div class="card-action">
-                            <a class="btn btn-arrow btn-block" href="/Window/@card.WindowId">
-                                <span>View details</span>
-                                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" /></svg>
-                            </a>
+                            <div class="card-halves">
+                                <div class="card-half office-half">
+                                    <p class="half-kicker"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14V3h12v11H2Zm4 0v-4h4v4M5 6h1m4 0h1" /></svg>@(status.State == DisplayState.Suspended ? "Official suspension" : "Office")</p>
+                                    <p class="office-state">@status.Label</p>
+                                    @if (!string.IsNullOrEmpty(status.Note))
+                                    {
+                                        <p class="window-note">@status.Note</p>
+                                    }
+                                    @if (!string.IsNullOrEmpty(status.Hint))
+                                    {
+                                        <p class="window-hint"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 4v4l3 2" /></svg>@status.Hint</p>
+                                    }
+                                    @if (status.CutoffReached)
+                                    {
+                                        <p class="cutoff">@WindowStatusView.CutoffBadgeText</p>
+                                    }
+                                    <p class="window-meta">@detail</p>
+                                </div>
+                                <div class="card-half student-half">
+                                    <p class="half-kicker"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5" r="3" /><path d="M2 14v-1a6 6 0 0 1 12 0v1" /></svg>Students</p>
+                                    @if (student.HasRecentReport)
+                                    {
+                                        var level = (int)student.Level!.Value;
+                                        <p class="student-level">@student.LevelText</p>
+                                        <div class="queue-meter" data-level="@level" aria-hidden="true">
+                                            @for (var segment = 0; segment < 4; segment++)
+                                            {
+                                                <span class="@(segment <= level ? "on" : null)"></span>
+                                            }
+                                        </div>
+                                        @if (student.ConflictNote is { } conflict)
+                                        {
+                                            <p class="student-conflict">@conflict</p>
+                                        }
+                                        <p class="student-line">@student.SourceLabel · @student.AgeText · @student.CountText</p>
+                                    }
+                                    else
+                                    {
+                                        <p class="student-empty">@student.Message</p>
+                                        <p class="student-line">@StudentReportView.SourceLabelText</p>
+                                    }
+                                </div>
+                            </div>
                         </div>
                     </article>
                 }

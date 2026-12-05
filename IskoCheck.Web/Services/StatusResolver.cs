@@ -152,6 +152,7 @@ public class StatusResolver
         return new StudentReportView
         {
             HasRecentReport = true,
+            Level = latest.Level,
             LevelText = DescribeLevel(latest.Level),
             AgeText = FormatElapsed(nowUtc - latest.CreatedAtUtc),
             CountText = reportsToday == 1 ? "1 report today" : $"{reportsToday} reports today",
@@ -167,6 +168,7 @@ public class StatusResolver
             ? new StudentReportView
             {
                 HasRecentReport = true,
+                Level = student.Level,
                 LevelText = student.LevelText,
                 AgeText = student.AgeText,
                 CountText = student.CountText,

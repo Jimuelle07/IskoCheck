@@ -1,14 +1,11 @@
 @model IskoCheck.Web.ViewModels.Account.LoginViewModel
 @{
     ViewData["Title"] = "Log in";
+    ViewData["Chrome"] = "minimal";
 }
 
-<div class="row justify-content-center">
-    <div class="col-12 col-sm-10 col-md-7 col-lg-5 col-xl-4 ic-card">
-        <div class="mb-4">
-            <img src="~/img/iskocheck-logo.png" alt="" width="48" height="44" class="mb-3" />
-            <h1 class="h2 fw-bold mb-1">Log in</h1>
-        </div>
+<section class="ic-card auth-card" aria-labelledby="login-heading">
+        <h1 id="login-heading" class="h2 fw-bold mb-4">Log in</h1>
 
         <form method="post" asp-controller="Account" asp-action="Login">
             <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
@@ -28,8 +25,7 @@
 
             <button type="submit" class="btn btn-brand w-100">Log in</button>
         </form>
-    </div>
-</div>
+</section>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
