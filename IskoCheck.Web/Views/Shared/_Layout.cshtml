@@ -7,6 +7,7 @@
     var signedIn = User.Identity?.IsAuthenticated == true;
     var minimalChrome = ViewData["Chrome"] as string == "minimal";
 }
+@inject IskoCheck.Web.Services.ClockService Clock
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -20,7 +21,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body class="@(minimalChrome ? "chrome-minimal" : null)">
-    <a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
+    <a id="top" class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
     <div class="app-shell">
         @if (!minimalChrome)
         {
@@ -157,10 +158,58 @@
                 @RenderBody()
             </main>
 
+            @if (minimalChrome)
+            {
             <footer class="app-footer">
                 <p class="mb-1">Not an official PUP service</p>
                 <p class="mb-0 d-lg-none">No student sign-in required</p>
             </footer>
+            }
+            else
+            {
+            <footer class="site-footer">
+                <img class="footer-art" src="~/img/footer-campus.svg" asp-append-version="true" alt="" width="1240" height="300" loading="lazy" decoding="async" draggable="false" />
+                <div class="footer-band">
+                    <div class="footer-grid">
+                        <div class="footer-campus">
+                            <p class="footer-name">Polytechnic University of the Philippines</p>
+                            <p class="footer-line">
+                                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5s5-4.6 5-8.7a5 5 0 0 0-10 0c0 4.1 5 8.7 5 8.7Z" /><circle cx="10" cy="8.8" r="1.8" /></svg>
+                                <span>A. Mabini Campus, Anonas St., Sta. Mesa, Manila 1016</span>
+                            </p>
+                            <p class="footer-line footer-phones">
+                                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.2 3.5h2l1 3-1.5 1.2a8 8 0 0 0 4.6 4.6l1.2-1.5 3 1v2a1.7 1.7 0 0 1-1.8 1.7A12.5 12.5 0 0 1 4.5 5.3a1.7 1.7 0 0 1 1.7-1.8Z" /></svg>
+                                <span class="visually-hidden">Trunk lines</span>
+                                <a href="tel:+63253351787">(02) 5335-1787</a>
+                                <a href="tel:+63253351777">(02) 5335-1777</a>
+                            </p>
+                        </div>
+                        <nav class="footer-official" aria-labelledby="footer-official">
+                            <h2 class="footer-heading" id="footer-official">Official PUP pages</h2>
+                            <ul class="footer-links">
+                                <li><a href="https://www.pup.edu.ph/" rel="external">Website<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 13 13.5 6.5M8 6.5h5.5V12" /></svg></a></li>
+                                <li><a href="https://www.pup.edu.ph/announcements/" rel="external">Announcements<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 13 13.5 6.5M8 6.5h5.5V12" /></svg></a></li>
+                                <li><a href="https://www.pup.edu.ph/about/contactinformation" rel="external">Contact directory<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 13 13.5 6.5M8 6.5h5.5V12" /></svg></a></li>
+                                <li><a href="https://sisstudents.pup.edu.ph/" rel="external">Student portal (SIS)<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 13 13.5 6.5M8 6.5h5.5V12" /></svg></a></li>
+                                <li><a href="https://www.facebook.com/ThePUPOfficial" rel="external">Facebook<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 13 13.5 6.5M8 6.5h5.5V12" /></svg></a></li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+                <div class="footer-base">
+                    <div class="footer-base-inner">
+                        <p class="footer-notice">Not an official PUP service</p>
+                        <p class="d-lg-none">No student sign-in required</p>
+                        <p>&copy; @Clock.Today().Year IskoCheck</p>
+                        <a href="https://www.openstreetmap.org/copyright" rel="external">Map &copy; OpenStreetMap contributors</a>
+                        <a class="footer-top" href="#top">
+                            Back to top
+                            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9" /></svg>
+                        </a>
+                    </div>
+                </div>
+            </footer>
+            }
         </div>
     </div>
     <partial name="_Skeletons" />
