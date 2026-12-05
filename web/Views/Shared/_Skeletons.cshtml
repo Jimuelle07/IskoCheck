@@ -4,7 +4,16 @@
         <h1 class="sk-page-title" data-sk-title><span class="sk sk-hero-line"></span><span class="sk sk-hero-line"></span></h1>
         <div class="sk sk-line sk-subtitle"></div>
     </div>
-    <div class="board-search sk-search"><span class="sk sk-search-icon"></span><span class="sk sk-line"></span></div>
+    <div class="board-filters" aria-hidden="true">
+        <div class="board-filter-query">
+            <label>Search offices and windows</label>
+            <div class="sk-search"><span class="sk sk-search-icon"></span><span class="sk sk-line"></span></div>
+        </div>
+        <div class="board-filter-status">
+            <label>Office status</label>
+            <div class="sk-search"><span class="sk sk-line"></span></div>
+        </div>
+    </div>
     <div class="office-head sk-office-head"><div class="sk sk-section-title"></div><div class="sk sk-line sk-count"></div></div>
     <div class="window-list">
         @for (var i = 0; i < 4; i++)

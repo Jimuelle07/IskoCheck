@@ -23,6 +23,12 @@
   });
 })();
 
+// Board filters require JavaScript; offboard they submit a normal GET navigation.
+(() => {
+  const form = document.getElementById('sidebar-board-form');
+  if (form && !document.getElementById('board-cards')) form.hidden = false;
+})();
+
 (() => {
   document.addEventListener('submit', (e) => {
     const form = e.target.closest('form[data-confirm]');

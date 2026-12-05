@@ -102,7 +102,7 @@ Both actions load active offices and their active windows (ordered by `SortOrder
 - **Inactive entities are hidden.** Offices with `IsActive=false` and windows with `IsActive=false` are excluded; history rows for them remain.
 - **Suspension banner.** When a suspension is active, `BoardController` renders it above the cards container: `Official suspension · {SourceKind}` with the suspension title, age measured from `PublishedAtUtc`, and a link to `SourceUrl` (see [F-004](#f-004-official-suspension-override)).
 - **Live refresh.** On `windowUpdated(int serviceWindowId)` or `suspensionChanged()` the client refetches `GET /Board/Cards`, debounced 1 s, and swaps the cards container. It also refetches every 60 s regardless, which covers staleness flips that produce no event and SignalR reconnects. This satisfies the FSD freshness target of visible within 60 seconds of submission.
-- **Search by name.** A client-side search box filters office groups and windows by name. It is hidden without JavaScript.
+- **Search and status filters.** Synced search controls above the board and in the sidebar filter offices and windows by name, combined with an office-status filter defaulting to All statuses. Active filters survive live refresh; the controls are hidden without JavaScript.
 - **Anonymous only.** No login, no personal data, no write actions on the board.
 - **View models carry no identity.** Public view models never contain `PostedByUserId`, user name or email (FR-013); notes and titles are Razor-encoded, never `Html.Raw`.
 - **Suspension hides official state.** While a suspension is active the cards do not show the office state, note or cut-off flag; they show `Suspended (official)` instead (FR-008).
