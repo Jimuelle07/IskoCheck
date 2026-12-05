@@ -15,7 +15,7 @@ There is no browser automation in this phase. The board's live-refresh path is c
 ## Project and folder layout
 
 ```
-tests/IskoCheck.Tests/
+IskoCheck.Tests/
   Unit/
     StatusResolverTests.cs
     SuspensionClassifierTests.cs
@@ -123,7 +123,7 @@ $env:ConnectionStrings__DefaultConnection = "Server=localhost,1433;Database=Isko
 dotnet test
 ```
 
-Each test uses a fresh `HttpClient`, so each gets its own `ic_did` cookie and its own `public-post` partition; the 30-per-minute limit is never tripped by the suite itself. If a previous crashed run left `IskoCheck_Test` in use, drop it with `dotnet ef database drop --force --project src/IskoCheck.Web --connection "<test connection string>" -- --environment Development` or restart the SQLEXPRESS service in elevated PowerShell with `Restart-Service 'MSSQL$SQLEXPRESS'`, then rerun.
+Each test uses a fresh `HttpClient`, so each gets its own `ic_did` cookie and its own `public-post` partition; the 30-per-minute limit is never tripped by the suite itself. If a previous crashed run left `IskoCheck_Test` in use, drop it with `dotnet ef database drop --force --project IskoCheck.Web --connection "<test connection string>" -- --environment Development` or restart the SQLEXPRESS service in elevated PowerShell with `Restart-Service 'MSSQL$SQLEXPRESS'`, then rerun.
 
 ## Named tests
 
@@ -181,7 +181,7 @@ Run these at the end of M7, and again before any pilot. Tick every box; a failur
 
 ### FR-013 — no personal names on public pages
 
-- [ ] Search `src/IskoCheck.Web/Views` and `src/IskoCheck.Web/ViewModels` for `UserName`, `Email`, `PostedBy`, `DisplayName`; every hit is either an admin/rep-only view or absent, never a public view model.
+- [ ] Search `IskoCheck.Web/Views` and `IskoCheck.Web/ViewModels` for `UserName`, `Email`, `PostedBy`, `DisplayName`; every hit is either an admin/rep-only view or absent, never a public view model.
 - [ ] Open `/`, `/Board/Cards`, `/Window/{id}` and `/Map` as an anonymous browser with devtools open; search the DOM for the seeded rep's name and email — no hits.
 - [ ] Inspect `/Map/Pins` JSON; no user id, name, email or `PostedByUserId` field.
 - [ ] Post a status as a rep, then confirm the public card shows only `Official office · {RoleLabelSnapshot}`.

@@ -57,7 +57,7 @@ TestResult.xml
 nunit-*.xml
 
 # LibMan
-src/IskoCheck.Web/wwwroot/lib/
+IskoCheck.Web/wwwroot/lib/
 bin/
 obj/
 .vs/

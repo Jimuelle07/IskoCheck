@@ -67,7 +67,7 @@ body:
     attributes:
       label: Files to touch
       description: Expected paths, following the folder layout in docs/architecture.md.
-      placeholder: src/IskoCheck.Web/Controllers/BoardController.cs
+      placeholder: IskoCheck.Web/Controllers/BoardController.cs
     validations:
       required: true
   - type: textarea
