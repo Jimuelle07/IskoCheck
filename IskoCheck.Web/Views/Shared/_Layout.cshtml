@@ -28,15 +28,10 @@
                 <span class="visually-hidden">Toggle menu</span>
             </button>
 
-            <p class="side-campus" title="PUP Sta. Mesa">
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s-5.5-5.2-5.5-9.5a5.5 5.5 0 0 1 11 0C15.5 12.8 10 18 10 18Z" /><circle cx="10" cy="8.5" r="2" /></svg>
-                <span class="side-label">PUP Sta. Mesa</span>
-            </p>
-
             <nav class="side-nav">
                 <a class="side-link @(onBoard ? "active" : null)" asp-area="" asp-controller="Board" asp-action="Index"
                    aria-current="@(onBoard ? "page" : null)" title="Status board">
-                    <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1" /><rect x="11" y="3" width="6" height="6" rx="1" /><rect x="3" y="11" width="6" height="6" rx="1" /><rect x="11" y="11" width="6" height="6" rx="1" /></svg>
+                    <svg class="icon-solid" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1" /><rect x="11" y="3" width="6" height="6" rx="1" /><rect x="3" y="11" width="6" height="6" rx="1" /><rect x="11" y="11" width="6" height="6" rx="1" /></svg>
                     <span class="side-label">Status board</span>
                 </a>
 
@@ -137,7 +132,6 @@
                     }
                 </div>
             </header>
-            <p class="campus campus-bar d-lg-none">PUP Sta. Mesa</p>
 
             <main id="main" role="main" class="app-content">
                 @RenderBody()

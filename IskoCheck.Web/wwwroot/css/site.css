@@ -75,7 +75,8 @@ body { min-height: 100vh; }
   color: var(--ic-maroon); font-weight: 600;
   background: var(--ic-maroon-soft); border-color: var(--ic-maroon-border);
 }
-.side-link.active svg { fill: currentColor; stroke: none; }
+.side-link.active svg { stroke-width: 2; }
+.side-link.active .icon-solid { fill: currentColor; stroke: none; }
 .side-heading {
   margin: 1rem .9rem .2rem; font-size: .72rem; font-weight: 700;
   letter-spacing: .06em; text-transform: uppercase; color: var(--ic-muted);
@@ -98,8 +99,6 @@ body { min-height: 100vh; }
 
 .header-actions { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
 
-.campus { margin: 0; font-weight: 600; font-size: .9rem; }
-.campus-bar { padding: .75rem 1.1rem; background: var(--ic-surface); border-bottom: 1px solid var(--ic-border); }
 
 .app-content { flex: 1 0 auto; width: 100%; max-width: 1240px; padding: 1.5rem 1.1rem 2rem; }
 @media (min-width: 992px) { .app-content { padding: 2.25rem 2.5rem 2.5rem; } }
@@ -112,7 +111,7 @@ body { min-height: 100vh; }
 @media (min-width: 992px) { .app-footer { margin: 0 2.5rem; max-width: calc(1240px - 5rem); } }
 
 /* ---------- Buttons ---------- */
-.btn { border-radius: var(--ic-radius-sm); font-weight: 600; min-height: 44px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; border-radius: var(--ic-radius-sm); font-weight: 600; min-height: 44px; }
 .btn-primary, .btn-brand {
   --bs-btn-color: #fff; --bs-btn-bg: var(--ic-maroon); --bs-btn-border-color: var(--ic-maroon);
   --bs-btn-hover-color: #fff; --bs-btn-hover-bg: var(--ic-maroon-hover); --bs-btn-hover-border-color: var(--ic-maroon-hover);
@@ -135,6 +134,11 @@ body { min-height: 100vh; }
 .hero h1 { font-size: clamp(2rem, 6vw, 3rem); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; margin-bottom: .75rem; }
 .hero h1 em { font-style: normal; color: var(--ic-maroon); }
 .hero p { color: var(--ic-muted); font-size: 1.05rem; margin: 0; }
+.hero .hero-campus {
+  display: flex; align-items: center; gap: .35rem; margin: 0 0 .6rem;
+  color: var(--ic-maroon); font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+}
+.hero-campus svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 
 .office-group + .office-group { margin-top: 2rem; }
 .office-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
@@ -285,10 +289,16 @@ body { min-height: 100vh; }
 
 .min-w-0 { min-width: 0; }
 
-/* ---------- Collapsible sidebar (desktop) ---------- */
+/* ---------- Collapsible sidebar (desktop) ----------
+   Only the sidebar width animates. Padding, gaps and alignment stay the same in
+   both states, so icons never move: the sidebar simply clips the labels while
+   they fade. Content stays centred at every width, so it glides with the edge. */
+:root { --ic-sidebar-collapsed: 84px; --ic-ease: cubic-bezier(.22, .61, .36, 1); }
+
 .app-sidebar {
+  flex: 0 0 auto;
   overflow: hidden;
-  transition: flex-basis .28s cubic-bezier(.4, 0, .2, 1), width .28s cubic-bezier(.4, 0, .2, 1), padding .28s cubic-bezier(.4, 0, .2, 1);
+  transition: width .32s var(--ic-ease);
 }
 .brand-toggle {
   background: none; border: 0; padding: .25rem; margin: -.25rem; border-radius: var(--ic-radius-sm);
@@ -296,17 +306,11 @@ body { min-height: 100vh; }
 }
 .brand-toggle:hover { background: var(--ic-muted-surface); }
 .brand-toggle:active { transform: scale(.96); }
-.brand-toggle img { flex: 0 0 auto; transition: transform .28s cubic-bezier(.4, 0, .2, 1); }
-
-.side-campus {
-  display: flex; align-items: center; gap: .7rem; margin: -1rem 0 0; padding: .55rem .9rem;
-  font-weight: 600; font-size: .88rem; white-space: nowrap;
-}
-.side-campus svg { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: var(--ic-maroon); stroke-width: 1.6; }
+.brand-toggle img { flex: 0 0 auto; transition: transform .32s var(--ic-ease); }
 
 .side-link {
-  white-space: nowrap;
-  transition: background-color .2s ease, color .2s ease, border-color .2s ease, transform .2s ease, padding .28s cubic-bezier(.4, 0, .2, 1);
+  white-space: nowrap; overflow: hidden;
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease, transform .2s ease;
 }
 .side-link svg { flex: 0 0 auto; transition: transform .2s ease; }
 .side-link:hover { transform: translateX(2px); }
@@ -314,42 +318,30 @@ body { min-height: 100vh; }
 .side-link:active { transform: scale(.97); }
 
 .side-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 1rem; }
-.side-bottom .side-foot { margin: 0; white-space: nowrap; }
+.side-bottom .side-foot { margin: 0; padding-left: .95rem; font-size: .72rem; white-space: nowrap; overflow: hidden; }
 .side-action {
-  display: flex; align-items: center; justify-content: center; gap: .6rem; width: 100%; white-space: nowrap;
-  transition: background-color .2s ease, border-color .2s ease, transform .2s ease, padding .28s cubic-bezier(.4, 0, .2, 1);
+  display: flex; align-items: center; justify-content: flex-start; gap: .6rem; width: 100%;
+  padding-left: .9rem; white-space: nowrap; overflow: hidden;
+  transition: background-color .2s ease, border-color .2s ease, transform .2s ease;
 }
 .side-action:hover { transform: translateY(-1px); }
 .side-action:active { transform: scale(.97); }
 .side-action svg { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-.side-label {
-  display: inline-block; max-width: 180px; overflow: hidden; vertical-align: middle;
-  transition: opacity .2s ease, max-width .28s cubic-bezier(.4, 0, .2, 1);
-}
-.side-heading.side-label { display: block; max-height: 2rem; transition: opacity .2s ease, max-height .28s ease, margin .28s ease; }
+/* Labels fade in after the sidebar has started opening, and fade out at once when it closes. */
+.side-label { transition: opacity .2s ease .12s; }
+.side-heading.side-label { display: block; white-space: nowrap; }
 
 @media (min-width: 992px) {
-  .app-shell.sidebar-collapsed .app-sidebar { flex-basis: 76px; width: 76px; padding-inline: .9rem; }
-  .sidebar-collapsed .side-label { opacity: 0; max-width: 0; }
-  .sidebar-collapsed .brand { gap: 0; }
-  .sidebar-collapsed .side-heading.side-label { max-height: 0; margin-block: 0; }
-  .sidebar-collapsed .side-link,
-  .sidebar-collapsed .side-campus { gap: 0; padding-inline: .6rem; justify-content: center; }
-  .sidebar-collapsed .side-action { gap: 0; padding-inline: 0; }
-  .sidebar-collapsed .side-foot { text-align: center; }
-  .sidebar-collapsed .side-foot .dot { margin-right: 0; }
+  .app-shell.sidebar-collapsed .app-sidebar { width: var(--ic-sidebar-collapsed); }
+  .sidebar-collapsed .side-label { opacity: 0; transition: opacity .12s ease 0s; }
   .sidebar-collapsed .brand-toggle img { transform: rotate(-8deg); }
+
+  .app-content, .app-footer { margin-inline: auto; }
+  .app-footer { width: calc(100% - 5rem); }
 }
 .sidebar-preload, .sidebar-preload * { transition: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .app-sidebar, .app-sidebar * { transition: none !important; }
-}
-
-/* Collapsed sidebar: centre the page content in the freed space. */
-@media (min-width: 992px) {
-  .sidebar-collapsed .app-content,
-  .sidebar-collapsed .app-footer { margin-inline: auto; }
-  .sidebar-collapsed .app-footer { width: calc(100% - 5rem); }
 }
