@@ -49,7 +49,7 @@ public class AccountController : Controller
         var result = await _signInManager.PasswordSignInAsync(user, model.Password, isPersistent: false, lockoutOnFailure: true);
         if (result.Succeeded)
         {
-            return RedirectToLocal(model.ReturnUrl);
+            return await RedirectToLocal(model.ReturnUrl, user);
         }
 
         ModelState.AddModelError(string.Empty, result.IsLockedOut ? LockedOutMessage : InvalidLoginMessage);
@@ -108,10 +108,17 @@ public class AccountController : Controller
         return RedirectToAction(nameof(ChangePassword));
     }
 
-    private IActionResult RedirectToLocal(string? returnUrl)
+    private async Task<IActionResult> RedirectToLocal(string? returnUrl, ApplicationUser user)
     {
-        return Url.IsLocalUrl(returnUrl)
-            ? LocalRedirect(returnUrl!)
-            : RedirectToAction(nameof(BoardController.Index), "Board");
+        if (Url.IsLocalUrl(returnUrl))
+            return LocalRedirect(returnUrl!);
+
+        if (await _userManager.IsInRoleAsync(user, Roles.Admin))
+            return LocalRedirect("/Admin/Offices");
+
+        if (await _userManager.IsInRoleAsync(user, Roles.OfficeRep))
+            return LocalRedirect("/Rep");
+
+        return RedirectToAction(nameof(BoardController.Index), "Board");
     }
 }
