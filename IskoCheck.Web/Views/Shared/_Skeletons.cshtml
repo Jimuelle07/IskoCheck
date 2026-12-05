@@ -1,0 +1,110 @@
+<template id="sk-board">
+    <div class="hero sk-hero">
+        <div class="sk sk-line sk-eyebrow"></div>
+        <h1 class="sk-page-title" data-sk-title><span class="sk sk-hero-line"></span><span class="sk sk-hero-line"></span></h1>
+        <div class="sk sk-line sk-subtitle"></div>
+    </div>
+    <div class="board-search sk-search"><span class="sk sk-search-icon"></span><span class="sk sk-line"></span></div>
+    <div class="office-head sk-office-head"><div class="sk sk-section-title"></div><div class="sk sk-line sk-count"></div></div>
+    <div class="window-list">
+        @for (var i = 0; i < 4; i++)
+        {
+            <div class="ic-card window-card">
+                <div class="window-card-body">
+                    <div class="window-card-header">
+                        <div class="sk sk-line sk-eyebrow sk-accent"></div>
+                        <div class="sk sk-card-title"></div>
+                    </div>
+                    <div class="card-halves">
+                        <div class="card-half sk-office-tile">
+                            <div class="sk sk-line sk-kicker"></div>
+                            <div class="sk sk-state"></div>
+                            <div class="sk sk-line"></div>
+                            <div class="sk sk-line sk-short"></div>
+                            <div class="sk-tile-footer"><div class="sk sk-line"></div></div>
+                        </div>
+                        <div class="card-half student-half">
+                            <div class="sk sk-line sk-kicker"></div>
+                            <div class="sk sk-state"></div>
+                            <div class="sk-meter"><span class="sk"></span><span class="sk"></span><span class="sk"></span><span class="sk"></span></div>
+                            <div class="sk-tile-footer"><div class="sk sk-line"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</template>
+<template id="sk-details">
+    <div class="back-link sk sk-button sk-outline"></div>
+    <div class="details-grid">
+        <div class="ic-card details-status">
+            <div class="sk sk-line sk-kicker sk-accent"></div>
+            <div class="sk-status-heading">
+                <h1 class="sk-page-title sk-details-title" data-sk-title><span class="sk sk-title-bar"></span></h1>
+                <div class="sk sk-pill"></div>
+            </div>
+            <div class="sk sk-line"></div>
+            <div class="sk sk-line sk-short"></div>
+            <div class="student-block sk-student-block">
+                <div class="sk sk-line sk-kicker"></div>
+                <div class="sk sk-state"></div>
+                <div class="sk sk-line"></div>
+            </div>
+        </div>
+        @for (var i = 0; i < 3; i++)
+        {
+            <div class="ic-card">
+                <div class="sk sk-line sk-kicker"></div>
+                <div class="sk sk-section-title"></div>
+                <div class="choice-grid">
+                    @for (var choice = 0; choice < 4; choice++)
+                    {
+                        <div class="sk sk-choice sk-outline"></div>
+                    }
+                </div>
+                @if (i == 0)
+                {
+                    <div class="sk sk-button sk-full"></div>
+                }
+            </div>
+        }
+    </div>
+</template>
+<template id="sk-table">
+    <div class="sk-heading">
+        <h1 class="sk-page-title" data-sk-title><span class="sk sk-title-bar"></span></h1>
+        <div class="sk sk-button"></div>
+    </div>
+    <div class="ic-card sk-table">
+        <div class="sk-row sk-table-header">
+            <div class="sk sk-line"></div>
+            <div class="sk sk-line"></div>
+            <div class="sk sk-line"></div>
+            <div class="sk sk-line"></div>
+        </div>
+        @for (var i = 0; i < 6; i++)
+        {
+            <div class="sk-row">
+                <div class="sk sk-line"></div>
+                <div class="sk sk-line sk-short"></div>
+                <div class="sk sk-pill"></div>
+                <div class="sk-actions"><div class="sk sk-action sk-outline"></div><div class="sk sk-action sk-outline"></div></div>
+            </div>
+        }
+    </div>
+</template>
+<template id="sk-form">
+    <div class="sk-form ic-card auth-card">
+        <h1 class="sk-page-title" data-sk-title><span class="sk sk-title-bar"></span></h1>
+        @for (var i = 0; i < 2; i++)
+        {
+            <div class="sk-field">
+                <div class="sk sk-line sk-kicker"></div>
+                <div class="sk sk-input sk-outline"></div>
+            </div>
+        }
+        <div class="sk sk-button sk-full"></div>
+    </div>
+</template>
+<div class="visually-hidden" aria-live="polite" id="nav-status"></div>
