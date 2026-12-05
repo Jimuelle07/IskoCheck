@@ -351,6 +351,22 @@ public class StatusResolverTests
         Assert.Null(Resolve(post: MakePost(Now.AddMinutes(-10), WindowState.Open)).Hint);
     }
 
+    [Theory]
+    [InlineData(7, 30, "Office updates usually start at 8:00 AM")]
+    [InlineData(9, 0, "Waiting for the office\u2019s first update today")]
+    [InlineData(16, 59, "Waiting for the office\u2019s first update today")]
+    [InlineData(17, 0, null)]
+    [InlineData(21, 0, null)]
+    public void Resolve_PreviousDayPost_HintFollowsServiceHours(int hour, int minute, string? expected)
+    {
+        var now = Manila(2026, 11, 23, hour, minute);
+
+        var view = Resolve(post: MakePost(now.AddDays(-1)), now: now);
+
+        Assert.Equal(DisplayState.Unconfirmed, view.State);
+        Assert.Equal(expected, view.Hint);
+    }
+
     [Fact]
     public void Resolve_ReportAfterClosedPost_FlagsConflict()
     {

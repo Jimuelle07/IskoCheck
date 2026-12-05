@@ -154,7 +154,7 @@ Rules are applied in this order; the first match wins:
    - `DisplayState` = `latest.State` (`Open` / `Limited` / `Closed`).
    - Source = `Official office · {RoleLabelSnapshot}`; age measured from `PostedAtUtc`.
    - The note is shown; the `Queue cut-off reached` badge is shown when `CutoffReached` is true.
-3. **Stale or previous-day post.** If a post exists but is not fresh, or belongs to an earlier service day: `DisplayState = Unconfirmed`, label `Unconfirmed today`, secondary text `Last official post {age} ago`. The old state value is **not** shown (D10, BR-03). On the board and window details, an earlier-day post adds `Waiting for the office’s first update today`; a stale same-day post adds `Waiting for a fresh update from the office`.
+3. **Stale or previous-day post.** If a post exists but is not fresh, or belongs to an earlier service day: `DisplayState = Unconfirmed`, label `Unconfirmed today`, secondary text `Last official post {age} ago`. The old state value is **not** shown (D10, BR-03). On the board and window details, an earlier-day post adds `Waiting for the office’s first update today`; a stale same-day post adds `Waiting for a fresh update from the office`. These hints only show during service hours: before `ServiceHoursStart` the hint is `Office updates usually start at {start}` (e.g. `8:00 AM`), and from `ServiceHoursEnd` on there is no hint.
 4. **No post ever.** `DisplayState = Unconfirmed`, label `Unconfirmed today`, secondary text `No official post yet`; no waiting hint is shown.
 
 The **student report block** is always rendered separately beneath the official block, never merged into it, and is labelled `Student-reported` (FR-010):
