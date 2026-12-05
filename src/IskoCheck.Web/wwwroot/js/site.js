@@ -1,4 +1,24 @@
-﻿// Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
+// Desktop sidebar: the logo button collapses it to icons only; the choice is remembered.
+(() => {
+  const shell = document.querySelector('.app-shell');
+  const toggle = document.getElementById('sidebar-toggle');
+  if (!shell || !toggle) return;
 
-// Write your JavaScript code.
+  const KEY = 'ic-sidebar-collapsed';
+  const apply = (collapsed) => {
+    shell.classList.toggle('sidebar-collapsed', collapsed);
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+    toggle.title = collapsed ? 'Expand menu' : 'Collapse menu';
+  };
+
+  // Restore without animating, then re-enable transitions on the next frame.
+  shell.classList.add('sidebar-preload');
+  apply(localStorage.getItem(KEY) === '1');
+  setTimeout(() => shell.classList.remove('sidebar-preload'), 50);
+
+  toggle.addEventListener('click', () => {
+    const collapsed = !shell.classList.contains('sidebar-collapsed');
+    apply(collapsed);
+    localStorage.setItem(KEY, collapsed ? '1' : '0');
+  });
+})();

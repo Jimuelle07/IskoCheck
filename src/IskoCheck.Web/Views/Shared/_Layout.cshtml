@@ -21,52 +21,92 @@
 <body>
     <a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
     <div class="app-shell">
-        <aside class="app-sidebar d-none d-lg-flex" aria-label="Main">
-            <a class="brand" asp-area="" asp-controller="Board" asp-action="Index">
+        <aside class="app-sidebar d-none d-lg-flex" id="app-sidebar" aria-label="Main">
+            <button type="button" class="brand brand-toggle" id="sidebar-toggle" aria-controls="app-sidebar" aria-expanded="true" title="Collapse menu">
                 <img src="~/img/iskocheck-logo.png" alt="" width="40" height="37" />
-                <span>IskoCheck</span>
-            </a>
+                <span class="side-label">IskoCheck</span>
+                <span class="visually-hidden">Toggle menu</span>
+            </button>
+
+            <p class="side-campus" title="PUP Sta. Mesa">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s-5.5-5.2-5.5-9.5a5.5 5.5 0 0 1 11 0C15.5 12.8 10 18 10 18Z" /><circle cx="10" cy="8.5" r="2" /></svg>
+                <span class="side-label">PUP Sta. Mesa</span>
+            </p>
 
             <nav class="side-nav">
                 <a class="side-link @(onBoard ? "active" : null)" asp-area="" asp-controller="Board" asp-action="Index"
-                   aria-current="@(onBoard ? "page" : null)">
+                   aria-current="@(onBoard ? "page" : null)" title="Status board">
                     <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1" /><rect x="11" y="3" width="6" height="6" rx="1" /><rect x="3" y="11" width="6" height="6" rx="1" /><rect x="11" y="11" width="6" height="6" rx="1" /></svg>
-                    Status board
+                    <span class="side-label">Status board</span>
                 </a>
 
                 @if (isRep)
                 {
-                    <p class="side-heading">Office rep</p>
-                    <a class="side-link @(area == "Rep" ? "active" : null)" asp-area="Rep" asp-controller="Status" asp-action="Index">Post status</a>
+                    <p class="side-heading side-label">Office rep</p>
+                    <a class="side-link @(area == "Rep" ? "active" : null)" asp-area="Rep" asp-controller="Status" asp-action="Index" title="Post status">
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16h3l8.5-8.5-3-3L4 13v3Z" /><path d="m11 6 3 3" /></svg>
+                        <span class="side-label">Post status</span>
+                    </a>
                 }
                 @if (isAdmin)
                 {
-                    <p class="side-heading">Admin</p>
-                    <a class="side-link @(area == "Admin" && controller == "Offices" ? "active" : null)" asp-area="Admin" asp-controller="Offices" asp-action="Index">Offices</a>
-                    <a class="side-link @(area == "Admin" && controller == "Windows" ? "active" : null)" asp-area="Admin" asp-controller="Windows" asp-action="Index">Windows</a>
-                    <a class="side-link @(area == "Admin" && controller == "Users" ? "active" : null)" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a>
-                    <a class="side-link @(area == "Admin" && controller == "Suspensions" ? "active" : null)" asp-area="Admin" asp-controller="Suspensions" asp-action="Index">Suspensions</a>
-                    <a class="side-link @(area == "Admin" && controller == "Settings" ? "active" : null)" asp-area="Admin" asp-controller="Settings" asp-action="Index">Settings</a>
+                    <p class="side-heading side-label">Admin</p>
+                    <a class="side-link @(area == "Admin" && controller == "Offices" ? "active" : null)" asp-area="Admin" asp-controller="Offices" asp-action="Index" title="Offices">
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17h14M4.5 17V8L10 4l5.5 4v9" /><path d="M8 17v-4h4v4" /></svg>
+                        <span class="side-label">Offices</span>
+                    </a>
+                    <a class="side-link @(area == "Admin" && controller == "Windows" ? "active" : null)" asp-area="Admin" asp-controller="Windows" asp-action="Index" title="Windows">
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="3.5" width="13" height="13" rx="1.5" /><path d="M10 3.5v13M3.5 10h13" /></svg>
+                        <span class="side-label">Windows</span>
+                    </a>
+                    <a class="side-link @(area == "Admin" && controller == "Users" ? "active" : null)" asp-area="Admin" asp-controller="Users" asp-action="Index" title="Users">
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3" /><path d="M4 17c.7-3 3-4.5 6-4.5s5.3 1.5 6 4.5" /></svg>
+                        <span class="side-label">Users</span>
+                    </a>
+                    <a class="side-link @(area == "Admin" && controller == "Suspensions" ? "active" : null)" asp-area="Admin" asp-controller="Suspensions" asp-action="Index" title="Suspensions">
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3 2.5 16.5h15L10 3Z" /><path d="M10 8v4M10 14.2v.1" /></svg>
+                        <span class="side-label">Suspensions</span>
+                    </a>
+                    <a class="side-link @(area == "Admin" && controller == "Settings" ? "active" : null)" asp-area="Admin" asp-controller="Settings" asp-action="Index" title="Settings">
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.5" /><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6" /></svg>
+                        <span class="side-label">Settings</span>
+                    </a>
                 }
             </nav>
 
-            <p class="side-foot"><span class="dot dot-success" aria-hidden="true"></span>No student sign-in required</p>
+            <div class="side-bottom">
+                @if (signedIn)
+                {
+                    <form method="post" asp-area="" asp-controller="Account" asp-action="Logout">
+                        <button type="submit" class="btn btn-outline-brand side-action" title="Log out">
+                            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4H4.5v12H8M12 6.5 15.5 10 12 13.5M15.5 10H7.5" /></svg>
+                            <span class="side-label">Log out</span>
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <a class="btn btn-brand side-action" asp-area="" asp-controller="Account" asp-action="Login" title="Staff sign in">
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" /></svg>
+                        <span class="side-label">Staff sign in</span>
+                    </a>
+                }
+                <p class="side-foot" title="No student sign-in required"><span class="dot dot-success" aria-hidden="true"></span><span class="side-label">No student sign-in required</span></p>
+            </div>
         </aside>
 
         <div class="app-main">
-            <header class="app-header">
-                <a class="brand d-lg-none" asp-area="" asp-controller="Board" asp-action="Index">
+            <header class="app-header d-lg-none">
+                <a class="brand" asp-area="" asp-controller="Board" asp-action="Index">
                     <img src="~/img/iskocheck-logo.png" alt="" width="34" height="31" />
                     <span>IskoCheck</span>
                 </a>
-                <p class="campus d-none d-lg-block">PUP Sta. Mesa</p>
-
                 <div class="header-actions">
                     @if (signedIn)
                     {
                         @if (isAdmin || isRep)
                         {
-                            <div class="dropdown d-lg-none">
+                            <div class="dropdown">
                                 <button class="btn btn-outline-brand dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Staff</button>
                                 <ul class="dropdown-menu dropdown-menu-end">
                                     @if (isRep)
