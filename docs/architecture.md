@@ -26,7 +26,7 @@ IskoCheck.sln
 ├── .github/                           # CI workflows, issue and PR templates
 ├── data/                              # reference data (PUP Main Campus offices), see data/README.md
 ├── docs/                              # this documentation set
-├── IskoCheck.Web/
+├── web/
 │   ├── Program.cs                 # DI, pipeline, migrate + seed, hub mapping
 │   ├── libman.json
 │   ├── appsettings.json
@@ -51,7 +51,7 @@ IskoCheck.sln
 │   └── wwwroot/
 │       ├── css/, js/, img/        # site.css, board.js, site.js, map.js, logo
 │       └── lib/                   # Bootstrap, jQuery, validation, Leaflet, SignalR (restored by LibMan, not committed)
-└── IskoCheck.Tests/               # xUnit
+└── tests/               # xUnit
     ├── Fixtures/                  # web app factory, database fixture, helpers, Rss/ feed fixtures
     ├── Integration/
     └── Unit/
@@ -88,7 +88,7 @@ The references are the [EF Core in ASP.NET Core MVC: Product Catalog lab with SQ
 - Register `AppDbContext` with `AddDbContext` and `UseSqlServer`, scoped per request. Read `DefaultConnection` from configuration and throw if it is missing.
 - LINQ queries that return entities for read-only use call `AsNoTracking()`; `Select` projections into view models or anonymous types are already untracked and need no `AsNoTracking()`. Queries execute asynchronously with `ToListAsync()` or `FirstOrDefaultAsync()`. Return `NotFound()` when a requested key is missing.
 - Writes use `Add` / `Update` / `Remove`, then `SaveChangesAsync()`, then redirect (Post/Redirect/Get). Keep antiforgery on form POSTs and limit binding to allowed fields through view models or explicit allowlists.
-- Change the schema only through migrations in `IskoCheck.Web/Data/Migrations`: run `dotnet ef migrations add <Name> --project IskoCheck.Web --output-dir Data/Migrations -- --environment Development` and `dotnet ef database update --project IskoCheck.Web -- --environment Development` from the repository root. Inspect `Up` / `Down`; the model snapshot is the baseline. The Development argument loads user-secrets.
+- Change the schema only through migrations in `web/Data/Migrations`: run `dotnet ef migrations add <Name> --project web --output-dir Data/Migrations -- --environment Development` and `dotnet ef database update --project web -- --environment Development` from the repository root. Inspect `Up` / `Down`; the model snapshot is the baseline. The Development argument loads user-secrets.
 - Store connection secrets only in user-secrets, never committed configuration. Use placeholders in shared commands and screenshots.
 
 ## Services

@@ -67,7 +67,7 @@ jobs:
 
       - name: Restore client libraries
         if: steps.check.outputs.has_sln == 'true'
-        working-directory: IskoCheck.Web
+        working-directory: web
         run: libman restore
 
       - name: Restore packages

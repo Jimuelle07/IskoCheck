@@ -26,7 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\IskoCheck.Web\IskoCheck.Web.csproj" />
+    <ProjectReference Include="..\web\IskoCheck.Web.csproj" />
   </ItemGroup>
 
 </Project>
