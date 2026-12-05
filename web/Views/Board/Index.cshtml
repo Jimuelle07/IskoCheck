@@ -21,10 +21,20 @@
 </section>
 
 @* Hidden until board.js runs: without script there is nothing to filter with. *@
-<div class="board-search" id="board-search-wrap" hidden>
-    <label class="visually-hidden" for="board-search">Search offices and windows</label>
-    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" /><path d="m13 13 4 4" /></svg>
-    <input type="search" id="board-search" class="form-control" placeholder="Search an office or window" autocomplete="off" />
+<div class="board-filters" id="board-search-wrap" hidden>
+    <div class="board-filter-query">
+        <label for="board-search">Search offices and windows</label>
+        <div class="board-search">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" /><path d="m13 13 4 4" /></svg>
+            <input type="search" id="board-search" class="form-control" placeholder="Search an office or window" autocomplete="off" />
+        </div>
+    </div>
+    <div class="board-filter-status">
+        <label for="board-status">Office status</label>
+        <select id="board-status" class="form-select">
+            <partial name="_BoardStatusOptions" />
+        </select>
+    </div>
 </div>
 <p class="board-search-empty" id="board-search-empty" role="status" hidden></p>
 

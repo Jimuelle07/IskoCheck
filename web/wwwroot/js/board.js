@@ -14,36 +14,85 @@
   let inFlight = false;
   let pending = false;
 
-  // Search: hides office groups and cards that don't match. An office-name hit keeps
-  // all its windows. Re-applied after every refresh because the swap replaces the cards.
+  // One state drives both sets of controls and survives replacement of the cards.
   const searchWrap = document.getElementById('board-search-wrap');
   const searchInput = document.getElementById('board-search');
+  const statusInput = document.getElementById('board-status');
   const searchEmpty = document.getElementById('board-search-empty');
+  const sidebarForm = document.getElementById('sidebar-board-form');
+  const searchInputs = [searchInput, document.getElementById('sidebar-board-search')].filter(Boolean);
+  const statusInputs = [statusInput, document.getElementById('sidebar-board-status')].filter(Boolean);
+  const validStatus = value => Array.from(statusInput.options).some(option => option.value === value) ? value : '';
+  const params = new URL(window.location.href).searchParams;
+  const state = { query: (params.get('q') || '').trim(), status: validStatus(params.get('status') || '') };
+
+  function syncControls() {
+    searchInputs.forEach(input => { input.value = state.query; });
+    statusInputs.forEach(input => { input.value = state.status; });
+  }
+
+  function syncUrl() {
+    const url = new URL(window.location.href);
+    if (state.query) url.searchParams.set('q', state.query);
+    else url.searchParams.delete('q');
+    if (state.status) url.searchParams.set('status', state.status);
+    else url.searchParams.delete('status');
+    if (url.href !== window.location.href) window.history.replaceState(null, '', url);
+  }
 
   function applyFilter() {
-    if (!searchInput) return;
-    const raw = searchInput.value.trim();
-    const q = raw.toLowerCase();
+    const groups = container.querySelectorAll('.office-group');
+    searchWrap.hidden = groups.length === 0;
+    if (sidebarForm) sidebarForm.hidden = groups.length === 0;
+    if (groups.length === 0) {
+      searchEmpty.hidden = true;
+      searchEmpty.textContent = '';
+      return;
+    }
+    const q = state.query.toLowerCase();
     let shown = 0;
-    container.querySelectorAll('.office-group').forEach(group => {
+    groups.forEach(group => {
       const officeHit = !q || (group.dataset.office || '').toLowerCase().includes(q);
-      let any = false;
+      let count = 0;
       group.querySelectorAll('.window-card').forEach(card => {
-        const hit = officeHit || (card.dataset.search || '').toLowerCase().includes(q);
+        const hit = (officeHit || (card.dataset.search || '').toLowerCase().includes(q))
+          && (!state.status || card.classList.contains(`state-${state.status}`));
         card.hidden = !hit;
-        any = any || hit;
+        if (hit) count++;
       });
-      group.hidden = !any;
-      if (any) shown++;
+      group.hidden = count === 0;
+      group.querySelector('.office-head span').textContent = `${count} ${count === 1 ? 'window' : 'windows'}`;
+      shown += count;
     });
-    searchEmpty.hidden = !q || shown > 0;
-    searchEmpty.textContent = searchEmpty.hidden ? '' : `No office or window matches "${raw}".`;
+    searchEmpty.hidden = (!q && !state.status) || shown > 0;
+    const queryText = state.query ? ` matching "${state.query}"` : '';
+    const statusText = state.status ? ` with office status "${statusInput.selectedOptions[0].textContent}"` : '';
+    searchEmpty.textContent = searchEmpty.hidden ? '' : `No office or window${queryText}${statusText}.`;
   }
 
-  if (searchWrap && container.querySelector('.office-group')) {
-    searchWrap.hidden = false;
-    searchInput.addEventListener('input', applyFilter);
+  searchInputs.forEach(input => input.addEventListener('input', () => {
+    state.query = input.value.trim();
+    // Keep the active field untouched so typing spaces and caret movement stay natural.
+    searchInputs.forEach(other => { if (other !== input) other.value = input.value; });
+    applyFilter();
+    syncUrl();
+  }));
+  statusInputs.forEach(input => input.addEventListener('change', () => {
+    state.status = validStatus(input.value);
+    statusInputs.forEach(other => { other.value = state.status; });
+    applyFilter();
+    syncUrl();
+  }));
+  if (sidebarForm) {
+    sidebarForm.addEventListener('submit', event => {
+      event.preventDefault(); // In-place filtering must not trigger the navigation skeleton.
+      applyFilter();
+      syncUrl();
+    });
   }
+  syncControls();
+  applyFilter();
+  syncUrl();
 
   // One request at a time: a call made while a fetch is running marks that
   // another one is needed and it runs as soon as the current one finishes.

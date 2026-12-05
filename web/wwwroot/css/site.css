@@ -257,7 +257,17 @@ body { min-height: 100vh; }
   .hero-motion-enabled .hero-photo-track { animation: none; transform: translateX(0); }
 }
 
-.board-search { position: relative; width: 100%; max-width: 420px; margin: 0 0 1.5rem; }
+.board-filters { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+.board-filters[hidden], .sidebar-board-filters[hidden] { display: none; }
+.board-filter-query { flex: 1 1 260px; max-width: 420px; min-width: 0; }
+.board-filter-status { flex: 0 1 220px; min-width: 0; }
+.board-filters label, .sidebar-board-filters label { display: block; margin-bottom: .35rem; font-size: .8rem; font-weight: 600; }
+.board-search { position: relative; width: 100%; }
+.sidebar-board-filters { min-width: 0; margin: .65rem 0; }
+.sidebar-board-filters .form-control, .sidebar-board-filters .form-select { width: 100%; min-width: 0; font-size: .85rem; }
+.sidebar-board-filters label:not(:first-child) { margin-top: .75rem; }
+.sidebar-board-filters .btn { width: 100%; min-height: 44px; margin-top: .75rem; font-size: .85rem; }
+.sidebar-collapsed .sidebar-board-filters { display: none; }
 .board-search svg {
   position: absolute; left: .85rem; top: 50%; transform: translateY(-50%);
   width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8;
@@ -516,9 +526,10 @@ fieldset:disabled .choice-btn.is-selected {
 
 .app-sidebar {
   flex: 0 0 auto;
-  overflow: hidden;
+  overflow-x: hidden; overflow-y: auto;
   transition: width .32s var(--ic-ease);
 }
+.app-sidebar > * { flex-shrink: 0; }
 .brand-toggle {
   background: none; border: 0; padding: .25rem; margin: -.25rem; border-radius: var(--ic-radius-sm);
   cursor: pointer; white-space: nowrap; transition: background-color .2s ease, transform .2s ease;

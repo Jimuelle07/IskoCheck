@@ -38,6 +38,19 @@
                     <svg class="icon-solid" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1" /><rect x="11" y="3" width="6" height="6" rx="1" /><rect x="3" y="11" width="6" height="6" rx="1" /><rect x="11" y="11" width="6" height="6" rx="1" /></svg>
                     <span class="side-label">Status board</span>
                 </a>
+                <form id="sidebar-board-form" class="sidebar-board-filters" method="get"
+                      asp-area="" asp-controller="Board" asp-action="Index" role="search" aria-label="Status board" hidden>
+                    <label for="sidebar-board-search">Search offices and windows</label>
+                    <input type="search" id="sidebar-board-search" name="q" class="form-control" placeholder="Office or window" autocomplete="off" />
+                    <label for="sidebar-board-status">Office status</label>
+                    <select id="sidebar-board-status" name="status" class="form-select">
+                        <partial name="_BoardStatusOptions" />
+                    </select>
+                    @if (!string.IsNullOrEmpty(area) || controller != "Board")
+                    {
+                        <button type="submit" class="btn btn-outline-brand">Search board</button>
+                    }
+                </form>
 
                 @if (isRep)
                 {
