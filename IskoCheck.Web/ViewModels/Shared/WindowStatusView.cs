@@ -24,6 +24,8 @@ public class StudentReportView
 {
     public const string NoRecentReportsText = "No recent student reports";
     public const string SourceLabelText = "Student-reported";
+    public const string AfterClosedText = "Reported after the office posted Closed";
+    public const string DuringSuspensionText = "Reported during the official suspension";
 
     public bool HasRecentReport { get; init; }
     public string? Message { get; init; }
@@ -31,6 +33,9 @@ public class StudentReportView
     public string? AgeText { get; init; }
     public string? CountText { get; init; }
     public string? SourceLabel { get; init; }
+
+    // Set when the report is newer than an official Closed post or falls inside a suspension.
+    public string? ConflictNote { get; init; }
 }
 
 public class WindowStatusView
@@ -44,6 +49,9 @@ public class WindowStatusView
     public string? SourceLine { get; init; }
     public string AgeText { get; init; } = string.Empty;
     public string? Note { get; init; }
+
+    // Unconfirmed only: what the student is waiting for, so a morning board of grey pills reads as expected.
+    public string? Hint { get; init; }
     public bool CutoffReached { get; init; }
     public SuspensionBannerView? SuspensionBanner { get; init; }
     public StudentReportView StudentReport { get; init; } = new();

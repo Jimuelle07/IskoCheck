@@ -313,7 +313,91 @@ public class StatusResolverTests
         Assert.Equal("Student-reported", view.StudentReport.SourceLabel);
         Assert.Equal("Short", view.StudentReport.LevelText);
         Assert.Equal("3 min ago", view.StudentReport.AgeText);
-        Assert.Equal("1 reports today", view.StudentReport.CountText);
+        Assert.Equal("1 report today", view.StudentReport.CountText);
+    }
+
+    [Theory]
+    [InlineData(1, "1 report today")]
+    [InlineData(2, "2 reports today")]
+    [InlineData(5, "5 reports today")]
+    public void Resolve_ReportCount_SingularForOne_PluralOtherwise(int reportsToday, string expected)
+    {
+        var view = Resolve(report: MakeReport(Now.AddMinutes(-3)), reportsToday: reportsToday);
+
+        Assert.Equal(expected, view.StudentReport.CountText);
+    }
+
+    [Fact]
+    public void Resolve_PreviousDayPost_HintsFirstUpdate()
+    {
+        var view = Resolve(post: MakePost(Now.AddDays(-1)));
+
+        Assert.Equal("Waiting for the office\u2019s first update today", view.Hint);
+        Assert.Equal("Last official post yesterday", view.AgeText);
+    }
+
+    [Fact]
+    public void Resolve_StaleSameDayPost_HintsFreshUpdate()
+    {
+        var view = Resolve(post: MakePost(Now.AddMinutes(-241)));
+
+        Assert.Equal("Waiting for a fresh update from the office", view.Hint);
+    }
+
+    [Fact]
+    public void Resolve_NoPost_OrFreshPost_HasNoHint()
+    {
+        Assert.Null(Resolve().Hint);
+        Assert.Null(Resolve(post: MakePost(Now.AddMinutes(-10), WindowState.Open)).Hint);
+    }
+
+    [Fact]
+    public void Resolve_ReportAfterClosedPost_FlagsConflict()
+    {
+        var view = Resolve(
+            post: MakePost(Now.AddMinutes(-10), WindowState.Closed),
+            report: MakeReport(Now.AddMinutes(-3), QueueLevel.Short),
+            reportsToday: 1);
+
+        Assert.Equal("Reported after the office posted Closed", view.StudentReport.ConflictNote);
+        Assert.Equal(DisplayState.Closed, view.State);
+    }
+
+    [Fact]
+    public void Resolve_ReportBeforeClosedPost_OrOpenPost_NoConflict()
+    {
+        var beforeClosed = Resolve(
+            post: MakePost(Now.AddMinutes(-10), WindowState.Closed),
+            report: MakeReport(Now.AddMinutes(-20), QueueLevel.Short),
+            reportsToday: 1);
+        var afterOpen = Resolve(
+            post: MakePost(Now.AddMinutes(-10), WindowState.Open),
+            report: MakeReport(Now.AddMinutes(-3), QueueLevel.Short),
+            reportsToday: 1);
+
+        Assert.True(beforeClosed.StudentReport.HasRecentReport);
+        Assert.Null(beforeClosed.StudentReport.ConflictNote);
+        Assert.True(afterOpen.StudentReport.HasRecentReport);
+        Assert.Null(afterOpen.StudentReport.ConflictNote);
+    }
+
+    [Fact]
+    public void Resolve_ReportDuringSuspension_FlagsConflict()
+    {
+        var suspension = MakeSuspension(Now.AddMinutes(-10), Now.AddHours(1), Now.AddMinutes(-30));
+        var during = Resolve(
+            active: suspension,
+            report: MakeReport(Now.AddMinutes(-3), QueueLevel.Short),
+            reportsToday: 1);
+        var before = Resolve(
+            active: suspension,
+            report: MakeReport(Now.AddMinutes(-20), QueueLevel.Short),
+            reportsToday: 1);
+
+        Assert.Equal(DisplayState.Suspended, during.State);
+        Assert.Equal("Reported during the official suspension", during.StudentReport.ConflictNote);
+        Assert.True(before.StudentReport.HasRecentReport);
+        Assert.Null(before.StudentReport.ConflictNote);
     }
 
     [Theory]

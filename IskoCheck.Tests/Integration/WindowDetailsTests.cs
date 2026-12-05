@@ -64,6 +64,9 @@ public class WindowDetailsTests(DatabaseFixture db)
         var response = await client.GetAsync("/Window/2147483647");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+        Assert.Contains("We can’t find that page", html);
+        Assert.Contains("Back to the board", html);
         using var scope = db.Factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         Assert.False(await context.UsageEvents.AnyAsync(e => e.ServiceWindowId == int.MaxValue));

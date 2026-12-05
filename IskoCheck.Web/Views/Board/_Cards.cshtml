@@ -28,7 +28,7 @@ else
     @foreach (var office in Model.Cards.GroupBy(c => c.OfficeName))
     {
         var count = office.Count();
-        <section class="office-group" aria-label="@office.Key">
+        <section class="office-group" aria-label="@office.Key" data-office="@office.Key">
             <div class="office-head">
                 <h2>@office.Key</h2>
                 <span>@count @(count == 1 ? "window" : "windows")</span>
@@ -42,7 +42,7 @@ else
                         ? status.AgeText
                         : $"{status.SourceLine} · {status.AgeText}";
 
-                    <article class="ic-card window-card" data-window-id="@card.WindowId">
+                    <article class="ic-card window-card" data-window-id="@card.WindowId" data-search="@($"{card.WindowName} {card.WindowDescription}")">
                         <div class="window-card-head">
                             <div class="min-w-0">
                                 <h3 class="window-title">@card.WindowName<span class="visually-hidden">, @card.OfficeName</span></h3>
@@ -57,6 +57,10 @@ else
                         {
                             <p class="window-note">@status.Note</p>
                         }
+                        @if (!string.IsNullOrEmpty(status.Hint))
+                        {
+                            <p class="window-hint">@status.Hint</p>
+                        }
                         @if (status.CutoffReached)
                         {
                             <p class="cutoff">@WindowStatusView.CutoffBadgeText</p>
@@ -68,6 +72,10 @@ else
                             {
                                 <p class="student-label">@student.SourceLabel</p>
                                 <p class="student-line">@student.LevelText · @student.AgeText · @student.CountText</p>
+                                @if (student.ConflictNote is { } conflict)
+                                {
+                                    <p class="student-conflict">@conflict</p>
+                                }
                             }
                             else
                             {

@@ -86,6 +86,9 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Empty 4xx/5xx responses (unknown window, bad link, rejected form) get a page with the layout.
+app.UseStatusCodePagesWithReExecute("/Home/Status/{0}");
+
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
