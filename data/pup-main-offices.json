@@ -1,0 +1,4122 @@
+{
+  "campus": "PUP A. Mabini (Main) Campus, Anonas St., Sta. Mesa, Manila 1016",
+  "source": "https://www.pup.edu.ph/about/contactinformation",
+  "retrievedOn": "2026-12-05",
+  "trunkLines": [
+    "(+63 2) 5335-1787",
+    "(+63 2) 5335-1777"
+  ],
+  "notes": [
+    "Every office listed in PUP's official contact directory for the Main Campus. Branch and satellite campuses are excluded; the Office of the Vice President for Campuses itself is included.",
+    "Named officials are deliberately omitted (FR-013: no staff names in IskoCheck data).",
+    "Local numbers are dialled after the trunk line. Sections are sub-units of the office, as listed in the directory.",
+    "building, wing, floor and room come only from a source that states them (locationSource). locationConfidence: 'official' = a pup.edu.ph page; 'unofficial' = the student-made PUP Citizen's Charter site (older, verify on site); 'osm' = an OpenStreetMap building named after the office. Null means no source was found; nothing is guessed.",
+    "latitude/longitude are the centroid of the office's building, or of its wing of the Main Building, from OpenStreetMap (data (c) OpenStreetMap contributors, ODbL). No source publishes door-level coordinates; an admin refines each pin with the map tool (FR-019). M.H. del Pilar Campus offices have no coordinates because that campus is not mapped in OpenStreetMap.",
+    "kind maps to IskoCheck's OfficeKind enum (Registrar, Cashier, Other)."
+  ],
+  "offices": [
+    {
+      "id": "office-of-the-president",
+      "name": "Office of the President",
+      "kind": "Other",
+      "category": "executive",
+      "reportsTo": null,
+      "building": "PUP Main Building",
+      "wing": "South",
+      "floor": "2nd floor",
+      "room": "S-208",
+      "latitude": 14.596599,
+      "longitude": 121.01066,
+      "coordinateSource": "OpenStreetMap relation/6752506 (centroid of South Wing)",
+      "locationSource": "https://sites.google.com/view/pup-citizencharter/contacts",
+      "locationConfidence": "unofficial",
+      "directLines": [
+        "5335-1777"
+      ],
+      "localNumbers": [
+        "1658",
+        "1659",
+        "1701",
+        "1702"
+      ],
+      "sections": [
+        {
+          "name": "Head Executive Assistant",
+          "localNumbers": [
+            "1201"
+          ]
+        },
+        {
+          "name": "Presidential Management Staff",
+          "localNumbers": [
+            "1202"
+          ]
+        }
+      ],
+      "sortOrder": 1
+    },
+    {
+      "id": "office-of-the-executive-vice-president",
+      "name": "Office of the Executive Vice President",
+      "kind": "Other",
+      "category": "executive",
+      "reportsTo": null,
+      "building": "PUP Main Building",
+      "wing": "South",
+      "floor": "2nd floor",
+      "room": "S-210",
+      "latitude": 14.596599,
+      "longitude": 121.01066,
+      "coordinateSource": "OpenStreetMap relation/6752506 (centroid of South Wing)",
+      "locationSource": "https://sites.google.com/view/pup-citizencharter/contacts",
+      "locationConfidence": "unofficial",
+      "directLines": [
+        "5335-1720"
+      ],
+      "localNumbers": [
+        "2726"
+      ],
+      "sections": [
+        {
+          "name": "Assistant to the EVP",
+          "localNumbers": [
+            "2182"
+          ]
+        },
+        {
+          "name": "Administrative Staff",
+          "localNumbers": [
+            "2726"
+          ]
+        }
+      ],
+      "sortOrder": 2
+    },
+    {
+      "id": "office-of-the-vice-president-for-academic-affairs",
+      "name": "Office of the Vice President for Academic Affairs",
+      "kind": "Other",
+      "category": "executive",
+      "reportsTo": null,
+      "building": "PUP Main Building",
+      "wing": "South",
+      "floor": "2nd floor",
+      "room": "S-212",
+      "latitude": 14.596599,
+      "longitude": 121.01066,
+      "coordinateSource": "OpenStreetMap relation/6752506 (centroid of South Wing)",
+      "locationSource": "https://sites.google.com/view/pup-citizencharter/contacts",
+      "locationConfidence": "unofficial",
+      "directLines": [
+        "8716-6307",
+        "5335-1718"
+      ],
+      "localNumbers": [
+        "3722"
+      ],
+      "sections": [
+        {
+          "name": "Assistant to the VPAA",
+          "localNumbers": [
+            "3722"
+          ]
+        },
+        {
+          "name": "Administrative Staff",
+          "localNumbers": [
+            "3206"
+          ]
+        }
+      ],
+      "sortOrder": 3
+    },
+    {
+      "id": "office-of-the-vice-president-for-campuses",
+      "name": "Office of the Vice President for Campuses",
+      "kind": "Other",
+      "category": "executive",
+      "reportsTo": null,
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "5310-0418",
+        "5335-1717"
+      ],
+      "localNumbers": [
+        "4710"
+      ],
+      "sections": [
+        {
+          "name": "Assistant to the VPC",
+          "localNumbers": [
+            "4710"
+          ]
+        },
+        {
+          "name": "Administrative Staff",
+          "localNumbers": [
+            "4205"
+          ],
+          "directLines": [
+            "5335-1797"
+          ]
+        }
+      ],
+      "sortOrder": 4
+    },
+    {
+      "id": "office-of-the-vice-president-for-administration",
+      "name": "Office of the Vice President for Administration",
+      "kind": "Other",
+      "category": "executive",
+      "reportsTo": null,
+      "building": "PUP Main Building",
+      "wing": "South",
+      "floor": "2nd floor",
+      "room": "S-214",
+      "latitude": 14.596599,
+      "longitude": 121.01066,
+      "coordinateSource": "OpenStreetMap relation/6752506 (centroid of South Wing)",
+      "locationSource": "https://sites.google.com/view/pup-citizencharter/contacts",
+      "locationConfidence": "unofficial",
+      "directLines": [
+        "8713-8979"
+      ],
+      "localNumbers": [
+        "5706"
+      ],
+      "sections": [
+        {
+          "name": "Assistant to the VPA",
+          "localNumbers": [
+            "5211"
+          ]
+        },
+        {
+          "name": "Administrative Staff",
+          "localNumbers": [
+            "5707",
+            "5709"
+          ],
+          "directLines": [
+            "5335-1733"
+          ]
+        }
+      ],
+      "sortOrder": 5
+    },
+    {
+      "id": "office-of-the-vice-president-for-student-affairs-and-services",
+      "name": "Office of the Vice President for Student Affairs and Services",
+      "kind": "Other",
+      "category": "executive",
+      "reportsTo": null,
+      "building": "PUP Main Building",
+      "wing": "South",
+      "floor": "2nd floor",
+      "room": null,
+      "latitude": 14.596599,
+      "longitude": 121.01066,
+      "coordinateSource": "OpenStreetMap relation/6752506 (centroid of South Wing)",
+      "locationSource": "https://www.pup.edu.ph/studentservices/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "8715-7760",
+        "5335-1715"
+      ],
+      "localNumbers": [
+        "6209"
+      ],
+      "sections": [
+        {
+          "name": "Assistant to the VPSAS",
+          "localNumbers": [
+            "6210"
+          ]
+        },
+        {
+          "name": "Administrative Staff",
+          "localNumbers": [
+            "6210"
+          ]
+        }
+      ],
+      "sortOrder": 6
+    },
+    {
+      "id": "office-of-the-vice-president-for-research-extension-and-development",
+      "name": "Office of the Vice President for Research, Extension and Development",
+      "kind": "Other",
+      "category": "executive",
+      "reportsTo": null,
+      "building": "PUP Main Building",
+      "wing": "South",
+      "floor": "2nd floor",
+      "room": null,
+      "latitude": 14.596599,
+      "longitude": 121.01066,
+      "coordinateSource": "OpenStreetMap relation/6752506 (centroid of South Wing)",
+      "locationSource": "https://www.pup.edu.ph/research/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [],
+      "localNumbers": [
+        "7712",
+        "7233"
+      ],
+      "sections": [
+        {
+          "name": "Assistant to the VPRED",
+          "localNumbers": [
+            "7233"
+          ]
+        },
+        {
+          "name": "Administrative Staff",
+          "localNumbers": [
+            "7233"
+          ]
+        }
+      ],
+      "sortOrder": 7
+    },
+    {
+      "id": "office-of-the-vice-president-for-planning-and-finance",
+      "name": "Office of the Vice President for Planning and Finance",
+      "kind": "Other",
+      "category": "executive",
+      "reportsTo": null,
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "5335-1716"
+      ],
+      "localNumbers": [
+        "8711"
+      ],
+      "sections": [
+        {
+          "name": "Assistant to the VPPF",
+          "localNumbers": [
+            "8179"
+          ]
+        },
+        {
+          "name": "Administrative Staff",
+          "localNumbers": [
+            "8260",
+            "8300"
+          ]
+        }
+      ],
+      "sortOrder": 8
+    },
+    {
+      "id": "office-of-the-university-board-secretary",
+      "name": "Office of the University Board Secretary",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the President",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "8716-6308",
+        "5335-1732"
+      ],
+      "localNumbers": [
+        "1213",
+        "1265"
+      ],
+      "sections": [],
+      "sortOrder": 9
+    },
+    {
+      "id": "university-legal-counsel-office",
+      "name": "University Legal Counsel Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the President",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "8713-6803",
+        "5335-1722"
+      ],
+      "localNumbers": [
+        "1220",
+        "1396"
+      ],
+      "sections": [
+        {
+          "name": "Legal Representation Section",
+          "localNumbers": []
+        },
+        {
+          "name": "Contracts Preparation and Review Section",
+          "localNumbers": []
+        },
+        {
+          "name": "Research and Legislative Proposal Section",
+          "localNumbers": []
+        },
+        {
+          "name": "Pleading Preparation and Advisory Section",
+          "localNumbers": []
+        },
+        {
+          "name": "Administrative Resolution Section",
+          "localNumbers": []
+        }
+      ],
+      "sortOrder": 10
+    },
+    {
+      "id": "communication-management-office",
+      "name": "Communication Management Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the President",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "8716-6486",
+        "5335-1724"
+      ],
+      "localNumbers": [
+        "1313",
+        "1398",
+        "1363"
+      ],
+      "sections": [
+        {
+          "name": "External Relations Services",
+          "localNumbers": [
+            "1313",
+            "1398"
+          ]
+        },
+        {
+          "name": "Internal Relations Services",
+          "localNumbers": [
+            "1313",
+            "1398"
+          ]
+        },
+        {
+          "name": "Creative Media Services",
+          "localNumbers": [
+            "1313",
+            "1398"
+          ]
+        }
+      ],
+      "sortOrder": 11
+    },
+    {
+      "id": "internal-audit-office",
+      "name": "Internal Audit Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the President",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [],
+      "localNumbers": [
+        "1388"
+      ],
+      "sections": [
+        {
+          "name": "Operations Audit (University Campuses) Section",
+          "localNumbers": [
+            "1326"
+          ]
+        },
+        {
+          "name": "Operations Audit (Main Campus) Section",
+          "localNumbers": [
+            "1326"
+          ]
+        },
+        {
+          "name": "Management Audit Section",
+          "localNumbers": [
+            "1187"
+          ]
+        }
+      ],
+      "sortOrder": 12
+    },
+    {
+      "id": "international-relations-office",
+      "name": "International Relations Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the President",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "5335-1777"
+      ],
+      "localNumbers": [
+        "1185"
+      ],
+      "sections": [
+        {
+          "name": "International Mobility Section",
+          "localNumbers": [
+            "1622"
+          ]
+        },
+        {
+          "name": "Partnerships and Linkages Section",
+          "localNumbers": [
+            "1622"
+          ]
+        },
+        {
+          "name": "Special Internationalization Projects Section",
+          "localNumbers": [
+            "1622"
+          ]
+        },
+        {
+          "name": "International Ranking",
+          "localNumbers": []
+        }
+      ],
+      "sortOrder": 13
+    },
+    {
+      "id": "special-programs-and-projects-office",
+      "name": "Special Programs and Projects Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the President",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "8731-1488"
+      ],
+      "localNumbers": [
+        "1262"
+      ],
+      "sections": [
+        {
+          "name": "Programs and Projects Implementation Section",
+          "localNumbers": [
+            "1262"
+          ]
+        },
+        {
+          "name": "Programs and Projects Development Section",
+          "localNumbers": [
+            "1262"
+          ]
+        },
+        {
+          "name": "Projects Implementation and Monitoring Section",
+          "localNumbers": [
+            "1262"
+          ]
+        }
+      ],
+      "sortOrder": 14
+    },
+    {
+      "id": "full-time-delivery-unit",
+      "name": "Full-Time Delivery Unit",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Executive Vice President",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [],
+      "localNumbers": [
+        "2399"
+      ],
+      "sections": [],
+      "sortOrder": 15
+    },
+    {
+      "id": "institute-for-data-and-statistical-analysis",
+      "name": "Institute for Data and Statistical Analysis",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Executive Vice President",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [],
+      "localNumbers": [
+        "2730"
+      ],
+      "sections": [
+        {
+          "name": "Center for Statistical Training",
+          "localNumbers": [
+            "2730"
+          ]
+        },
+        {
+          "name": "Center for Statistical Studies",
+          "localNumbers": [
+            "2730"
+          ]
+        },
+        {
+          "name": "Center for Data Management and Governance",
+          "localNumbers": [
+            "2730"
+          ]
+        },
+        {
+          "name": "Center for Survey Management Services",
+          "localNumbers": [
+            "2730"
+          ]
+        }
+      ],
+      "sortOrder": 16
+    },
+    {
+      "id": "inspection-management-office",
+      "name": "Inspection Management Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Executive Vice President",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [],
+      "localNumbers": [
+        "2366"
+      ],
+      "sections": [
+        {
+          "name": "Inspection of Goods, Consultancy and other Services Section",
+          "localNumbers": [
+            "2366"
+          ]
+        },
+        {
+          "name": "Inspection of Infrastructure Projects Section",
+          "localNumbers": [
+            "2366"
+          ]
+        }
+      ],
+      "sortOrder": 17
+    },
+    {
+      "id": "information-and-communications-technology-office",
+      "name": "Information and Communications Technology Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Executive Vice President",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "5335-1730"
+      ],
+      "localNumbers": [
+        "2107",
+        "2736"
+      ],
+      "sections": [
+        {
+          "name": "Network and Systems Administration Section",
+          "localNumbers": [
+            "2738"
+          ],
+          "directLines": [
+            "5335-1796"
+          ]
+        },
+        {
+          "name": "ICTO Technical Support",
+          "localNumbers": [
+            "2284"
+          ]
+        },
+        {
+          "name": "Information Security and Data Management Section",
+          "localNumbers": [
+            "2167"
+          ]
+        },
+        {
+          "name": "Operations and Support Management Section",
+          "localNumbers": [
+            "2777",
+            "2613",
+            "2737"
+          ],
+          "directLines": [
+            "5335-1746"
+          ]
+        },
+        {
+          "name": "IT Project Management Section",
+          "localNumbers": [
+            "2109"
+          ]
+        },
+        {
+          "name": "Information Systems Development Section",
+          "localNumbers": [
+            "2168",
+            "2739"
+          ],
+          "directLines": [
+            "5335-1795"
+          ]
+        }
+      ],
+      "sortOrder": 18
+    },
+    {
+      "id": "quality-assurance-center",
+      "name": "Quality Assurance Center",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "Ninoy Aquino Library and Learning Resources Center",
+      "wing": null,
+      "floor": "2nd floor",
+      "room": null,
+      "latitude": 14.597966,
+      "longitude": 121.009764,
+      "coordinateSource": "OpenStreetMap way/126342422 (centroid of Ninoy Aquino Library and Learning Resources Center)",
+      "locationSource": "https://www.pup.edu.ph/qac/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "8713-5574",
+        "5335-1783"
+      ],
+      "localNumbers": [
+        "3242"
+      ],
+      "sections": [
+        {
+          "name": "Institutional and International Quality Assurance Unit",
+          "localNumbers": [
+            "3242"
+          ]
+        },
+        {
+          "name": "Program Quality Assurance and Curriculum Development",
+          "localNumbers": [
+            "3242"
+          ]
+        },
+        {
+          "name": "Quality Assurance for Main Campus Section",
+          "localNumbers": [
+            "3242"
+          ]
+        },
+        {
+          "name": "Quality Assurance for Campuses Section",
+          "localNumbers": [
+            "3242"
+          ]
+        },
+        {
+          "name": "Curriculum Planning and Development Section",
+          "localNumbers": [
+            "3242"
+          ]
+        },
+        {
+          "name": "Institutional Accreditation and Sustainability Section",
+          "localNumbers": [
+            "3242"
+          ]
+        },
+        {
+          "name": "International Quality Assurance Section",
+          "localNumbers": [
+            "3242"
+          ]
+        },
+        {
+          "name": "Outcomes-based Education and Continuous Quality Improvement Section",
+          "localNumbers": [
+            "3242"
+          ]
+        }
+      ],
+      "sortOrder": 19
+    },
+    {
+      "id": "faculty-evaluation-office",
+      "name": "Faculty Evaluation Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "5335-1772"
+      ],
+      "localNumbers": [
+        "3323"
+      ],
+      "sections": [
+        {
+          "name": "PASUC Promotion Evaluation Section",
+          "localNumbers": [
+            "3323"
+          ]
+        },
+        {
+          "name": "Merit Promotion Evaluation Section",
+          "localNumbers": [
+            "3323"
+          ]
+        }
+      ],
+      "sortOrder": 20
+    },
+    {
+      "id": "university-teaching-and-learning-development-office",
+      "name": "University Teaching and Learning Development Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "Ninoy Aquino Library and Learning Resources Center",
+      "wing": null,
+      "floor": "4th floor",
+      "room": "Room 9",
+      "latitude": 14.597966,
+      "longitude": 121.009764,
+      "coordinateSource": "OpenStreetMap way/126342422 (centroid of Ninoy Aquino Library and Learning Resources Center)",
+      "locationSource": "https://www.pup.edu.ph/utldo/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [],
+      "localNumbers": [],
+      "sections": [
+        {
+          "name": "Center for Teaching and Learning Development",
+          "localNumbers": []
+        },
+        {
+          "name": "Center for Instructional Materials Development and Assessment",
+          "localNumbers": []
+        },
+        {
+          "name": "Center for Educational Innovation",
+          "localNumbers": []
+        },
+        {
+          "name": "Center for University Learning Management System",
+          "localNumbers": []
+        }
+      ],
+      "sortOrder": 21
+    },
+    {
+      "id": "national-service-training-program-office",
+      "name": "National Service Training Program Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "5335-1727"
+      ],
+      "localNumbers": [
+        "3305"
+      ],
+      "sections": [
+        {
+          "name": "Civic Welfare Training Section",
+          "localNumbers": [
+            "3305"
+          ]
+        },
+        {
+          "name": "Reserved Officers Training Course",
+          "localNumbers": [
+            "3310"
+          ]
+        }
+      ],
+      "sortOrder": 22
+    },
+    {
+      "id": "university-library",
+      "name": "University Library",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "Ninoy Aquino Library and Learning Resources Center",
+      "wing": null,
+      "floor": "3rd floor",
+      "room": null,
+      "latitude": 14.597966,
+      "longitude": 121.009764,
+      "coordinateSource": "OpenStreetMap way/126342422 (centroid of Ninoy Aquino Library and Learning Resources Center)",
+      "locationSource": "https://www.pup.edu.ph/library/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "5310-0416",
+        "5335-1762"
+      ],
+      "localNumbers": [
+        "3247"
+      ],
+      "sections": [
+        {
+          "name": "Users’ Services /\n                                    Filipiniana, Serials and Thesis",
+          "localNumbers": [
+            "3245",
+            "3250"
+          ]
+        },
+        {
+          "name": "Circulation / Reference",
+          "localNumbers": [
+            "3292"
+          ]
+        },
+        {
+          "name": "Archives",
+          "localNumbers": [
+            "3240"
+          ]
+        },
+        {
+          "name": "Technical Services",
+          "localNumbers": [
+            "3248"
+          ]
+        },
+        {
+          "name": "Library Information Technology Services",
+          "localNumbers": [
+            "3250"
+          ]
+        },
+        {
+          "name": "Library Network Services",
+          "localNumbers": [
+            "3250"
+          ]
+        },
+        {
+          "name": "Law Library",
+          "localNumbers": [
+            "3656"
+          ]
+        },
+        {
+          "name": "CEA Library",
+          "localNumbers": [
+            "3243"
+          ]
+        },
+        {
+          "name": "GS Library",
+          "localNumbers": [
+            "3246"
+          ]
+        },
+        {
+          "name": "CTHTM Library",
+          "localNumbers": []
+        },
+        {
+          "name": "COC Library",
+          "localNumbers": []
+        },
+        {
+          "name": "Campus Libraries",
+          "localNumbers": []
+        }
+      ],
+      "sortOrder": 23
+    },
+    {
+      "id": "open-university-system",
+      "name": "Open University System",
+      "kind": "Other",
+      "category": "academic-unit",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "Ninoy Aquino Library and Learning Resources Center",
+      "wing": null,
+      "floor": "4th floor",
+      "room": null,
+      "latitude": 14.597966,
+      "longitude": 121.009764,
+      "coordinateSource": "OpenStreetMap way/126342422 (centroid of Ninoy Aquino Library and Learning Resources Center)",
+      "locationSource": "https://www.pup.edu.ph/ous/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [],
+      "localNumbers": [
+        "3773"
+      ],
+      "sections": [
+        {
+          "name": "Institute of Open and Distance Education",
+          "localNumbers": [
+            "3251"
+          ],
+          "directLines": [
+            "5335-1747"
+          ]
+        },
+        {
+          "name": "Institute of Non-Traditional Study Program (NTSP) and Expanded Tertiary Education Equivalency and Accreditation Program (ETEEAP)",
+          "localNumbers": [
+            "3733"
+          ],
+          "directLines": [
+            "5335-1758"
+          ]
+        },
+        {
+          "name": "Institute of Continuing and Professional Development",
+          "localNumbers": [
+            "3274"
+          ]
+        },
+        {
+          "name": "Student Services Office",
+          "localNumbers": [
+            "3325"
+          ],
+          "directLines": [
+            "5335-1726"
+          ]
+        },
+        {
+          "name": "Instructional Materials Development",
+          "localNumbers": []
+        },
+        {
+          "name": "Learning Management System Section",
+          "localNumbers": [
+            "3203"
+          ]
+        },
+        {
+          "name": "Center for Research and Extension",
+          "localNumbers": []
+        },
+        {
+          "name": "Quality Assurance and OJT",
+          "localNumbers": []
+        }
+      ],
+      "sortOrder": 24
+    },
+    {
+      "id": "graduate-school",
+      "name": "Graduate School",
+      "kind": "Other",
+      "category": "academic-unit",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "M.H. del Pilar Campus",
+      "wing": null,
+      "floor": "Ground floor",
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": "https://www.pup.edu.ph/gs/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "5335-1707"
+      ],
+      "localNumbers": [
+        "3372"
+      ],
+      "sections": [
+        {
+          "name": "Registration and Admissions Office",
+          "localNumbers": [
+            "3371"
+          ],
+          "directLines": [
+            "8713-3818"
+          ]
+        },
+        {
+          "name": "GS Secretary",
+          "localNumbers": []
+        },
+        {
+          "name": "Quality Assurance and OJT",
+          "localNumbers": []
+        },
+        {
+          "name": "GS Research and Extension Office",
+          "localNumbers": []
+        }
+      ],
+      "sortOrder": 25
+    },
+    {
+      "id": "college-of-law",
+      "name": "College of Law",
+      "kind": "Other",
+      "category": "academic-unit",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "Ninoy Aquino Library and Learning Resources Center",
+      "wing": null,
+      "floor": "Ground floor",
+      "room": null,
+      "latitude": 14.597966,
+      "longitude": 121.009764,
+      "coordinateSource": "OpenStreetMap way/126342422 (centroid of Ninoy Aquino Library and Learning Resources Center)",
+      "locationSource": "https://www.pup.edu.ph/cl/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "7543-5629",
+        "5335-1782",
+        "0949-731-4251"
+      ],
+      "localNumbers": [
+        "3621",
+        "3655",
+        "3656"
+      ],
+      "sections": [
+        {
+          "name": "Master of Laws",
+          "localNumbers": []
+        },
+        {
+          "name": "Juris Doctor Program",
+          "localNumbers": []
+        },
+        {
+          "name": "Department of Law",
+          "localNumbers": []
+        },
+        {
+          "name": "Registrar and Admission",
+          "localNumbers": []
+        },
+        {
+          "name": "PUP Bar Review Center",
+          "localNumbers": []
+        },
+        {
+          "name": "Refreshers and Enhancement Capacity Advancement Program",
+          "localNumbers": []
+        },
+        {
+          "name": "Clinical Legal Education Program",
+          "localNumbers": []
+        },
+        {
+          "name": "Law Research and Publications Office",
+          "localNumbers": []
+        },
+        {
+          "name": "Extension and Community Services",
+          "localNumbers": []
+        }
+      ],
+      "sortOrder": 26
+    },
+    {
+      "id": "college-of-accountancy-and-finance",
+      "name": "College of Accountancy and Finance",
+      "kind": "Other",
+      "category": "academic-unit",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "Dome",
+      "wing": null,
+      "floor": "5th floor",
+      "room": null,
+      "latitude": 14.597,
+      "longitude": 121.010795,
+      "coordinateSource": "OpenStreetMap way/561433438 (centroid of Dome)",
+      "locationSource": "https://www.pup.edu.ph/caf/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "5335-1757",
+        "5335-1714"
+      ],
+      "localNumbers": [
+        "3364",
+        "3365"
+      ],
+      "sections": [
+        {
+          "name": "Department of Accountancy",
+          "localNumbers": [
+            "3263"
+          ]
+        },
+        {
+          "name": "Department of Basic Accounting / Management Accounting",
+          "localNumbers": [
+            "3263"
+          ]
+        },
+        {
+          "name": "Quality Assurance and OJT",
+          "localNumbers": []
+        },
+        {
+          "name": "Research and Extension",
+          "localNumbers": []
+        },
+        {
+          "name": "Computer Laboratory",
+          "localNumbers": []
+        },
+        {
+          "name": "Faculty Room",
+          "localNumbers": [
+            "3225"
+          ]
+        }
+      ],
+      "sortOrder": 27
+    },
+    {
+      "id": "college-of-architecture-design-and-the-built-environment",
+      "name": "College of Architecture, Design and the Built Environment",
+      "kind": "Other",
+      "category": "academic-unit",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "College of Engineering and Architecture Building",
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": 14.598972,
+      "longitude": 121.005364,
+      "coordinateSource": "OpenStreetMap relation/1770038 (centroid of College of Engineering and Architecture Building)",
+      "locationSource": "https://www.pup.edu.ph/cadbe/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [],
+      "localNumbers": [],
+      "sections": [
+        {
+          "name": "Department of Architecture",
+          "localNumbers": []
+        },
+        {
+          "name": "Department of Interior Design",
+          "localNumbers": []
+        },
+        {
+          "name": "Department of Environmental Planning",
+          "localNumbers": []
+        },
+        {
+          "name": "Laboratory",
+          "localNumbers": []
+        },
+        {
+          "name": "Quality Assurance and OJT",
+          "localNumbers": []
+        },
+        {
+          "name": "Research and Extension",
+          "localNumbers": []
+        }
+      ],
+      "sortOrder": 28
+    },
+    {
+      "id": "college-of-arts-and-letters",
+      "name": "College of Arts and Letters",
+      "kind": "Other",
+      "category": "academic-unit",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "PUP Main Building",
+      "wing": "South",
+      "floor": "6th floor",
+      "room": "S-601",
+      "latitude": 14.596599,
+      "longitude": 121.01066,
+      "coordinateSource": "OpenStreetMap relation/6752506 (centroid of South Wing)",
+      "locationSource": "https://www.pup.edu.ph/cal/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "5335-1792"
+      ],
+      "localNumbers": [
+        "3270",
+        "3217"
+      ],
+      "sections": [
+        {
+          "name": "Department of Humanities and Philosophy",
+          "localNumbers": [
+            "3217"
+          ]
+        },
+        {
+          "name": "Department of English, Foreign Languages and Linguistics",
+          "localNumbers": [
+            "3277"
+          ]
+        },
+        {
+          "name": "Department of Filipinology",
+          "localNumbers": [
+            "3217"
+          ]
+        },
+        {
+          "name": "Department of Performing Arts",
+          "localNumbers": [
+            "3277"
+          ]
+        },
+        {
+          "name": "Quality Assurance and OJT",
+          "localNumbers": [
+            "3217"
+          ]
+        },
+        {
+          "name": "Laboratory",
+          "localNumbers": [
+            "3217"
+          ]
+        },
+        {
+          "name": "Research and Extension",
+          "localNumbers": [
+            "3217"
+          ]
+        },
+        {
+          "name": "Faculty Room",
+          "localNumbers": [
+            "3346"
+          ]
+        }
+      ],
+      "sortOrder": 29
+    },
+    {
+      "id": "college-of-business-administration",
+      "name": "College of Business Administration",
+      "kind": "Other",
+      "category": "academic-unit",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "PUP Main Building",
+      "wing": "North",
+      "floor": "2nd floor",
+      "room": null,
+      "latitude": 14.597395,
+      "longitude": 121.010878,
+      "coordinateSource": "OpenStreetMap relation/8022786 (centroid of North Wing)",
+      "locationSource": "https://www.pup.edu.ph/cba/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "5335-1725"
+      ],
+      "localNumbers": [
+        "3747"
+      ],
+      "sections": [
+        {
+          "name": "Graduate Programs",
+          "localNumbers": [
+            "3268",
+            "3267"
+          ]
+        },
+        {
+          "name": "Department of Entrepreneurship",
+          "localNumbers": [
+            "3324"
+          ]
+        },
+        {
+          "name": "Department of Financial Management",
+          "localNumbers": [
+            "3268"
+          ]
+        },
+        {
+          "name": "Department of Human Resource Management",
+          "localNumbers": [
+            "3324"
+          ]
+        },
+        {
+          "name": "Department of Marketing Management",
+          "localNumbers": [
+            "3324"
+          ]
+        },
+        {
+          "name": "Department of Office Administration",
+          "localNumbers": [
+            "3324"
+          ]
+        },
+        {
+          "name": "Department of Real Estate Management",
+          "localNumbers": [
+            "3324"
+          ]
+        },
+        {
+          "name": "Department of Cooperatives and Social Development",
+          "localNumbers": [
+            "3324"
+          ]
+        },
+        {
+          "name": "Research and Extension Office",
+          "localNumbers": [
+            "3267"
+          ]
+        },
+        {
+          "name": "Quality Assurance and OJT",
+          "localNumbers": [
+            "3267"
+          ]
+        },
+        {
+          "name": "Faculty Room",
+          "localNumbers": [
+            "3345"
+          ]
+        },
+        {
+          "name": "Laboratory",
+          "localNumbers": [
+            "3267"
+          ]
+        }
+      ],
+      "sortOrder": 30
+    },
+    {
+      "id": "college-of-communication",
+      "name": "College of Communication",
+      "kind": "Other",
+      "category": "academic-unit",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "College of Communication Building",
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": 14.598769,
+      "longitude": 121.0068,
+      "coordinateSource": "OpenStreetMap way/331772050 (centroid of College of Communication Building)",
+      "locationSource": "https://www.pup.edu.ph/coc/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "8713-8412",
+        "5335-2371",
+        "5335-1740"
+      ],
+      "localNumbers": [
+        "3631",
+        "3253"
+      ],
+      "sections": [
+        {
+          "name": "Department of Advertising and Public Relations",
+          "localNumbers": [
+            "3253"
+          ]
+        },
+        {
+          "name": "Department of Broadcast Communication",
+          "localNumbers": [
+            "3253"
+          ]
+        },
+        {
+          "name": "Department of Communication Research",
+          "localNumbers": [
+            "3253"
+          ]
+        },
+        {
+          "name": "Department of Journalism",
+          "localNumbers": [
+            "3383"
+          ]
+        },
+        {
+          "name": "Quality Assurance and OJT",
+          "localNumbers": [
+            "3253"
+          ]
+        },
+        {
+          "name": "Research and Extension",
+          "localNumbers": [
+            "3253"
+          ]
+        },
+        {
+          "name": "Laboratory",
+          "localNumbers": [
+            "3253"
+          ]
+        }
+      ],
+      "sortOrder": 31
+    },
+    {
+      "id": "college-of-computer-and-information-sciences",
+      "name": "College of Computer and Information Sciences",
+      "kind": "Other",
+      "category": "academic-unit",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "PUP Main Building",
+      "wing": "South",
+      "floor": "5th floor",
+      "room": "S-512",
+      "latitude": 14.596599,
+      "longitude": 121.01066,
+      "coordinateSource": "OpenStreetMap relation/6752506 (centroid of South Wing)",
+      "locationSource": "https://www.pup.edu.ph/ccis/facilities",
+      "locationConfidence": "official",
+      "directLines": [
+        "8716-4032",
+        "5335-1768"
+      ],
+      "localNumbers": [
+        "3264",
+        "3272"
+      ],
+      "sections": [
+        {
+          "name": "Department of Computer Science",
+          "localNumbers": [
+            "3272"
+          ]
+        },
+        {
+          "name": "Department of Information Technology",
+          "localNumbers": [
+            "3272"
+          ]
+        },
+        {
+          "name": "Quality Assurance and OJT",
+          "localNumbers": [
+            "3272"
+          ]
+        },
+        {
+          "name": "Laboratory",
+          "localNumbers": [
+            "3718"
+          ]
+        },
+        {
+          "name": "Research and Extension",
+          "localNumbers": [
+            "3272"
+          ]
+        },
+        {
+          "name": "Faculty Room",
+          "localNumbers": [
+            "3605"
+          ]
+        }
+      ],
+      "sortOrder": 32
+    },
+    {
+      "id": "college-of-education",
+      "name": "College of Education",
+      "kind": "Other",
+      "category": "academic-unit",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "PUP Main Building",
+      "wing": "North",
+      "floor": "2nd floor",
+      "room": "N-205",
+      "latitude": 14.597395,
+      "longitude": 121.010878,
+      "coordinateSource": "OpenStreetMap relation/8022786 (centroid of North Wing)",
+      "locationSource": "https://www.pup.edu.ph/coed/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "8715-7764",
+        "5335-1763"
+      ],
+      "localNumbers": [
+        "3252"
+      ],
+      "sections": [
+        {
+          "name": "Graduate Programs",
+          "localNumbers": [
+            "3249",
+            "3215"
+          ]
+        },
+        {
+          "name": "Department of Business Technology and Livelihood Education",
+          "localNumbers": [
+            "3215"
+          ]
+        },
+        {
+          "name": "Department of Elementary and Secondary Education",
+          "localNumbers": [
+            "3215"
+          ]
+        },
+        {
+          "name": "Department of Library and Information Science",
+          "localNumbers": [
+            "3215"
+          ]
+        },
+        {
+          "name": "Department of Early Childhood and Elementary Education",
+          "localNumbers": []
+        },
+        {
+          "name": "Research and Extension Office",
+          "localNumbers": [
+            "3215"
+          ]
+        },
+        {
+          "name": "Quality Assurance and OJT",
+          "localNumbers": [
+            "3215"
+          ]
+        },
+        {
+          "name": "Laboratory",
+          "localNumbers": [
+            "3221"
+          ]
+        },
+        {
+          "name": "Faculty Room",
+          "localNumbers": [
+            "3344"
+          ]
+        },
+        {
+          "name": "Senior High School",
+          "localNumbers": [
+            "3356",
+            "3241"
+          ]
+        },
+        {
+          "name": "Laboratory High School",
+          "localNumbers": [
+            "3355",
+            "3354"
+          ],
+          "directLines": [
+            "8715-7765",
+            "5335-1780",
+            "5335-1719"
+          ]
+        }
+      ],
+      "sortOrder": 33
+    },
+    {
+      "id": "college-of-engineering",
+      "name": "College of Engineering",
+      "kind": "Other",
+      "category": "academic-unit",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "College of Engineering and Architecture Building",
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": 14.598972,
+      "longitude": 121.005364,
+      "coordinateSource": "OpenStreetMap relation/1770038 (centroid of College of Engineering and Architecture Building)",
+      "locationSource": "https://www.pup.edu.ph/ce/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "8716-6273"
+      ],
+      "localNumbers": [
+        "3236"
+      ],
+      "sections": [
+        {
+          "name": "Department of Civil Engineering",
+          "localNumbers": [
+            "3236"
+          ],
+          "directLines": [
+            "8713-8350",
+            "8713-6009"
+          ]
+        },
+        {
+          "name": "Department of Computer Engineering",
+          "localNumbers": [
+            "3236"
+          ]
+        },
+        {
+          "name": "Department of Electrical Engineering",
+          "localNumbers": [
+            "3236"
+          ]
+        },
+        {
+          "name": "Department of Electronics Engineering",
+          "localNumbers": [
+            "3238"
+          ]
+        },
+        {
+          "name": "Department of Industrial Engineering",
+          "localNumbers": [
+            "3236"
+          ]
+        },
+        {
+          "name": "Department of Mechanical Engineering",
+          "localNumbers": [
+            "3236"
+          ]
+        },
+        {
+          "name": "Department of Railway Engineering",
+          "localNumbers": [
+            "3236"
+          ],
+          "directLines": [
+            "8716-9153"
+          ]
+        },
+        {
+          "name": "Department of Engineering Sciences",
+          "localNumbers": [
+            "3236"
+          ],
+          "directLines": [
+            "8713-5968"
+          ]
+        },
+        {
+          "name": "Research and Extension",
+          "localNumbers": [
+            "3236"
+          ]
+        },
+        {
+          "name": "Quality Assurance and OJT",
+          "localNumbers": [
+            "3236"
+          ]
+        }
+      ],
+      "sortOrder": 34
+    },
+    {
+      "id": "college-of-human-kinetics",
+      "name": "College of Human Kinetics",
+      "kind": "Other",
+      "category": "academic-unit",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "PUP Gymnasium",
+      "wing": null,
+      "floor": null,
+      "room": "Administrative Office",
+      "latitude": 14.599241,
+      "longitude": 121.010745,
+      "coordinateSource": "OpenStreetMap way/583440438 (centroid of PUP Gymnasium)",
+      "locationSource": "https://www.pup.edu.ph/chk/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "8716-4035",
+        "5335-1755",
+        "5335-1754"
+      ],
+      "localNumbers": [
+        "3333"
+      ],
+      "sections": [
+        {
+          "name": "Department of Professional Programs",
+          "localNumbers": [
+            "3333"
+          ]
+        },
+        {
+          "name": "Department of Service Physical Education",
+          "localNumbers": [
+            "3333"
+          ]
+        },
+        {
+          "name": "Department of Sports Science",
+          "localNumbers": [
+            "3333"
+          ]
+        },
+        {
+          "name": "Research and Extension",
+          "localNumbers": [
+            "3333"
+          ]
+        },
+        {
+          "name": "Quality Assurance and OJT",
+          "localNumbers": [
+            "3333"
+          ]
+        },
+        {
+          "name": "Laboratory and Sports Facilities",
+          "localNumbers": [
+            "3331"
+          ]
+        },
+        {
+          "name": "Faculty Room",
+          "localNumbers": [
+            "3332"
+          ]
+        }
+      ],
+      "sortOrder": 35
+    },
+    {
+      "id": "college-of-political-science-and-public-administration",
+      "name": "College of Political Science and Public Administration",
+      "kind": "Other",
+      "category": "academic-unit",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "PUP Main Building",
+      "wing": "North",
+      "floor": "2nd floor",
+      "room": null,
+      "latitude": 14.597395,
+      "longitude": 121.010878,
+      "coordinateSource": "OpenStreetMap relation/8022786 (centroid of North Wing)",
+      "locationSource": "https://www.pup.edu.ph/cpspa/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "8714-0593",
+        "5335-1771"
+      ],
+      "localNumbers": [
+        "3732",
+        "3731"
+      ],
+      "sections": [
+        {
+          "name": "Graduate Program",
+          "localNumbers": [
+            "3731"
+          ]
+        },
+        {
+          "name": "Department of Public Administration and Governance",
+          "localNumbers": [
+            "3223"
+          ]
+        },
+        {
+          "name": "Department of Political Economy",
+          "localNumbers": [
+            "3223"
+          ]
+        },
+        {
+          "name": "Department of Political Science",
+          "localNumbers": [
+            "3223"
+          ]
+        },
+        {
+          "name": "Research and Extension",
+          "localNumbers": [
+            "3731"
+          ]
+        },
+        {
+          "name": "Quality Assurance and OJT",
+          "localNumbers": [
+            "3731"
+          ]
+        },
+        {
+          "name": "Faculty Room",
+          "localNumbers": [
+            "3351"
+          ]
+        }
+      ],
+      "sortOrder": 36
+    },
+    {
+      "id": "college-of-science",
+      "name": "College of Science",
+      "kind": "Other",
+      "category": "academic-unit",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "PUP Main Building",
+      "wing": "North",
+      "floor": "2nd floor",
+      "room": null,
+      "latitude": 14.597395,
+      "longitude": 121.010878,
+      "coordinateSource": "OpenStreetMap relation/8022786 (centroid of North Wing)",
+      "locationSource": "https://www.pup.edu.ph/cs/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "5335-1702"
+      ],
+      "localNumbers": [
+        "3269",
+        "3239"
+      ],
+      "sections": [
+        {
+          "name": "Department of Biology",
+          "localNumbers": [
+            "3276"
+          ]
+        },
+        {
+          "name": "Department of Chemistry",
+          "localNumbers": []
+        },
+        {
+          "name": "Department of Food Technology",
+          "localNumbers": [
+            "3603"
+          ]
+        },
+        {
+          "name": "Department of Mathematics and Statistics",
+          "localNumbers": [
+            "3239"
+          ]
+        },
+        {
+          "name": "Department of Nutrition and Dietetics",
+          "localNumbers": [
+            "3603"
+          ],
+          "directLines": [
+            "5335-1738"
+          ]
+        },
+        {
+          "name": "Department of Physical Science",
+          "localNumbers": [
+            "3239"
+          ]
+        },
+        {
+          "name": "Quality Assurance and OJT",
+          "localNumbers": [
+            "3239"
+          ]
+        },
+        {
+          "name": "Research and Extension",
+          "localNumbers": [
+            "3239"
+          ]
+        },
+        {
+          "name": "Laboratory",
+          "localNumbers": [
+            "3318"
+          ]
+        },
+        {
+          "name": "Faculty Room",
+          "localNumbers": [
+            "3281"
+          ]
+        }
+      ],
+      "sortOrder": 37
+    },
+    {
+      "id": "college-of-social-sciences-and-development",
+      "name": "College of Social Sciences and Development",
+      "kind": "Other",
+      "category": "academic-unit",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "5335-1723"
+      ],
+      "localNumbers": [
+        "3334",
+        "3362"
+      ],
+      "sections": [
+        {
+          "name": "Department of Economics",
+          "localNumbers": [
+            "3362"
+          ]
+        },
+        {
+          "name": "Department of History and Philippine Studies",
+          "localNumbers": [
+            "3347"
+          ]
+        },
+        {
+          "name": "Department of Psychology",
+          "localNumbers": [
+            "3316"
+          ]
+        },
+        {
+          "name": "Department of Sociology and Anthropology",
+          "localNumbers": [
+            "3316"
+          ]
+        },
+        {
+          "name": "Research and Extension",
+          "localNumbers": [
+            "3362"
+          ]
+        },
+        {
+          "name": "Quality Assurance and OJT",
+          "localNumbers": [
+            "3316"
+          ]
+        }
+      ],
+      "sortOrder": 38
+    },
+    {
+      "id": "college-of-tourism-hospitality-and-transportation-management",
+      "name": "College of Tourism, Hospitality and Transportation Management",
+      "kind": "Other",
+      "category": "academic-unit",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "Hasmin Hostel, M.H. del Pilar Campus",
+      "wing": null,
+      "floor": "Ground floor",
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": "https://www.pup.edu.ph/cthtm/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "8715-1426"
+      ],
+      "localNumbers": [
+        "3376"
+      ],
+      "sections": [
+        {
+          "name": "Department of Hospitality Management",
+          "localNumbers": [
+            "3376"
+          ]
+        },
+        {
+          "name": "Department of Tourism and Transportation Management",
+          "localNumbers": [
+            "3376"
+          ]
+        },
+        {
+          "name": "Quality Assurance and OJT",
+          "localNumbers": [
+            "3376"
+          ]
+        },
+        {
+          "name": "Research and Extension",
+          "localNumbers": [
+            "3376"
+          ]
+        },
+        {
+          "name": "Laboratory",
+          "localNumbers": [
+            "3376"
+          ]
+        }
+      ],
+      "sortOrder": 39
+    },
+    {
+      "id": "institute-of-technology",
+      "name": "Institute of Technology",
+      "kind": "Other",
+      "category": "academic-unit",
+      "reportsTo": "Office of the Vice President for Academic Affairs",
+      "building": "Institute of Technology Building",
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": 14.59957,
+      "longitude": 121.004163,
+      "coordinateSource": "OpenStreetMap way/331772048 (centroid of Institute of Technology Building)",
+      "locationSource": "https://www.openstreetmap.org/way/331772048",
+      "locationConfidence": "osm",
+      "directLines": [],
+      "localNumbers": [
+        "3290"
+      ],
+      "sections": [
+        {
+          "name": "Department of Computer and Electronics Engineering Technology",
+          "localNumbers": [
+            "3313",
+            "3739"
+          ]
+        },
+        {
+          "name": "Department of Electrical and Mechanical Engineering Technology",
+          "localNumbers": [
+            "3290"
+          ]
+        },
+        {
+          "name": "Department of Office Management and Information Technology",
+          "localNumbers": [
+            "3290"
+          ]
+        },
+        {
+          "name": "Department of Civil and Railway Engineering Technology",
+          "localNumbers": [
+            "3290"
+          ]
+        },
+        {
+          "name": "Registration and Admissions Office",
+          "localNumbers": [
+            "3290"
+          ]
+        },
+        {
+          "name": "Research and Extension",
+          "localNumbers": [
+            "3290"
+          ]
+        },
+        {
+          "name": "Quality Assurance and OJT",
+          "localNumbers": [
+            "3290"
+          ]
+        },
+        {
+          "name": "Laboratory",
+          "localNumbers": [
+            "3290"
+          ]
+        }
+      ],
+      "sortOrder": 40
+    },
+    {
+      "id": "human-resource-management-department",
+      "name": "Human Resource Management Department",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Administration",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "8716-4034",
+        "5335-1759"
+      ],
+      "localNumbers": [
+        "5445",
+        "5390",
+        "5301"
+      ],
+      "sections": [
+        {
+          "name": "Personnel Compensation Section",
+          "localNumbers": [
+            "5390"
+          ]
+        },
+        {
+          "name": "Personal Welfare and Benefits Section",
+          "localNumbers": [
+            "5390"
+          ]
+        },
+        {
+          "name": "Recruitment, Selection and Promotion Section",
+          "localNumbers": [
+            "5390"
+          ]
+        },
+        {
+          "name": "Training and Development Section",
+          "localNumbers": [
+            "5280"
+          ]
+        },
+        {
+          "name": "Client Relations Section",
+          "localNumbers": [
+            "5301"
+          ]
+        },
+        {
+          "name": "Records Management Section",
+          "localNumbers": [
+            "5390"
+          ]
+        },
+        {
+          "name": "Performance Monitoring and Evaluation Section",
+          "localNumbers": [
+            "5390"
+          ]
+        },
+        {
+          "name": "Extension Office",
+          "localNumbers": [
+            "5180"
+          ]
+        },
+        {
+          "name": "Public Assistance and Complaints Desk",
+          "localNumbers": [
+            "5794"
+          ]
+        },
+        {
+          "name": "Administrative Staff",
+          "localNumbers": [
+            "5280"
+          ],
+          "directLines": [
+            "5335-1766"
+          ]
+        }
+      ],
+      "sortOrder": 41
+    },
+    {
+      "id": "medical-services-department",
+      "name": "Medical Services Department",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Administration",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "5335-1745"
+      ],
+      "localNumbers": [
+        "5385",
+        "5379"
+      ],
+      "sections": [
+        {
+          "name": "Medical Services Section",
+          "localNumbers": [
+            "5312"
+          ]
+        },
+        {
+          "name": "Dental Services Section",
+          "localNumbers": [
+            "5311"
+          ]
+        },
+        {
+          "name": "Nurses Services Section",
+          "localNumbers": [
+            "5385"
+          ]
+        },
+        {
+          "name": "LHS Clinic",
+          "localNumbers": [
+            "5358"
+          ]
+        },
+        {
+          "name": "CEA Clinic",
+          "localNumbers": [
+            "5353"
+          ]
+        },
+        {
+          "name": "Hasmin Clinic",
+          "localNumbers": [
+            "5256"
+          ]
+        },
+        {
+          "name": "COC Clinic",
+          "localNumbers": [
+            "5231"
+          ]
+        }
+      ],
+      "sortOrder": 42
+    },
+    {
+      "id": "university-security-and-safety-office",
+      "name": "University Security and Safety Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Administration",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "8716-8981"
+      ],
+      "localNumbers": [
+        "5320",
+        "5319"
+      ],
+      "sections": [
+        {
+          "name": "Security Operations, Safety and Disaster Risk Reduction Section",
+          "localNumbers": [
+            "5320"
+          ]
+        },
+        {
+          "name": "Security Administration, Logistics, Technical and Communication Section",
+          "localNumbers": [
+            "5320"
+          ]
+        },
+        {
+          "name": "Presidential Security Guard",
+          "localNumbers": [
+            "5319"
+          ]
+        },
+        {
+          "name": "PUP Sta. Mesa, Manila Main Gate",
+          "localNumbers": [
+            "5330"
+          ]
+        },
+        {
+          "name": "Graduate School Guard",
+          "localNumbers": [
+            "5227"
+          ]
+        }
+      ],
+      "sortOrder": 43
+    },
+    {
+      "id": "procurement-management-office",
+      "name": "Procurement Management Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Administration",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "8713-1504"
+      ],
+      "localNumbers": [
+        "5391",
+        "5387"
+      ],
+      "sections": [
+        {
+          "name": "Procurement Planning and Management Section",
+          "localNumbers": [
+            "5391"
+          ]
+        },
+        {
+          "name": "Administrative and Contract Management Section",
+          "localNumbers": [
+            "5391"
+          ]
+        },
+        {
+          "name": "Bids and Awards Committee Secretariat",
+          "localNumbers": [
+            "5397"
+          ],
+          "directLines": [
+            "7522-7252",
+            "5335-1779"
+          ]
+        },
+        {
+          "name": "Administrative Staff",
+          "localNumbers": [
+            "5391"
+          ],
+          "directLines": [
+            "5335-1774"
+          ]
+        }
+      ],
+      "sortOrder": 44
+    },
+    {
+      "id": "property-and-supply-management-office",
+      "name": "Property and Supply Management Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Administration",
+      "building": "Property Building and Motorpool Office",
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": 14.59741,
+      "longitude": 121.00855,
+      "coordinateSource": "OpenStreetMap way/330781651 (centroid of Property Building and Motorpool Office)",
+      "locationSource": "https://www.openstreetmap.org/way/330781651",
+      "locationConfidence": "osm",
+      "directLines": [
+        "5335-1728"
+      ],
+      "localNumbers": [
+        "5188",
+        "5392"
+      ],
+      "sections": [
+        {
+          "name": "Supply Inventory Section",
+          "localNumbers": [
+            "5188"
+          ]
+        },
+        {
+          "name": "Property Inventory and Disposal Section",
+          "localNumbers": [
+            "5188"
+          ]
+        },
+        {
+          "name": "University Storeroom Section",
+          "localNumbers": [
+            "5392"
+          ]
+        },
+        {
+          "name": "Records and Compliance Section",
+          "localNumbers": [
+            "5282"
+          ]
+        }
+      ],
+      "sortOrder": 45
+    },
+    {
+      "id": "disaster-resilience-institute",
+      "name": "Disaster Resilience Institute",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Administration",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [],
+      "localNumbers": [
+        "5175"
+      ],
+      "sections": [
+        {
+          "name": "Disaster Prevention, Technology and Mitigation Section",
+          "localNumbers": [
+            "5175"
+          ]
+        },
+        {
+          "name": "Forecasting, Early Warning and Dissemination Section",
+          "localNumbers": [
+            "5175"
+          ]
+        },
+        {
+          "name": "Preparedness Planning Section",
+          "localNumbers": [
+            "5175"
+          ]
+        },
+        {
+          "name": "Training, Education and Public Awareness Section",
+          "localNumbers": [
+            "5175"
+          ]
+        },
+        {
+          "name": "University Emergency Operations, Rehabilitation and Recovery Section",
+          "localNumbers": [
+            "5175"
+          ]
+        },
+        {
+          "name": "Campus / Satellite Campus Emergency Operations, Rehabilitation and Recovery Section",
+          "localNumbers": [
+            "5175"
+          ]
+        }
+      ],
+      "sortOrder": 46
+    },
+    {
+      "id": "general-administrative-support-services",
+      "name": "General Administrative Support Services",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Administration",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [],
+      "localNumbers": [
+        "5734"
+      ],
+      "sections": [
+        {
+          "name": "University Catering Services Section",
+          "localNumbers": [
+            "5248",
+            "5315"
+          ]
+        },
+        {
+          "name": "Transportation and Motor Pool Section",
+          "localNumbers": [
+            "5797"
+          ]
+        },
+        {
+          "name": "Safety and Health Section",
+          "localNumbers": [
+            "5734"
+          ]
+        }
+      ],
+      "sortOrder": 47
+    },
+    {
+      "id": "facility-management-office",
+      "name": "Facility Management Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Administration",
+      "building": "Facility Management Office Building",
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": 14.597833,
+      "longitude": 121.009009,
+      "coordinateSource": "OpenStreetMap way/1462058116 (centroid of Facility Management Office Building)",
+      "locationSource": "https://www.openstreetmap.org/way/1462058116",
+      "locationConfidence": "osm",
+      "directLines": [],
+      "localNumbers": [
+        "5308",
+        "5714"
+      ],
+      "sections": [
+        {
+          "name": "Civil and Sanitary Services",
+          "localNumbers": [
+            "5309"
+          ]
+        },
+        {
+          "name": "Lights, Sounds Unit and Aircon and Metal Works",
+          "localNumbers": [
+            "5336",
+            "5713"
+          ]
+        },
+        {
+          "name": "Building Maintenance Services",
+          "localNumbers": [
+            "5289"
+          ]
+        },
+        {
+          "name": "Grounds Maintenance Services",
+          "localNumbers": [
+            "5289"
+          ]
+        },
+        {
+          "name": "Electrical and Maintenance Services",
+          "localNumbers": [
+            "5226"
+          ]
+        }
+      ],
+      "sortOrder": 48
+    },
+    {
+      "id": "m-h-del-pilar-campus",
+      "name": "M.H. del Pilar Campus",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Administration",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [],
+      "localNumbers": [
+        "5381"
+      ],
+      "sections": [
+        {
+          "name": "Building, Grounds and Equipment Maintenance Section",
+          "localNumbers": [
+            "5381"
+          ]
+        },
+        {
+          "name": "NDC Campus Administration Section Chief (CEA, COC, BPO, Condotel and ITECH Buildings and Grounds)",
+          "localNumbers": [
+            "5381"
+          ]
+        },
+        {
+          "name": "Hasmin Hostel",
+          "localNumbers": [
+            "5381"
+          ]
+        }
+      ],
+      "sortOrder": 49
+    },
+    {
+      "id": "physical-planning-and-development-office",
+      "name": "Physical Planning and Development Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Administration",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "8731-1488",
+        "5335-1769"
+      ],
+      "localNumbers": [
+        "5204",
+        "5329"
+      ],
+      "sections": [
+        {
+          "name": "Civil and Structural Design Section",
+          "localNumbers": [
+            "5204"
+          ]
+        },
+        {
+          "name": "Electrical Design and Project Monitoring Section",
+          "localNumbers": [
+            "5204"
+          ]
+        },
+        {
+          "name": "Civil and Plumbing/Sanitary Planning and Design Section",
+          "localNumbers": [
+            "5204"
+          ]
+        },
+        {
+          "name": "Architectural Design and Estimate Section",
+          "localNumbers": [
+            "5204"
+          ]
+        },
+        {
+          "name": "Mechanical Design and Project Monitoring Section",
+          "localNumbers": [
+            "5204"
+          ]
+        },
+        {
+          "name": "Estimate, Project Monitoring and Billing Section",
+          "localNumbers": [
+            "5204"
+          ]
+        },
+        {
+          "name": "Interior Design Section",
+          "localNumbers": [
+            "5204"
+          ]
+        }
+      ],
+      "sortOrder": 50
+    },
+    {
+      "id": "pup-press",
+      "name": "PUP Press",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Administration",
+      "building": "PUP Printing Press",
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": 14.597306,
+      "longitude": 121.008728,
+      "coordinateSource": "OpenStreetMap way/330781650 (centroid of PUP Printing Press)",
+      "locationSource": "https://www.openstreetmap.org/way/330781650",
+      "locationConfidence": "osm",
+      "directLines": [],
+      "localNumbers": [
+        "5317"
+      ],
+      "sections": [
+        {
+          "name": "Administrative/Printing Development and Book Promotion Section",
+          "localNumbers": [
+            "5317"
+          ]
+        },
+        {
+          "name": "Editorial Section",
+          "localNumbers": [
+            "5317"
+          ]
+        },
+        {
+          "name": "Marketing and Distribution Section",
+          "localNumbers": [
+            "5317"
+          ]
+        },
+        {
+          "name": "Offset Printing and Post-Press Section",
+          "localNumbers": [
+            "5317"
+          ]
+        },
+        {
+          "name": "Pre-Press and Digital Printing Section",
+          "localNumbers": []
+        }
+      ],
+      "sortOrder": 51
+    },
+    {
+      "id": "university-records-management-office",
+      "name": "University Records Management Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Administration",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [],
+      "localNumbers": [
+        "5386"
+      ],
+      "sections": [
+        {
+          "name": "Campus Records Section",
+          "localNumbers": [
+            "5386"
+          ]
+        },
+        {
+          "name": "Current Records Center Section",
+          "localNumbers": [
+            "5386"
+          ]
+        },
+        {
+          "name": "Archives Section",
+          "localNumbers": [
+            "5386"
+          ]
+        }
+      ],
+      "sortOrder": 52
+    },
+    {
+      "id": "office-of-the-university-registrar",
+      "name": "Office of the University Registrar",
+      "kind": "Registrar",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Student Affairs and Services",
+      "building": "PUP Main Building",
+      "wing": "South",
+      "floor": "Ground floor",
+      "room": null,
+      "latitude": 14.596599,
+      "longitude": 121.01066,
+      "coordinateSource": "OpenStreetMap relation/6752506 (centroid of South Wing)",
+      "locationSource": "https://www.pup.edu.ph/studentservices/registrar/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [],
+      "localNumbers": [
+        "6100",
+        "6360",
+        "6389"
+      ],
+      "sections": [
+        {
+          "name": "Admission and Registration Services Section",
+          "localNumbers": [
+            "6287",
+            "6322"
+          ],
+          "directLines": [
+            "5335-1798",
+            "5335-1799"
+          ]
+        },
+        {
+          "name": "Frontline Services and Records Management Section",
+          "localNumbers": [
+            "6285",
+            "6237"
+          ]
+        },
+        {
+          "name": "Administrative Management and Secretariat Section",
+          "localNumbers": [
+            "6293"
+          ]
+        },
+        {
+          "name": "Academic Management and Evaluation Section",
+          "localNumbers": [
+            "6238"
+          ]
+        },
+        {
+          "name": "Data Management, Authentication and Printing Section",
+          "localNumbers": [
+            "6208"
+          ]
+        }
+      ],
+      "sortOrder": 53
+    },
+    {
+      "id": "office-of-the-student-services",
+      "name": "Office of the Student Services",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Student Affairs and Services",
+      "building": "Charlie del Rosario Student Development Center",
+      "wing": null,
+      "floor": null,
+      "room": "Room 212",
+      "latitude": 14.597089,
+      "longitude": 121.009609,
+      "coordinateSource": "OpenStreetMap way/131706201 (centroid of Charlie del Rosario Student Development Center)",
+      "locationSource": "https://www.pup.edu.ph/studentservices/oss/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "5335-1761"
+      ],
+      "localNumbers": [
+        "6352",
+        "6338"
+      ],
+      "sections": [
+        {
+          "name": "Student Affairs Section",
+          "localNumbers": [
+            "6352"
+          ]
+        },
+        {
+          "name": "Student Publications Section",
+          "localNumbers": [
+            "6352"
+          ]
+        },
+        {
+          "name": "Student Activity Monitoring and Evaluation",
+          "localNumbers": [
+            "6352"
+          ]
+        }
+      ],
+      "sortOrder": 54
+    },
+    {
+      "id": "office-of-scholarship-and-financial-assistance",
+      "name": "Office of Scholarship and Financial Assistance",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Student Affairs and Services",
+      "building": "PUP Main Building",
+      "wing": "West",
+      "floor": "Ground floor",
+      "room": "W-119",
+      "latitude": 14.596901,
+      "longitude": 121.010378,
+      "coordinateSource": "OpenStreetMap relation/6752507 (centroid of West Wing)",
+      "locationSource": "https://www.pup.edu.ph/studentservices/osfa/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "5335-1764"
+      ],
+      "localNumbers": [
+        "6339"
+      ],
+      "sections": [
+        {
+          "name": "PUP Funded Scholarship and Financial Assistance Programs and other Special Grants",
+          "localNumbers": [
+            "6339"
+          ]
+        },
+        {
+          "name": "Government Funded Scholarship and Financial Assistance Programs",
+          "localNumbers": [
+            "6339"
+          ]
+        },
+        {
+          "name": "Private Funded Scholarship and Financial Assistance Programs",
+          "localNumbers": [
+            "6339"
+          ]
+        },
+        {
+          "name": "Benefactor Coordination",
+          "localNumbers": [
+            "6339"
+          ]
+        }
+      ],
+      "sortOrder": 55
+    },
+    {
+      "id": "office-of-the-counseling-and-psychological-services",
+      "name": "Office of the Counseling and Psychological Services",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Student Affairs and Services",
+      "building": "Charlie del Rosario Student Development Center",
+      "wing": null,
+      "floor": "2nd floor",
+      "room": null,
+      "latitude": 14.597089,
+      "longitude": 121.009609,
+      "coordinateSource": "OpenStreetMap way/131706201 (centroid of Charlie del Rosario Student Development Center)",
+      "locationSource": "https://www.pup.edu.ph/studentservices/ocps/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [],
+      "localNumbers": [
+        "6321",
+        "6384"
+      ],
+      "sections": [
+        {
+          "name": "Psychological and Wellness Services",
+          "localNumbers": [
+            "6384"
+          ]
+        },
+        {
+          "name": "Guidance and Counseling Services",
+          "localNumbers": [
+            "6321"
+          ]
+        }
+      ],
+      "sortOrder": 56
+    },
+    {
+      "id": "alumni-relations-and-career-development-office",
+      "name": "Alumni Relations and Career Development Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Student Affairs and Services",
+      "building": "Sampaguita Building",
+      "wing": null,
+      "floor": "3rd floor",
+      "room": null,
+      "latitude": 14.596814,
+      "longitude": 121.00986,
+      "coordinateSource": "OpenStreetMap way/131706205 (centroid of Sampaguita Building)",
+      "locationSource": "https://www.pup.edu.ph/studentservices/arcdo/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "8714-0593",
+        "5335-1756"
+      ],
+      "localNumbers": [
+        "6340",
+        "6361",
+        "6382"
+      ],
+      "sections": [
+        {
+          "name": "Career Development and Placement Services",
+          "localNumbers": [
+            "6110"
+          ],
+          "directLines": [
+            "8713-1511"
+          ]
+        },
+        {
+          "name": "Alumni Relations Services",
+          "localNumbers": [
+            "6298"
+          ],
+          "directLines": [
+            "5335-1729"
+          ]
+        }
+      ],
+      "sortOrder": 57
+    },
+    {
+      "id": "sports-development-program-office",
+      "name": "Sports Development Program Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Student Affairs and Services",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [],
+      "localNumbers": [
+        "6393"
+      ],
+      "sections": [
+        {
+          "name": "Faculty and Administrative Employees Wellness Development Services",
+          "localNumbers": [
+            "6393"
+          ]
+        },
+        {
+          "name": "Students Sports Development Services",
+          "localNumbers": [
+            "6393"
+          ]
+        }
+      ],
+      "sortOrder": 58
+    },
+    {
+      "id": "university-center-for-culture-and-the-arts",
+      "name": "University Center for Culture and the Arts",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Student Affairs and Services",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "8713-7369"
+      ],
+      "localNumbers": [
+        "6290"
+      ],
+      "sections": [
+        {
+          "name": "Music Section",
+          "localNumbers": [
+            "6290"
+          ]
+        },
+        {
+          "name": "Visual Arts Section",
+          "localNumbers": [
+            "6290"
+          ]
+        },
+        {
+          "name": "Drama and Dance Section",
+          "localNumbers": [
+            "6290"
+          ]
+        }
+      ],
+      "sortOrder": 59
+    },
+    {
+      "id": "accounting-department",
+      "name": "Accounting Department",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Planning and Finance",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "5335-1784"
+      ],
+      "localNumbers": [
+        "8295",
+        "8741"
+      ],
+      "sections": [
+        {
+          "name": "Financial Reporting Section",
+          "localNumbers": [
+            "8296",
+            "8286"
+          ]
+        },
+        {
+          "name": "Tax and Remittance Section",
+          "localNumbers": []
+        },
+        {
+          "name": "Billing and Collection Section",
+          "localNumbers": [
+            "8259",
+            "8258"
+          ]
+        },
+        {
+          "name": "Disbursement Section",
+          "localNumbers": [
+            "8286"
+          ]
+        },
+        {
+          "name": "Payroll Section",
+          "localNumbers": [
+            "8294",
+            "8724"
+          ]
+        }
+      ],
+      "sortOrder": 60
+    },
+    {
+      "id": "budget-services-office",
+      "name": "Budget Services Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Planning and Finance",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "8713-8996"
+      ],
+      "localNumbers": [
+        "8279"
+      ],
+      "sections": [
+        {
+          "name": "Budget and Management Section - Technical",
+          "localNumbers": [
+            "8222"
+          ]
+        },
+        {
+          "name": "Budget and Management Section - Operations",
+          "localNumbers": [
+            "8222"
+          ]
+        },
+        {
+          "name": "Administrative Section",
+          "localNumbers": [
+            "8222"
+          ]
+        }
+      ],
+      "sortOrder": 61
+    },
+    {
+      "id": "fund-management-office",
+      "name": "Fund Management Office",
+      "kind": "Cashier",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Planning and Finance",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "5335-1750"
+      ],
+      "localNumbers": [
+        "8297"
+      ],
+      "sections": [
+        {
+          "name": "Cash Disbursement Section",
+          "localNumbers": [
+            "8299",
+            "8288"
+          ]
+        },
+        {
+          "name": "Cash Receipt Section",
+          "localNumbers": [
+            "8716"
+          ],
+          "directLines": [
+            "5335-1749"
+          ]
+        }
+      ],
+      "sortOrder": 62,
+      "note": "Treated as the cashier: its Cash Receipt Section takes student payments. The directory lists no separate 'University Cashier' office."
+    },
+    {
+      "id": "institutional-planning-office",
+      "name": "Institutional Planning Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Planning and Finance",
+      "building": "PUP Main Building",
+      "wing": "South",
+      "floor": "3rd floor",
+      "room": "S-314",
+      "latitude": 14.596599,
+      "longitude": 121.01066,
+      "coordinateSource": "OpenStreetMap relation/6752506 (centroid of South Wing)",
+      "locationSource": "https://www.pup.edu.ph/ipo/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "8713-1488",
+        "5335-1752"
+      ],
+      "localNumbers": [
+        "8257",
+        "8302"
+      ],
+      "sections": [
+        {
+          "name": "Planning Section",
+          "localNumbers": [
+            "8233"
+          ]
+        },
+        {
+          "name": "Strategy Formulation Section",
+          "localNumbers": [
+            "8302"
+          ]
+        },
+        {
+          "name": "Monitoring and Evaluation Section",
+          "localNumbers": [
+            "8302"
+          ]
+        },
+        {
+          "name": "Data Analytics Section",
+          "localNumbers": [
+            "8302"
+          ]
+        }
+      ],
+      "sortOrder": 63
+    },
+    {
+      "id": "resource-generation-office",
+      "name": "Resource Generation Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Planning and Finance",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "5335-1785"
+      ],
+      "localNumbers": [
+        "8254"
+      ],
+      "sections": [
+        {
+          "name": "Autogenous (in-house) IP Section",
+          "localNumbers": [
+            "8350"
+          ]
+        },
+        {
+          "name": "Business Development Section",
+          "localNumbers": [
+            "8350"
+          ]
+        }
+      ],
+      "sortOrder": 64
+    },
+    {
+      "id": "provident-fund-office",
+      "name": "Provident Fund Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Planning and Finance",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [],
+      "localNumbers": [
+        "8335"
+      ],
+      "sections": [],
+      "sortOrder": 65
+    },
+    {
+      "id": "research-management-and-intellectual-property-office",
+      "name": "Research Management and Intellectual Property Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Research, Extension and Development",
+      "building": "PUP Main Building",
+      "wing": "South",
+      "floor": "4th floor",
+      "room": "S-407",
+      "latitude": 14.596599,
+      "longitude": 121.01066,
+      "coordinateSource": "OpenStreetMap relation/6752506 (centroid of South Wing)",
+      "locationSource": "https://www.pup.edu.ph/research/ipmo/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "5335-1767"
+      ],
+      "localNumbers": [
+        "7235",
+        "7705",
+        "7357"
+      ],
+      "sections": [
+        {
+          "name": "Research Monitoring and Evaluation Section",
+          "localNumbers": [
+            "7235"
+          ]
+        },
+        {
+          "name": "Research Linkages Section",
+          "localNumbers": [
+            "7235"
+          ]
+        },
+        {
+          "name": "Research Ethics Section",
+          "localNumbers": [
+            "7235"
+          ]
+        },
+        {
+          "name": "Research Support Section",
+          "localNumbers": [
+            "7235"
+          ]
+        },
+        {
+          "name": "Innovation and Technology Support Office",
+          "localNumbers": [
+            "7235"
+          ]
+        },
+        {
+          "name": "Copyright and Licensing Section",
+          "localNumbers": [
+            "7235"
+          ]
+        }
+      ],
+      "sortOrder": 66
+    },
+    {
+      "id": "extension-management-office",
+      "name": "Extension Management Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Research, Extension and Development",
+      "building": "PUP Main Building",
+      "wing": "South",
+      "floor": "4th floor",
+      "room": "S-420 to S-421",
+      "latitude": 14.596599,
+      "longitude": 121.01066,
+      "coordinateSource": "OpenStreetMap relation/6752506 (centroid of South Wing)",
+      "locationSource": "https://www.pup.edu.ph/research/emo/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "5335-1767"
+      ],
+      "localNumbers": [
+        "7176"
+      ],
+      "sections": [
+        {
+          "name": "Community Relations and Outreach Services",
+          "localNumbers": [
+            "7176"
+          ]
+        },
+        {
+          "name": "Extension Training and Technical Advisory Section",
+          "localNumbers": [
+            "7176"
+          ]
+        },
+        {
+          "name": "Extension Support, Monitoring and Evaluation Section",
+          "localNumbers": [
+            "7176"
+          ]
+        },
+        {
+          "name": "Extension Linkages and Technology Transfer Section",
+          "localNumbers": [
+            "7176"
+          ]
+        }
+      ],
+      "sortOrder": 67
+    },
+    {
+      "id": "research-institute-for-sustainable-engineering",
+      "name": "Research Institute for Sustainable Engineering",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Research, Extension and Development",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "5335-1736"
+      ],
+      "localNumbers": [
+        "7219"
+      ],
+      "sections": [
+        {
+          "name": "Center for Fabrication, Innovation and Technology Development",
+          "localNumbers": [
+            "7219"
+          ]
+        },
+        {
+          "name": "Center for Technology Transfer and Commercialization",
+          "localNumbers": [
+            "7219"
+          ]
+        }
+      ],
+      "sortOrder": 68
+    },
+    {
+      "id": "institutional-quality-management-office",
+      "name": "Institutional Quality Management Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Research, Extension and Development",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [],
+      "localNumbers": [
+        "7184"
+      ],
+      "sections": [
+        {
+          "name": "Document Management and Control Services Section",
+          "localNumbers": [
+            "7184"
+          ]
+        },
+        {
+          "name": "Risk Opportunities and Management Section",
+          "localNumbers": [
+            "7184"
+          ]
+        },
+        {
+          "name": "QMS Monitoring and Evaluation Section",
+          "localNumbers": [
+            "7184"
+          ]
+        },
+        {
+          "name": "Knowledge Management Section",
+          "localNumbers": [
+            "7178"
+          ]
+        }
+      ],
+      "sortOrder": 69
+    },
+    {
+      "id": "research-publications-office",
+      "name": "Research Publications Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Research, Extension and Development",
+      "building": "PUP Main Building",
+      "wing": "South",
+      "floor": "4th floor",
+      "room": "S-425 to S-426",
+      "latitude": 14.596599,
+      "longitude": 121.01066,
+      "coordinateSource": "OpenStreetMap relation/6752506 (centroid of South Wing)",
+      "locationSource": "https://www.pup.edu.ph/research/rpo/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "8716-6256",
+        "5335-1765"
+      ],
+      "localNumbers": [
+        "7224",
+        "7232"
+      ],
+      "sections": [
+        {
+          "name": "Editorial and Design Layout Section",
+          "localNumbers": [
+            "7224"
+          ]
+        },
+        {
+          "name": "Journal Management Section",
+          "localNumbers": [
+            "7224"
+          ]
+        },
+        {
+          "name": "Popularization and Dissemination Section",
+          "localNumbers": []
+        }
+      ],
+      "sortOrder": 70
+    },
+    {
+      "id": "research-institute-for-culture-and-language",
+      "name": "Research Institute for Culture and Language",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Research, Extension and Development",
+      "building": "PUP Main Building",
+      "wing": "South",
+      "floor": "4th floor",
+      "room": "S-412",
+      "latitude": 14.596599,
+      "longitude": 121.01066,
+      "coordinateSource": "OpenStreetMap relation/6752506 (centroid of South Wing)",
+      "locationSource": "https://www.pup.edu.ph/research/ricl/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [],
+      "localNumbers": [
+        "7314"
+      ],
+      "sections": [
+        {
+          "name": "Center for Philippine Studies",
+          "localNumbers": [
+            "7177"
+          ]
+        },
+        {
+          "name": "Center for Creative Writing",
+          "localNumbers": [
+            "7327"
+          ]
+        },
+        {
+          "name": "Center for Translation Studies",
+          "localNumbers": []
+        },
+        {
+          "name": "Center for Language and Literature Studies",
+          "localNumbers": [
+            "7744"
+          ]
+        },
+        {
+          "name": "Center for Philosophy and Humanities",
+          "localNumbers": [
+            "7224"
+          ]
+        },
+        {
+          "name": "Center for Museology and Heritage Studies",
+          "localNumbers": [
+            "7224"
+          ]
+        }
+      ],
+      "sortOrder": 71
+    },
+    {
+      "id": "research-institute-for-science-and-technology",
+      "name": "Research Institute for Science and Technology",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Research, Extension and Development",
+      "building": "PUP Main Building",
+      "wing": "South",
+      "floor": "4th floor",
+      "room": "S-408",
+      "latitude": 14.596599,
+      "longitude": 121.01066,
+      "coordinateSource": "OpenStreetMap relation/6752506 (centroid of South Wing)",
+      "locationSource": "https://www.pup.edu.ph/research/rist/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [
+        "5335-1770"
+      ],
+      "localNumbers": [
+        "7394",
+        "7283"
+      ],
+      "sections": [
+        {
+          "name": "ESRC Building Administrator",
+          "localNumbers": [
+            "7394"
+          ]
+        },
+        {
+          "name": "Center for Engineering and Technology Research",
+          "localNumbers": [
+            "7283"
+          ]
+        },
+        {
+          "name": "Center for Ecology and Environmental Studies",
+          "localNumbers": [
+            "7283"
+          ]
+        },
+        {
+          "name": "Center for Data Analytics and Intelligence System",
+          "localNumbers": [
+            "7283"
+          ]
+        },
+        {
+          "name": "Center for BioScience and Health Innovation",
+          "localNumbers": [
+            "7283"
+          ]
+        }
+      ],
+      "sortOrder": 72
+    },
+    {
+      "id": "gender-equity-diversity-and-social-inclusion-office",
+      "name": "Gender-Equity, Diversity, and Social Inclusion Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Research, Extension and Development",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [],
+      "localNumbers": [
+        "7306"
+      ],
+      "sections": [
+        {
+          "name": "Gender-Equity Programs, Projects and Advocacy Section",
+          "localNumbers": [
+            "7306"
+          ]
+        },
+        {
+          "name": "Diversity and Inclusion Programs, Projects and Advocacy Section",
+          "localNumbers": [
+            "7306"
+          ]
+        },
+        {
+          "name": "GEDSI Mainstreaming Monitoring Section",
+          "localNumbers": [
+            "7306"
+          ]
+        }
+      ],
+      "sortOrder": 73
+    },
+    {
+      "id": "research-institute-for-strategic-foresight-and-innovation",
+      "name": "Research Institute for Strategic Foresight and Innovation",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Research, Extension and Development",
+      "building": "Engineering and Science Research Center",
+      "wing": null,
+      "floor": "4th floor",
+      "room": null,
+      "latitude": 14.599543,
+      "longitude": 121.011126,
+      "coordinateSource": "OpenStreetMap way/961977252 (centroid of Engineering and Science Research Center)",
+      "locationSource": "https://www.pup.edu.ph/research/risfi/contactinfo",
+      "locationConfidence": "official",
+      "directLines": [],
+      "localNumbers": [
+        "7181"
+      ],
+      "sections": [
+        {
+          "name": "Center for Futures Policy Research",
+          "localNumbers": [
+            "7181"
+          ]
+        },
+        {
+          "name": "Center for Futures Innovation",
+          "localNumbers": [
+            "7181"
+          ]
+        },
+        {
+          "name": "Center for Futures Training and Advocacy",
+          "localNumbers": [
+            "7181"
+          ]
+        },
+        {
+          "name": "Future of Artificial Intelligence Research Laboratory",
+          "localNumbers": [
+            "7181"
+          ]
+        },
+        {
+          "name": "PUP Innovation Hub",
+          "localNumbers": [
+            "7181"
+          ]
+        }
+      ],
+      "sortOrder": 74
+    },
+    {
+      "id": "research-institute-for-sustainability",
+      "name": "Research Institute for Sustainability",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Research, Extension and Development",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [
+        "8716-4030"
+      ],
+      "localNumbers": [
+        "7704"
+      ],
+      "sections": [
+        {
+          "name": "Center for Social Sciences and Education Studies",
+          "localNumbers": [
+            "7266"
+          ]
+        },
+        {
+          "name": "Center for Sustainable Cities and Community Development Studies",
+          "localNumbers": [
+            "7349"
+          ]
+        },
+        {
+          "name": "Center for Social Inclusivity Studies",
+          "localNumbers": [
+            "7349"
+          ]
+        },
+        {
+          "name": "Center for Employment, Productivity, and Industrial Relations Studies",
+          "localNumbers": [
+            "7241",
+            "7304"
+          ]
+        },
+        {
+          "name": "Center for Peace, Justice, and Institution Studies",
+          "localNumbers": [
+            "7266"
+          ],
+          "directLines": [
+            "8716-4030"
+          ]
+        },
+        {
+          "name": "Center for Economic and Business Studies",
+          "localNumbers": [
+            "7731"
+          ]
+        },
+        {
+          "name": "Center for Public Administration and Governance Studies",
+          "localNumbers": [
+            "7731"
+          ]
+        },
+        {
+          "name": "Center for Heritage Studies",
+          "localNumbers": []
+        }
+      ],
+      "sortOrder": 75
+    },
+    {
+      "id": "innovation-and-commercialization-office",
+      "name": "Innovation and Commercialization Office",
+      "kind": "Other",
+      "category": "office",
+      "reportsTo": "Office of the Vice President for Research, Extension and Development",
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [],
+      "localNumbers": [
+        "7742",
+        "7743"
+      ],
+      "sections": [
+        {
+          "name": "Licensing and Revenue Management Section",
+          "localNumbers": [
+            "7743"
+          ]
+        },
+        {
+          "name": "Intellectual Property Management Section",
+          "localNumbers": [
+            "7743"
+          ]
+        },
+        {
+          "name": "Technology Transfer and Licensing Section",
+          "localNumbers": [
+            "7743"
+          ]
+        },
+        {
+          "name": "Technology Development and Innovation Support Section",
+          "localNumbers": [
+            "7743"
+          ]
+        },
+        {
+          "name": "Technology Business Incubation Section",
+          "localNumbers": [
+            "7743"
+          ]
+        }
+      ],
+      "sortOrder": 76
+    },
+    {
+      "id": "coa-field-office",
+      "name": "COA Field Office",
+      "kind": "Other",
+      "category": "other",
+      "reportsTo": null,
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [],
+      "localNumbers": [
+        "8735",
+        "8261"
+      ],
+      "sections": [],
+      "sortOrder": 77
+    },
+    {
+      "id": "faculty-union",
+      "name": "Faculty Union",
+      "kind": "Other",
+      "category": "other",
+      "reportsTo": null,
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [],
+      "localNumbers": [
+        "3229"
+      ],
+      "sections": [],
+      "sortOrder": 78
+    },
+    {
+      "id": "campus-ministry",
+      "name": "Campus Ministry",
+      "kind": "Other",
+      "category": "other",
+      "reportsTo": null,
+      "building": null,
+      "wing": null,
+      "floor": null,
+      "room": null,
+      "latitude": null,
+      "longitude": null,
+      "coordinateSource": null,
+      "locationSource": null,
+      "locationConfidence": null,
+      "directLines": [],
+      "localNumbers": [],
+      "sections": [],
+      "sortOrder": 79
+    }
+  ]
+}
