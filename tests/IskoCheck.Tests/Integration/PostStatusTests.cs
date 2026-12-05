@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.RegularExpressions;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
@@ -9,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 [Collection("Integration")]
-public partial class PostStatusTests(DatabaseFixture db)
+public class PostStatusTests(DatabaseFixture db)
 {
     private const string TestPassword = "Test-Pass1!";
     private const string RoleLabel = "Registrar window rep";
@@ -230,13 +229,11 @@ public partial class PostStatusTests(DatabaseFixture db)
 
         var client = NewClient();
         var html = await (await client.GetAsync("/Account/Login")).Content.ReadAsStringAsync();
-        var token = TokenRegex().Match(html);
-        Assert.True(token.Success, "No antiforgery token on /Account/Login");
         var login = await client.PostAsync("/Account/Login", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["Email"] = email,
             ["Password"] = TestPassword,
-            ["__RequestVerificationToken"] = WebUtility.HtmlDecode(token.Groups[1].Value)
+            [AntiforgeryHelper.FieldName] = AntiforgeryHelper.ExtractToken(html, "/Account/Login")
         }));
         Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
         return (client, userId, email);
@@ -274,15 +271,13 @@ public partial class PostStatusTests(DatabaseFixture db)
     private static async Task<string> TokenAsync(HttpClient client)
     {
         var html = await (await client.GetAsync("/Rep")).Content.ReadAsStringAsync();
-        var token = TokenRegex().Match(html);
-        Assert.True(token.Success, "No antiforgery token on /Rep");
-        return WebUtility.HtmlDecode(token.Groups[1].Value);
+        return AntiforgeryHelper.ExtractToken(html, "/Rep");
     }
 
     private static Task<HttpResponseMessage> PostStatusAsync(
         HttpClient client, string token, Dictionary<string, string> fields)
     {
-        fields["__RequestVerificationToken"] = token;
+        fields[AntiforgeryHelper.FieldName] = token;
         return client.PostAsync("/Rep/Status/Post", new FormUrlEncodedContent(fields));
     }
 
@@ -330,7 +325,4 @@ public partial class PostStatusTests(DatabaseFixture db)
         Assert.True(end > start, $"Unterminated board card for window {windowId}");
         return html[start..end];
     }
-
-    [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
-    private static partial Regex TokenRegex();
 }

@@ -1,23 +1,15 @@
 ﻿using System.Net;
-using System.Text.RegularExpressions;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 [Collection("Integration")]
-public partial class ConfirmationTests(DatabaseFixture db)
+public class ConfirmationTests(DatabaseFixture db)
 {
     private const string AlreadyConfirmed = "You already confirmed this window today.";
-
-    private HttpClient NewClient()
-    {
-        var client = db.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        client.DefaultRequestHeaders.Add("Cookie", $"{DeviceIdMiddleware.CookieName}={Guid.NewGuid()}");
-        return client;
-    }
+    private const string Reliability60 = "60% matched \u00B7 5 confirmations, last 30 days";
 
     private async Task<int> CreateWindowAsync()
     {
@@ -45,24 +37,27 @@ public partial class ConfirmationTests(DatabaseFixture db)
         return window.Id;
     }
 
-    private static async Task<string> TokenAsync(HttpClient client, int windowId)
+    // GETs the details page. Call once per client: the device id is read from the
+    // response that first issues the ic_did cookie.
+    private static async Task<(string Html, string Token, string DeviceId)> OpenDetailsAsync(HttpClient client, int windowId)
     {
         var response = await client.GetAsync($"/Window/{windowId}");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = await response.Content.ReadAsStringAsync();
-        var token = TokenRegex().Match(html);
-        Assert.True(token.Success, "No antiforgery token on the details page");
-        return WebUtility.HtmlDecode(token.Groups[1].Value);
+        return (html, AntiforgeryHelper.ExtractToken(html, $"/Window/{windowId}"), DeviceCookie.From(response));
     }
 
     private static Task<HttpResponseMessage> PostAsync(
         HttpClient client, int windowId, string? token, string? matched)
     {
         var fields = new Dictionary<string, string>();
-        if (token is not null) fields["__RequestVerificationToken"] = token;
-        if (matched is not null) fields["matched"] = matched;
+        if (token is not null) fields[AntiforgeryHelper.FieldName] = token;
+        if (matched is not null) fields["Matched"] = matched;
         return client.PostAsync($"/Window/{windowId}/Confirmation", new FormUrlEncodedContent(fields));
     }
+
+    private static async Task<string> PageAsync(HttpClient client, HttpResponseMessage redirect) =>
+        await (await client.GetAsync(redirect.Headers.Location)).Content.ReadAsStringAsync();
 
     private async Task<List<Confirmation>> RowsAsync(int windowId)
     {
@@ -74,28 +69,58 @@ public partial class ConfirmationTests(DatabaseFixture db)
             .ToListAsync();
     }
 
+    // Prior-day confirmations from distinct devices, dated relative to today's service day.
+    private async Task SeedConfirmationsAsync(int windowId, params (int DaysAgo, bool Matched)[] rows)
+    {
+        using var scope = db.Factory.Services.CreateScope();
+        var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var clock = scope.ServiceProvider.GetRequiredService<ClockService>();
+        var today = clock.Today();
+        foreach (var (daysAgo, matched) in rows)
+        {
+            var date = today.AddDays(-daysAgo);
+            ctx.Confirmations.Add(new Confirmation
+            {
+                ServiceWindowId = windowId,
+                ServiceDate = date,
+                Matched = matched,
+                CreatedAtUtc = clock.ToUtc(date.ToDateTime(new TimeOnly(9, 0))),
+                DeviceHash = DeviceHasher.Compute($"seed-{daysAgo}", "test-salt")
+            });
+        }
+        await ctx.SaveChangesAsync();
+    }
+
     [Fact]
     public async Task Confirmation_Stored_AgainstWindowAndServiceDay()
     {
         var windowId = await CreateWindowAsync();
-        var client = NewClient();
-        var token = await TokenAsync(client, windowId);
+        await SeedConfirmationsAsync(windowId, (1, true), (2, true), (10, false), (29, false));
+        var client = db.NewClient();
+
+        var (html, token, deviceId) = await OpenDetailsAsync(client, windowId);
+        Assert.Contains("Not enough confirmations yet", html);   // 4 is below the threshold
 
         var response = await PostAsync(client, windowId, token, "true");
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.EndsWith($"/Window/{windowId}", response.Headers.Location!.OriginalString);
 
-        var row = Assert.Single(await RowsAsync(windowId));
+        var rows = await RowsAsync(windowId);
         var clock = db.Factory.Services.GetRequiredService<ClockService>();
         var time = db.Factory.Services.GetRequiredService<TimeProvider>();
+        var today = clock.Today();
+        var row = Assert.Single(rows, r => r.ServiceDate == today);
         Assert.Equal(windowId, row.ServiceWindowId);
-        Assert.Equal(clock.Today(), row.ServiceDate);
         Assert.True(row.Matched);
-        Assert.Matches("^[0-9a-f]{64}$", row.DeviceHash);
+        Assert.Equal(DeviceHasher.Compute(deviceId, "test-salt"), row.DeviceHash);
+        Assert.Equal(64, row.DeviceHash.Length);
         Assert.Equal(time.GetUtcNow().UtcDateTime, row.CreatedAtUtc);
+        Assert.Equal(5, rows.Count);
 
-        var page = await (await client.GetAsync(response.Headers.Location)).Content.ReadAsStringAsync();
+        var page = await PageAsync(client, response);
+        Assert.Contains(Reliability60, page);   // 3 of 5 matched
+        Assert.DoesNotContain("Not enough confirmations yet", page);
         Assert.DoesNotContain(AlreadyConfirmed, page);
     }
 
@@ -103,71 +128,50 @@ public partial class ConfirmationTests(DatabaseFixture db)
     public async Task Confirmation_SecondSameDay_Rejected()
     {
         var windowId = await CreateWindowAsync();
-        var client = NewClient();
-        var token = await TokenAsync(client, windowId);
+        var clock = db.Factory.Services.GetRequiredService<ClockService>();
+        var first = db.NewClient();
+        var (_, token, _) = await OpenDetailsAsync(first, windowId);
 
-        var first = await PostAsync(client, windowId, token, "true");
-        Assert.Equal(HttpStatusCode.Redirect, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(first, windowId, token, "true")).StatusCode);
 
-        var second = await PostAsync(client, windowId, token, "false");
+        // Same device, same service day: rejected, the first answer stands.
+        var second = await PostAsync(first, windowId, token, "false");
         Assert.Equal(HttpStatusCode.Redirect, second.StatusCode);
+        Assert.True(Assert.Single(await RowsAsync(windowId)).Matched);
+        Assert.Contains(AlreadyConfirmed, await PageAsync(first, second));
 
-        var row = Assert.Single(await RowsAsync(windowId));
-        Assert.True(row.Matched);
-
-        var page = await (await client.GetAsync(second.Headers.Location)).Content.ReadAsStringAsync();
-        Assert.Contains(AlreadyConfirmed, page);
-    }
-
-    [Fact]
-    public async Task Confirmation_DifferentDevice_CanConfirmSameWindowSameDay()
-    {
-        var windowId = await CreateWindowAsync();
-        var first = NewClient();
-        var second = NewClient();
-
-        await PostAsync(first, windowId, await TokenAsync(first, windowId), "true");
-        await PostAsync(second, windowId, await TokenAsync(second, windowId), "true");
-
+        // Another device, same service day: accepted.
+        var other = db.NewClient();
+        var (_, otherToken, _) = await OpenDetailsAsync(other, windowId);
+        var otherResponse = await PostAsync(other, windowId, otherToken, "true");
+        Assert.Equal(HttpStatusCode.Redirect, otherResponse.StatusCode);
+        Assert.DoesNotContain(AlreadyConfirmed, await PageAsync(other, otherResponse));
         var rows = await RowsAsync(windowId);
         Assert.Equal(2, rows.Count);
         Assert.NotEqual(rows[0].DeviceHash, rows[1].DeviceHash);
-    }
 
-    [Fact]
-    public async Task Confirmation_SameDevice_CanConfirmAgainOnTheNextServiceDay()
-    {
-        var windowId = await CreateWindowAsync();
-        var client = NewClient();
-        var token = await TokenAsync(client, windowId);
-        await PostAsync(client, windowId, token, "true");
-
-        using (var scope = db.Factory.Services.CreateScope())
-        {
-            var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var row = await ctx.Confirmations.SingleAsync(c => c.ServiceWindowId == windowId);
-            row.ServiceDate = row.ServiceDate.AddDays(-1);
-            await ctx.SaveChangesAsync();
-        }
-
-        var again = await PostAsync(client, windowId, token, "false");
-        Assert.Equal(HttpStatusCode.Redirect, again.StatusCode);
-
-        var rows = await RowsAsync(windowId);
-        Assert.Equal(2, rows.Count);
-        Assert.Equal(rows[0].DeviceHash, rows[1].DeviceHash);
-        Assert.NotEqual(rows[0].ServiceDate, rows[1].ServiceDate);
+        // Same device, next service day: accepted.
+        var today = clock.Today();
+        db.AdvanceToNextServiceDay(new TimeOnly(9, 0));
+        var nextDay = await PostAsync(first, windowId, token, "false");
+        Assert.Equal(HttpStatusCode.Redirect, nextDay.StatusCode);
+        Assert.DoesNotContain(AlreadyConfirmed, await PageAsync(first, nextDay));
+        rows = await RowsAsync(windowId);
+        Assert.Equal(3, rows.Count);
+        Assert.Equal(rows[0].DeviceHash, rows[2].DeviceHash);
+        Assert.Equal(today.AddDays(1), rows[2].ServiceDate);
+        Assert.False(rows[2].Matched);
     }
 
     [Fact]
     public async Task Confirmation_MatchedAndDidNotMatch_AreStoredFaithfully()
     {
         var windowId = await CreateWindowAsync();
-        var first = NewClient();
-        var second = NewClient();
+        var first = db.NewClient();
+        var second = db.NewClient();
 
-        await PostAsync(first, windowId, await TokenAsync(first, windowId), "true");
-        await PostAsync(second, windowId, await TokenAsync(second, windowId), "false");
+        await PostAsync(first, windowId, (await OpenDetailsAsync(first, windowId)).Token, "true");
+        await PostAsync(second, windowId, (await OpenDetailsAsync(second, windowId)).Token, "false");
 
         var rows = await RowsAsync(windowId);
         Assert.Equal(2, rows.Count);
@@ -179,8 +183,8 @@ public partial class ConfirmationTests(DatabaseFixture db)
     public async Task Confirmation_MissingChoice_SavesNothing()
     {
         var windowId = await CreateWindowAsync();
-        var client = NewClient();
-        var token = await TokenAsync(client, windowId);
+        var client = db.NewClient();
+        var (_, token, _) = await OpenDetailsAsync(client, windowId);
 
         var response = await PostAsync(client, windowId, token, null);
 
@@ -192,15 +196,12 @@ public partial class ConfirmationTests(DatabaseFixture db)
     public async Task Confirmation_WithoutAntiforgeryToken_IsRejected()
     {
         var windowId = await CreateWindowAsync();
-        var client = NewClient();
-        await TokenAsync(client, windowId);
+        var client = db.NewClient();
+        await OpenDetailsAsync(client, windowId);
 
         var response = await PostAsync(client, windowId, null, "true");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Empty(await RowsAsync(windowId));
     }
-
-    [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
-    private static partial Regex TokenRegex();
 }
