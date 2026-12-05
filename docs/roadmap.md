@@ -23,10 +23,10 @@ flowchart LR
 **FRs closed.** None directly. This milestone installs the auth and runtime foundation FR-003 and every admin screen depend on.
 
 **Exit check.**
-- `dotnet build IskoCheck.sln` succeeds and `dotnet run --project IskoCheck.Web` serves `/Account/Login` at 360 px width.
+- `dotnet build IskoCheck.sln` succeeds and `dotnet run --project web` serves `/Account/Login` at 360 px width.
 - The seed admin logs in and out; a wrong password is refused.
 - `dotnet test` runs green (the template test is replaced with a trivial real assertion, not left as `UnitTest1`).
-- `libman restore` from `IskoCheck.Web` repopulates every library in `wwwroot/lib/`, and `**/wwwroot/lib/` is in `.gitignore`.
+- `libman restore` from `web` repopulates every library in `wwwroot/lib/`, and `**/wwwroot/lib/` is in `.gitignore`.
 
 **Depends on.** Nothing.
 
@@ -37,7 +37,7 @@ flowchart LR
 **FRs closed.** None directly; this milestone is the enabler for FR-003, FR-013 and FR-019.
 
 **Exit check.**
-- `dotnet ef database update --project IskoCheck.Web -- --environment Development` applies `InitialCreate` from empty; the seeded offices and windows appear on `/Admin/Offices` and `/Admin/Windows`.
+- `dotnet ef database update --project web -- --environment Development` applies `InitialCreate` from empty; the seeded offices and windows appear on `/Admin/Offices` and `/Admin/Windows`.
 - The admin creates a rep, assigns one window, and that rep can sign in; deactivating the rep makes the next login fail.
 - Staleness threshold (30–720 minutes) and service-hours edits persist and reload.
 - No route in `/Admin` or `/Rep` is reachable anonymously (redirect to login) or by a rep (403).
@@ -126,7 +126,7 @@ flowchart LR
 - Manually: a Monday-start week renders all four metrics from seeded events; changing the week parameter recomputes them; the page is admin-only.
 - Every FR-013, FR-014 and NFR checkbox in [testing](testing.md#manual-review-checklists) is ticked, with the second-browser 60-second check repeated for both a post and a suspension.
 - The full suite passes (`dotnet test`), every named test in [testing](testing.md) exists, and the [features](features.md) traceability table still has exactly 19 FR rows with these test names.
-- `dotnet ef migrations add <Name> --project IskoCheck.Web --output-dir Data/Migrations -- --environment Development` produces no pending model changes; the committed migrations match the entities.
+- `dotnet ef migrations add <Name> --project web --output-dir Data/Migrations -- --environment Development` produces no pending model changes; the committed migrations match the entities.
 
 **Depends on.** M4, M5 and M6 all complete.
 

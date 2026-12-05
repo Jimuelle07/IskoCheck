@@ -25,10 +25,10 @@ With the prerequisites from [docs/setup.md](docs/setup.md) installed (.NET 10 SD
 ```
 git clone https://github.com/Jimuelle07/IskoCheck.git && cd IskoCheck
 dotnet tool restore
-cd IskoCheck.Web && libman restore && cd ..
-dotnet user-secrets set "Seed:AdminEmail" "admin@iskocheck.local" --project IskoCheck.Web
-dotnet user-secrets set "Seed:AdminPassword" "IskoCheck-Demo1!" --project IskoCheck.Web
-dotnet user-secrets set "Device:Salt" "<random-32-char-string>" --project IskoCheck.Web
+cd web && libman restore && cd ..
+dotnet user-secrets set "Seed:AdminEmail" "admin@iskocheck.local" --project web
+dotnet user-secrets set "Seed:AdminPassword" "IskoCheck-Demo1!" --project web
+dotnet user-secrets set "Device:Salt" "<random-32-char-string>" --project web
 ```
 
 Before running the app, start SQL Server in an elevated PowerShell:
@@ -40,7 +40,7 @@ Start-Service 'MSSQL$SQLEXPRESS'
 Then run the app from the repository root:
 
 ```
-dotnet run --project IskoCheck.Web
+dotnet run --project web
 ```
 
 Run the tests with `dotnet test`. Integration tests use the `IskoCheck_Test` database on the same instance.

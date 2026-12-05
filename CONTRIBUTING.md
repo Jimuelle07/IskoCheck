@@ -53,7 +53,7 @@ One branch, one issue. If the issue turns out to be two issues, finish one and o
 
 ```bash
 git status
-git add IskoCheck.Web/Controllers/OfficesController.cs
+git add web/Controllers/OfficesController.cs
 git commit -m "feat(admin): list offices ordered by name"
 ```
 
@@ -75,7 +75,7 @@ Resolve conflicts in your editor, run `dotnet test`, then commit the merge. Merg
 ```bash
 dotnet build
 dotnet test
-dotnet run --project IskoCheck.Web
+dotnet run --project web
 ```
 
 Open the app in a browser narrowed to 360 px wide and click through your change. For UI work, take the screenshots you will attach to the pull request.
