@@ -5,6 +5,7 @@
     var isAdmin = User.IsInRole("Admin");
     var isRep = User.IsInRole("OfficeRep");
     var signedIn = User.Identity?.IsAuthenticated == true;
+    var minimalChrome = ViewData["Chrome"] as string == "minimal";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -18,9 +19,11 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body>
+<body class="@(minimalChrome ? "chrome-minimal" : null)">
     <a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
     <div class="app-shell">
+        @if (!minimalChrome)
+        {
         <aside class="app-sidebar d-none d-lg-flex" id="app-sidebar" aria-label="Main">
             <button type="button" class="brand brand-toggle" id="sidebar-toggle" aria-controls="app-sidebar" aria-expanded="true" title="Collapse menu">
                 <img src="~/img/iskocheck-logo.png" alt="" width="40" height="37" />
@@ -89,8 +92,24 @@
                 <p class="side-foot" title="No student sign-in required"><span class="dot dot-success" aria-hidden="true"></span><span class="side-label">No student sign-in required</span></p>
             </div>
         </aside>
+        }
 
         <div class="app-main">
+            @if (minimalChrome)
+            {
+                <header class="auth-bar">
+                    <a class="brand" asp-area="" asp-controller="Board" asp-action="Index" aria-label="IskoCheck status board">
+                        <img src="~/img/iskocheck-logo.png" alt="" width="34" height="31" />
+                        <span>IskoCheck</span>
+                    </a>
+                    <a class="btn btn-outline-brand btn-sm" asp-area="" asp-controller="Board" asp-action="Index">
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H5m4-4-4 4 4 4" /></svg>
+                        Back
+                    </a>
+                </header>
+            }
+            else
+            {
             <header class="app-header d-lg-none">
                 <a class="brand" asp-area="" asp-controller="Board" asp-action="Index">
                     <img src="~/img/iskocheck-logo.png" alt="" width="34" height="31" />
@@ -132,6 +151,7 @@
                     }
                 </div>
             </header>
+            }
 
             <main id="main" role="main" class="app-content">
                 @RenderBody()
