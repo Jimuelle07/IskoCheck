@@ -1,67 +1,114 @@
-﻿<!DOCTYPE html>
+﻿@{
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var area = ViewContext.RouteData.Values["area"] as string;
+    var onBoard = string.IsNullOrEmpty(area) && controller is "Board" or "Window";
+    var isAdmin = User.IsInRole("Admin");
+    var isRep = User.IsInRole("OfficeRep");
+    var signedIn = User.Identity?.IsAuthenticated == true;
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#7b1230" />
     <title>@ViewData["Title"] - IskoCheck</title>
     <script type="importmap"></script>
+    <link rel="icon" type="image/png" href="~/img/iskocheck-logo.png" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/IskoCheck.Web.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Board" asp-action="Index">IskoCheck</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse">
-                    <ul class="navbar-nav ms-auto">
-                        @if (User.IsInRole("Admin"))
+    <a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
+    <div class="app-shell">
+        <aside class="app-sidebar d-none d-lg-flex" aria-label="Main">
+            <a class="brand" asp-area="" asp-controller="Board" asp-action="Index">
+                <img src="~/img/iskocheck-logo.png" alt="" width="40" height="37" />
+                <span>IskoCheck</span>
+            </a>
+
+            <nav class="side-nav">
+                <a class="side-link @(onBoard ? "active" : null)" asp-area="" asp-controller="Board" asp-action="Index"
+                   aria-current="@(onBoard ? "page" : null)">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1" /><rect x="11" y="3" width="6" height="6" rx="1" /><rect x="3" y="11" width="6" height="6" rx="1" /><rect x="11" y="11" width="6" height="6" rx="1" /></svg>
+                    Status board
+                </a>
+
+                @if (isRep)
+                {
+                    <p class="side-heading">Office rep</p>
+                    <a class="side-link @(area == "Rep" ? "active" : null)" asp-area="Rep" asp-controller="Status" asp-action="Index">Post status</a>
+                }
+                @if (isAdmin)
+                {
+                    <p class="side-heading">Admin</p>
+                    <a class="side-link @(area == "Admin" && controller == "Offices" ? "active" : null)" asp-area="Admin" asp-controller="Offices" asp-action="Index">Offices</a>
+                    <a class="side-link @(area == "Admin" && controller == "Windows" ? "active" : null)" asp-area="Admin" asp-controller="Windows" asp-action="Index">Windows</a>
+                    <a class="side-link @(area == "Admin" && controller == "Users" ? "active" : null)" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a>
+                    <a class="side-link @(area == "Admin" && controller == "Suspensions" ? "active" : null)" asp-area="Admin" asp-controller="Suspensions" asp-action="Index">Suspensions</a>
+                    <a class="side-link @(area == "Admin" && controller == "Settings" ? "active" : null)" asp-area="Admin" asp-controller="Settings" asp-action="Index">Settings</a>
+                }
+            </nav>
+
+            <p class="side-foot"><span class="dot dot-success" aria-hidden="true"></span>No student sign-in required</p>
+        </aside>
+
+        <div class="app-main">
+            <header class="app-header">
+                <a class="brand d-lg-none" asp-area="" asp-controller="Board" asp-action="Index">
+                    <img src="~/img/iskocheck-logo.png" alt="" width="34" height="31" />
+                    <span>IskoCheck</span>
+                </a>
+                <p class="campus d-none d-lg-block">PUP Sta. Mesa</p>
+
+                <div class="header-actions">
+                    @if (signedIn)
+                    {
+                        @if (isAdmin || isRep)
                         {
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    Admin
-                                </a>
-                                <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Windows" asp-action="Index">Windows</a></li>
+                            <div class="dropdown d-lg-none">
+                                <button class="btn btn-outline-brand dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Staff</button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    @if (isRep)
+                                    {
+                                        <li><a class="dropdown-item" asp-area="Rep" asp-controller="Status" asp-action="Index">Post status</a></li>
+                                    }
+                                    @if (isAdmin)
+                                    {
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Offices" asp-action="Index">Offices</a></li>
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Windows" asp-action="Index">Windows</a></li>
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a></li>
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Suspensions" asp-action="Index">Suspensions</a></li>
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Settings" asp-action="Index">Settings</a></li>
+                                    }
                                 </ul>
-                            </li>
+                            </div>
                         }
-
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item">
-                                <form method="post" asp-area="" asp-controller="Account" asp-action="Logout">
-                                    <button type="submit" class="nav-link btn btn-link text-dark">Log out</button>
-                                </form>
-                            </li>
-                        }
-                        else
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Login">Log in</a>
-                            </li>
-                        }
-                    </ul>
+                        <form method="post" asp-area="" asp-controller="Account" asp-action="Logout">
+                            <button type="submit" class="btn btn-outline-brand">Log out</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a class="btn btn-brand btn-arrow" asp-area="" asp-controller="Account" asp-action="Login">
+                            Staff sign in
+                            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" /></svg>
+                        </a>
+                    }
                 </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
+            </header>
+            <p class="campus campus-bar d-lg-none">PUP Sta. Mesa</p>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - IskoCheck -<a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            <main id="main" role="main" class="app-content">
+                @RenderBody()
+            </main>
+
+            <footer class="app-footer">
+                <p class="mb-1">Not an official PUP service</p>
+                <p class="mb-0 d-lg-none">No student sign-in required</p>
+            </footer>
         </div>
-    </footer>
+    </div>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

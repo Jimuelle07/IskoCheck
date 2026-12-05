@@ -2,11 +2,11 @@
     ViewData["Title"] = "Access denied";
 }
 
-<div class="row justify-content-center">
-    <div class="col-12 col-sm-10 col-md-6 col-lg-4">
-        <h1 class="h3 mb-3">Access denied</h1>
-        <p>Your account does not have permission to open that page.</p>
-        <p class="text-muted">If you think this is a mistake, ask an IskoCheck admin to check your role.</p>
-        <a class="btn btn-outline-primary w-100" asp-area="" asp-controller="Board" asp-action="Index">Back to the home page</a>
-    </div>
+<div class="mb-4">
+    <h1 class="h2 fw-bold mb-1">Access denied</h1>
+</div>
+<div class="ic-card">
+    <p class="mb-3">Your account does not have permission to open that page.</p>
+    <p class="text-muted mb-4">If you think this is a mistake, ask an IskoCheck admin to check your role.</p>
+    <a class="btn btn-outline-brand" asp-area="" asp-controller="Board" asp-action="Index">Back to the home page</a>
 </div>

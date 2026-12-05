@@ -6,15 +6,15 @@
     // Feed content: only link a real https URL, never javascript: or similar.
     var safeUrl = Uri.TryCreate(banner.SourceUrl, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
 
-    <section class="alert alert-danger mb-3" role="alert" aria-label="Official suspension">
-        <p class="small fw-semibold mb-1">Official suspension · @banner.SourceKind</p>
-        <p class="mb-1 text-break">@banner.Title</p>
+    <section class="suspension-banner" role="alert" aria-label="Official suspension">
+        <p class="small fw-bold mb-1">Official suspension · @banner.SourceKind</p>
+        <p class="fs-5 fw-semibold mb-1 text-break">@banner.Title</p>
         <p class="small mb-0">
             @banner.AgeText
             @if (safeUrl)
             {
                 <text>·</text>
-                <a href="@banner.SourceUrl" class="alert-link" target="_blank" rel="noopener noreferrer">View source</a>
+                <a href="@banner.SourceUrl" target="_blank" rel="noopener noreferrer">View source</a>
             }
         </p>
     </section>
@@ -26,53 +26,66 @@
 }
 else
 {
-    <div class="row g-3">
-        @foreach (var card in Model.Cards)
-        {
-            var status = card.Status;
-            var student = status.StudentReport;
-            var stateClass = status.State switch
-            {
-                DisplayState.Open => "text-bg-success",
-                DisplayState.Limited => "text-bg-warning",
-                DisplayState.Closed => "text-bg-danger",
-                DisplayState.Suspended => "text-bg-dark",
-                _ => "text-bg-secondary"
-            };
-            var detail = status.SourceLine is null
-                ? status.AgeText
-                : $"{status.SourceLine} · {status.AgeText}";
+    @foreach (var office in Model.Cards.GroupBy(c => c.OfficeName))
+    {
+        var count = office.Count();
+        <section class="office-group" aria-label="@office.Key">
+            <div class="office-head">
+                <h2>@office.Key</h2>
+                <span>@count @(count == 1 ? "window" : "windows")</span>
+            </div>
+            <div class="window-list">
+                @foreach (var card in office)
+                {
+                    var status = card.Status;
+                    var student = status.StudentReport;
+                    var detail = status.SourceLine is null
+                        ? status.AgeText
+                        : $"{status.SourceLine} · {status.AgeText}";
 
-            <div class="col-12 col-md-6 col-lg-4">
-                <article class="card h-100" data-window-id="@card.WindowId">
-                    <div class="card-body">
-                        <h2 class="h5 card-title mb-1 text-break">@card.WindowName</h2>
-                        <p class="card-subtitle text-muted mb-2 text-break">@card.OfficeName</p>
-                        <p class="mb-2"><span class="badge fs-6 @stateClass">@status.Label</span></p>
-                        @if (status.CutoffReached)
-                        {
-                            <span class="badge text-bg-warning mb-2">@WindowStatusView.CutoffBadgeText</span>
-                        }
+                    <article class="ic-card window-card" data-window-id="@card.WindowId">
+                        <div class="window-card-head">
+                            <div class="min-w-0">
+                                <h3 class="window-title">@card.WindowName<span class="visually-hidden">, @card.OfficeName</span></h3>
+                                @if (!string.IsNullOrWhiteSpace(card.WindowDescription))
+                                {
+                                    <p class="window-sub">@card.WindowDescription</p>
+                                }
+                            </div>
+                            <partial name="_StatusPill" model="status" />
+                        </div>
                         @if (!string.IsNullOrEmpty(status.Note))
                         {
-                            <p class="mb-1 text-break">@status.Note</p>
+                            <p class="window-note">@status.Note</p>
                         }
-                        <p class="small text-muted mb-0">@detail</p>
+                        @if (status.CutoffReached)
+                        {
+                            <p class="cutoff">@WindowStatusView.CutoffBadgeText</p>
+                        }
+                        <p class="window-meta">@detail</p>
 
-                        <div class="border-top mt-3 pt-2 small">
+                        <div class="student-block">
                             @if (student.HasRecentReport)
                             {
-                                <p class="fw-semibold mb-1">@student.SourceLabel</p>
-                                <p class="mb-0">@student.LevelText · @student.AgeText · @student.CountText</p>
+                                <p class="student-label">@student.SourceLabel</p>
+                                <p class="student-line">@student.LevelText · @student.AgeText · @student.CountText</p>
                             }
                             else
                             {
-                                <p class="text-muted mb-0">@student.Message</p>
+                                <p class="student-label">@StudentReportView.SourceLabelText</p>
+                                <p class="student-empty">@student.Message</p>
                             }
                         </div>
-                    </div>
-                </article>
+
+                        <div class="card-action">
+                            <a class="btn btn-arrow btn-block" href="/Window/@card.WindowId">
+                                <span>View details</span>
+                                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" /></svg>
+                            </a>
+                        </div>
+                    </article>
+                }
             </div>
-        }
-    </div>
+        </section>
+    }
 }

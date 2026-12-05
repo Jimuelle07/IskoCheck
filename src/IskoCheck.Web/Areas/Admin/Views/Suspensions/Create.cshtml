@@ -4,51 +4,57 @@
     ViewData["Title"] = "Add manual suspension";
 }
 
-<div class="row justify-content-center">
-    <div class="col-12 col-sm-10 col-md-6 col-lg-5">
-        <h1 class="h3 mb-3">Add manual suspension</h1>
+<div class="mb-4">
+    <h1 class="h2 fw-bold mb-1">Add manual suspension</h1>
+</div>
 
-        <form method="post" asp-action="Create">
-            <div class="mb-3">
+<div class="row">
+    <div class="col-12 col-xl-8">
+        <div class="ic-card">
+        <form method="post" asp-action="Create" class="row g-3">
+            <div class="col-12 col-md-6">
                 <label asp-for="SourceKind" class="form-label">Source Kind</label>
                 <select asp-for="SourceKind" class="form-select" asp-items="Html.GetEnumSelectList<SuspensionSource>()"></select>
                 <span asp-validation-for="SourceKind" class="text-danger"></span>
             </div>
 
-            <div class="mb-3">
+            <div class="col-12">
                 <label asp-for="SourceUrl" class="form-label">Source URL</label>
                 <input asp-for="SourceUrl" class="form-control" type="url" />
                 <span asp-validation-for="SourceUrl" class="text-danger"></span>
             </div>
 
-            <div class="mb-3">
+            <div class="col-12">
                 <label asp-for="Title" class="form-label">Title</label>
                 <input asp-for="Title" class="form-control" />
                 <span asp-validation-for="Title" class="text-danger"></span>
             </div>
 
-            <div class="mb-3">
+            <div class="col-12 col-md-6">
                 <label asp-for="Type" class="form-label">Type</label>
                 <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<SuspensionType>()"></select>
                 <span asp-validation-for="Type" class="text-danger"></span>
             </div>
 
-            <div class="mb-3">
+            <div class="col-12 col-md-6">
                 <label asp-for="StartsAt" class="form-label">Starts At (Manila time)</label>
                 <input asp-for="StartsAt" type="datetime-local" class="form-control" />
                 <span asp-validation-for="StartsAt" class="text-danger"></span>
             </div>
 
-            <div class="mb-3">
+            <div class="col-12 col-md-6">
                 <label asp-for="EndsAt" class="form-label">Ends At (Manila time)</label>
                 <input asp-for="EndsAt" type="datetime-local" class="form-control" />
                 <span asp-validation-for="EndsAt" class="text-danger"></span>
             </div>
 
-            <button type="submit" class="btn btn-primary w-100">Add suspension</button>
+            <div class="col-12">
+                <button type="submit" class="btn btn-brand w-100">Add suspension</button>
+            </div>
         </form>
 
-        <a class="d-inline-block mt-3" asp-action="Index">Back to suspensions</a>
+        <a class="btn btn-outline-brand mt-3" asp-action="Index">Back to suspensions</a>
+        </div>
     </div>
 </div>
 

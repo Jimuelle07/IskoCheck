@@ -5,14 +5,16 @@
 
     <fieldset class="mb-3">
         <legend class="form-label fs-6 mb-2">Status</legend>
-        @foreach (var state in Enum.GetValues<WindowState>())
-        {
-            var stateId = $"window-{Model.ServiceWindowId}-state-{state.ToString().ToLowerInvariant()}";
-            <div class="form-check">
-                <input asp-for="State" type="radio" value="@state" id="@stateId" class="form-check-input" />
-                <label class="form-check-label" for="@stateId">@state</label>
-            </div>
-        }
+        <div class="choice-grid mb-0">
+            @foreach (var state in Enum.GetValues<WindowState>())
+            {
+                var stateId = $"window-{Model.ServiceWindowId}-state-{state.ToString().ToLowerInvariant()}";
+                <label class="choice" for="@stateId">
+                    <input asp-for="State" type="radio" value="@state" id="@stateId" class="form-check-input" />
+                    @state
+                </label>
+            }
+        </div>
     </fieldset>
 
     <div class="mb-3">
@@ -27,5 +29,5 @@
         <label class="form-check-label" for="window-@Model.ServiceWindowId-cutoff">Queue cut-off reached</label>
     </div>
 
-    <button type="submit" class="btn btn-primary w-100">Post status</button>
+    <button type="submit" class="btn btn-brand w-100">Post status</button>
 </form>

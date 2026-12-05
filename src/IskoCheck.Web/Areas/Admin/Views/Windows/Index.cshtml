@@ -3,65 +3,72 @@
     ViewData["Title"] = "Windows";
 }
 
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-    <h1 class="h3 mb-0">Windows</h1>
-    <a class="btn btn-primary" asp-action="Create">Create window</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h2 fw-bold mb-1">Windows</h1>
+    <a class="btn btn-brand" asp-action="Create">Create window</a>
 </div>
 
-<form method="get" asp-action="Index" class="d-flex flex-column flex-sm-row align-items-sm-end gap-2 mb-3">
+<form method="get" asp-action="Index" class="ic-card d-flex flex-column flex-sm-row align-items-sm-end gap-2 mb-4">
     <div>
         <label asp-for="OfficeId" class="form-label small"></label>
-        <select asp-for="OfficeId" asp-items="Model.Offices" class="form-select form-select-sm"></select>
+        <select asp-for="OfficeId" asp-items="Model.Offices" class="form-select"></select>
     </div>
     <div>
-        <button type="submit" class="btn btn-outline-secondary btn-sm">Filter</button>
+        <button type="submit" class="btn btn-outline-brand">Filter</button>
     </div>
 </form>
 
-<div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-3">
-    @foreach (var window in Model.Windows)
-    {
-        <div class="col card h-100">
-            <div class="card-body p-3">
-                <h5 class="card-title small">@window.Name</h5>
-                <p class="card-text text-body-secondary small">
-                    @window.OfficeName
-                </p>
-                <p class="card-text small">
-                    <span class="badge bg-primary me-1">@window.RoleLabel</span>
-                    <span class="badge bg-secondary me-1">Sort: @window.SortOrder</span>
-                    @if (window.IsActive)
-                    {
-                        <span class="badge bg-success">Active</span>
-                    }
-                    else
-                    {
-                        <span class="badge bg-secondary">Inactive</span>
-                    }
-                </p>
-                <div class="d-flex flex-wrap gap-2 mt-2">
-                    <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@window.Id">Edit</a>
-                    @if (window.IsActive)
-                    {
-                        <form method="post" asp-action="Deactivate" asp-route-id="@window.Id">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
-                        </form>
-                    }
-                    else
-                    {
-                        <form method="post" asp-action="Reactivate" asp-route-id="@window.Id">
-                            <button type="submit" class="btn btn-sm btn-outline-success">Reactivate</button>
-                        </form>
-                    }
-                </div>
-            </div>
-        </div>
-    }
-</div>
-
-@if (Model.Windows.Count == 0)
-{
-    <div class="col-12 py-4 text-center text-body-secondary">
-        No windows found.
+<div class="ic-card p-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" aria-label="Windows">
+            <tbody>
+                @foreach (var window in Model.Windows)
+                {
+                    <tr>
+                        <td>
+                            <h2 class="h6 fw-bold text-break mb-1">@window.Name</h2>
+                            <p class="text-muted small mb-2">@window.OfficeName</p>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="status-pill status-unconfirmed">@window.RoleLabel</span>
+                                <span class="status-pill status-unconfirmed">Sort: @window.SortOrder</span>
+                                @if (window.IsActive)
+                                {
+                                    <span class="status-pill status-open">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="status-pill status-unconfirmed">Inactive</span>
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a class="btn btn-sm btn-outline-brand" asp-action="Edit" asp-route-id="@window.Id">Edit</a>
+                                @if (window.IsActive)
+                                {
+                                    <form method="post" asp-action="Deactivate" asp-route-id="@window.Id">
+                                        <button type="submit" class="btn btn-sm btn-outline-brand">Deactivate</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form method="post" asp-action="Reactivate" asp-route-id="@window.Id">
+                                        <button type="submit" class="btn btn-sm btn-outline-brand">Reactivate</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Windows.Count == 0)
+                {
+                    <tr>
+                        <td colspan="2" class="py-4 text-center text-body-secondary">
+                            No windows found.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
-}
+</div>
