@@ -26,37 +26,35 @@ IskoCheck.sln
 ├── .github/                           # CI workflows, issue and PR templates
 ├── data/                              # reference data (PUP Main Campus offices), see data/README.md
 ├── docs/                              # this documentation set
-├── src/
-│   └── IskoCheck.Web/
-│       ├── Program.cs                 # DI, pipeline, migrate + seed, hub mapping
-│       ├── libman.json
-│       ├── appsettings.json
-│       ├── appsettings.Development.json
-│       ├── Areas/
-│       │   ├── Admin/{Controllers,Views}    # offices, windows, users, settings, suspensions, metrics
-│       │   └── Rep/{Controllers,Views}      # status posting
-│       ├── Controllers/               # Board, Window, Map, Account
-│       ├── Data/
-│       │   ├── AppDbContext.cs
-│       │   ├── DbSeeder.cs
-│       │   └── Migrations/
-│       ├── Hubs/StatusHub.cs
-│       ├── Middleware/                # DeviceIdMiddleware
-│       ├── Models/                    # EF entities + enums
-│       ├── Services/                  # ClockService, StatusResolver, ReliabilityService, DeviceHasher
-│       │   └── Suspensions/           # options, source fetcher and parser, classifier, poller
-│       ├── ViewModels/                # one folder per feature
-│       │   ├── Account/  Admin/  Board/  Rep/  Window/
-│       │   └── Shared/                # WindowStatusView (resolver output), ErrorViewModel
-│       ├── Views/                     # shared layout, board, window, map, account
-│       └── wwwroot/
-│           ├── css/, js/, img/        # site.css, board.js, site.js, map.js, logo
-│           └── lib/                   # Bootstrap, jQuery, validation, Leaflet, SignalR (restored by LibMan, not committed)
-└── tests/
-    └── IskoCheck.Tests/               # xUnit
-        ├── Fixtures/                  # web app factory, database fixture, helpers, Rss/ feed fixtures
-        ├── Integration/
-        └── Unit/
+├── IskoCheck.Web/
+│   ├── Program.cs                 # DI, pipeline, migrate + seed, hub mapping
+│   ├── libman.json
+│   ├── appsettings.json
+│   ├── appsettings.Development.json
+│   ├── Areas/
+│   │   ├── Admin/{Controllers,Views}    # offices, windows, users, settings, suspensions, metrics
+│   │   └── Rep/{Controllers,Views}      # status posting
+│   ├── Controllers/               # Board, Window, Map, Account
+│   ├── Data/
+│   │   ├── AppDbContext.cs
+│   │   ├── DbSeeder.cs
+│   │   └── Migrations/
+│   ├── Hubs/StatusHub.cs
+│   ├── Middleware/                # DeviceIdMiddleware
+│   ├── Models/                    # EF entities + enums
+│   ├── Services/                  # ClockService, StatusResolver, ReliabilityService, DeviceHasher
+│   │   └── Suspensions/           # options, source fetcher and parser, classifier, poller
+│   ├── ViewModels/                # one folder per feature
+│   │   ├── Account/  Admin/  Board/  Rep/  Window/
+│   │   └── Shared/                # WindowStatusView (resolver output), ErrorViewModel
+│   ├── Views/                     # shared layout, board, window, map, account
+│   └── wwwroot/
+│       ├── css/, js/, img/        # site.css, board.js, site.js, map.js, logo
+│       └── lib/                   # Bootstrap, jQuery, validation, Leaflet, SignalR (restored by LibMan, not committed)
+└── IskoCheck.Tests/               # xUnit
+    ├── Fixtures/                  # web app factory, database fixture, helpers, Rss/ feed fixtures
+    ├── Integration/
+    └── Unit/
 ```
 
 One web project carries controllers, views, data access and services. There is no separate Core/Infrastructure assembly at this size; the folder boundaries above are the seams if one is ever split out.
@@ -90,7 +88,7 @@ The references are the [EF Core in ASP.NET Core MVC: Product Catalog lab with SQ
 - Register `AppDbContext` with `AddDbContext` and `UseSqlServer`, scoped per request. Read `DefaultConnection` from configuration and throw if it is missing.
 - LINQ queries that return entities for read-only use call `AsNoTracking()`; `Select` projections into view models or anonymous types are already untracked and need no `AsNoTracking()`. Queries execute asynchronously with `ToListAsync()` or `FirstOrDefaultAsync()`. Return `NotFound()` when a requested key is missing.
 - Writes use `Add` / `Update` / `Remove`, then `SaveChangesAsync()`, then redirect (Post/Redirect/Get). Keep antiforgery on form POSTs and limit binding to allowed fields through view models or explicit allowlists.
-- Change the schema only through migrations in `src/IskoCheck.Web/Data/Migrations`: run `dotnet ef migrations add <Name> --project src/IskoCheck.Web --output-dir Data/Migrations -- --environment Development` and `dotnet ef database update --project src/IskoCheck.Web -- --environment Development` from the repository root. Inspect `Up` / `Down`; the model snapshot is the baseline. The Development argument loads user-secrets.
+- Change the schema only through migrations in `IskoCheck.Web/Data/Migrations`: run `dotnet ef migrations add <Name> --project IskoCheck.Web --output-dir Data/Migrations -- --environment Development` and `dotnet ef database update --project IskoCheck.Web -- --environment Development` from the repository root. Inspect `Up` / `Down`; the model snapshot is the baseline. The Development argument loads user-secrets.
 - Store connection secrets only in user-secrets, never committed configuration. Use placeholders in shared commands and screenshots.
 
 ## Services
