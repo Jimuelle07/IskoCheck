@@ -27,7 +27,7 @@ git clone https://github.com/Jimuelle07/IskoCheck.git && cd IskoCheck
 dotnet tool restore
 cd src/IskoCheck.Web && libman restore && cd ../..
 dotnet user-secrets set "Seed:AdminEmail" "admin@iskocheck.local" --project src/IskoCheck.Web
-dotnet user-secrets set "Seed:AdminPassword" "<StrongPass!1>" --project src/IskoCheck.Web
+dotnet user-secrets set "Seed:AdminPassword" "IskoCheck-Demo1!" --project src/IskoCheck.Web
 dotnet user-secrets set "Device:Salt" "<random-32-char-string>" --project src/IskoCheck.Web
 ```
 
@@ -46,6 +46,16 @@ dotnet run --project src/IskoCheck.Web
 Run the tests with `dotnet test`. Integration tests use the `IskoCheck_Test` database on the same instance.
 
 Migrations and seed data apply automatically in Development. The Docker and Developer-edition alternatives and troubleshooting are in [docs/setup.md](docs/setup.md).
+
+### Demo admin login (local only)
+
+With the secrets above, the first Development run seeds this admin account. Sign in at `/Account/Login`:
+
+| Email | Password |
+|---|---|
+| `admin@iskocheck.local` | `IskoCheck-Demo1!` |
+
+These are fake, local-only credentials for trying the app. Never use them on a shared or deployed instance.
 
 ## Using AI tools
 
