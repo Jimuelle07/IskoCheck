@@ -125,7 +125,7 @@ body { min-height: 100vh; }
   background: var(--ic-surface); border-bottom: 1px solid var(--ic-border);
 }
 .auth-bar .brand { font-size: 1.2rem; }
-.auth-bar .btn { min-height: 36px; gap: .4rem; }
+.auth-bar .btn { gap: .4rem; }
 .auth-bar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .auth-card { width: 100%; max-width: 420px; min-width: 0; }
 
@@ -442,7 +442,7 @@ fieldset:disabled .choice-btn.is-selected {
 .side-bottom .side-foot { margin: 0; padding-left: .95rem; font-size: .72rem; white-space: nowrap; overflow: hidden; }
 .side-action {
   display: flex; align-items: center; justify-content: flex-start; gap: .6rem; width: 100%;
-  min-height: 36px; font-size: .85rem; padding: .4rem .75rem; white-space: nowrap; overflow: hidden;
+  min-height: 36px; font-size: .85rem; padding: .4rem .9rem; white-space: nowrap; overflow: hidden;
   transition: background-color .2s ease, border-color .2s ease, transform .2s ease;
 }
 .side-action:hover { transform: translateY(-1px); }
