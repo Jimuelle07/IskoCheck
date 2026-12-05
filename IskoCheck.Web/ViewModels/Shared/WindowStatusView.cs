@@ -29,6 +29,7 @@ public class StudentReportView
 
     public bool HasRecentReport { get; init; }
     public string? Message { get; init; }
+    public QueueLevel? Level { get; init; }
     public string? LevelText { get; init; }
     public string? AgeText { get; init; }
     public string? CountText { get; init; }
