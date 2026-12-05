@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.ViewModels;
+using IskoCheck.Web.ViewModels.Admin;
 
 public class OfficeFormViewModelTests
 {

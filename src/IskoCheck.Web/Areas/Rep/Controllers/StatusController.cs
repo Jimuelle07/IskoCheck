@@ -8,6 +8,7 @@ using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
 using IskoCheck.Web.ViewModels;
+using IskoCheck.Web.ViewModels.Rep;
 
 namespace IskoCheck.Web.Areas.Rep.Controllers;
 

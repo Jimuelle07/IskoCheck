@@ -26,7 +26,7 @@ flowchart LR
 - `dotnet build IskoCheck.sln` succeeds and `dotnet run --project src/IskoCheck.Web` serves `/Account/Login` at 360 px width.
 - The seed admin logs in and out; a wrong password is refused.
 - `dotnet test` runs green (the template test is replaced with a trivial real assertion, not left as `UnitTest1`).
-- `libman restore` from `src/IskoCheck.Web` repopulates `wwwroot/lib/leaflet` and `wwwroot/lib/signalr`, and `src/IskoCheck.Web/wwwroot/lib/` has been added to `.gitignore`.
+- `libman restore` from `src/IskoCheck.Web` repopulates every library in `wwwroot/lib/`, and `src/IskoCheck.Web/wwwroot/lib/` has been added to `.gitignore`.
 
 **Depends on.** Nothing.
 

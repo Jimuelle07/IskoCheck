@@ -1,5 +1,6 @@
 ﻿using IskoCheck.Web.Models;
 using IskoCheck.Web.ViewModels;
+using IskoCheck.Web.ViewModels.Shared;
 
 namespace IskoCheck.Web.Services;
 

@@ -98,13 +98,13 @@ Rejected: PostgreSQL (team has no operational experience with it and no local in
 
 ## D12 LibMan for client libraries, not npm
 
-**Context.** Leaflet and the SignalR browser client are the only third-party front-end assets; the MVC template already ships Bootstrap 5 and jQuery validation.
+**Context.** The front end uses Bootstrap 5, jQuery with jQuery validation (from the MVC template), Leaflet and the SignalR browser client.
 
-**Decision.** Client libraries are restored with LibMan from the `jsdelivr` provider. `libman.json` points at `leaflet@1.9.4` (`dist/leaflet.js`, `dist/leaflet.css`, `dist/images/*` → `wwwroot/lib/leaflet/`) and `@microsoft/signalr` (`dist/browser/signalr.min.js` → `wwwroot/lib/signalr/`). Teammates run `libman restore`; `wwwroot/lib/` is restored output and is added to `.gitignore` during M0.
+**Decision.** Client libraries are restored with LibMan from the `jsdelivr` provider. `libman.json` pins `bootstrap@5.3.3`, `jquery@3.7.1`, `jquery-validation@1.21.0`, `jquery-validation-unobtrusive@4.0.0`, `leaflet@1.9.4` (`dist/leaflet.js`, `dist/leaflet.css`, `dist/images/*` → `wwwroot/lib/leaflet/`) and `@microsoft/signalr` (`dist/browser/signalr.min.js` → `wwwroot/lib/signalr/`), each restoring only the files the views load. Teammates run `libman restore`; `wwwroot/lib/` is restored output and is added to `.gitignore` during M0.
 
-**Consequence.** No Node toolchain and no lockfile drift for two packages. A library upgrade is a version bump in `libman.json` plus a restore. Bootstrap and jQuery validation stay on the template's bundles.
+**Consequence.** No Node toolchain and no lockfile drift. A library upgrade is a version bump in `libman.json` plus a restore. No vendor file is committed.
 
-Rejected: npm install of any client package (adds a Node toolchain and a second lockfile to a .NET-only repo for two assets).
+Rejected: npm install of any client package (adds a Node toolchain and a second lockfile to a .NET-only repo).
 
 ## FSD discrepancies
 

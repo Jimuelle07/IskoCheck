@@ -1,4 +1,5 @@
 using IskoCheck.Web.Services;
+using IskoCheck.Web.Middleware;
 
 public static class DeviceCookie
 {

@@ -221,7 +221,7 @@ There is no route of its own: the rule lives in `Services/StatusResolver.cs` and
 
 ### Polling and classification
 
-`Services/SuspensionPollingService.cs` is a `BackgroundService` using `PeriodicTimer` every **10 minutes**, plus one run at startup. The 10-minute interval resolves the FSD conflict between the section 5 "30 minutes" wording and the FR-007 15-minute SLA (recorded in [decisions.md](decisions.md)).
+`Services/Suspensions/SuspensionPollingService.cs` is a `BackgroundService` using `PeriodicTimer` every **10 minutes**, plus one run at startup. The 10-minute interval resolves the FSD conflict between the section 5 "30 minutes" wording and the FR-007 15-minute SLA (recorded in [decisions.md](decisions.md)).
 
 Configuration, section `Suspensions` in `appsettings.json`:
 
@@ -239,7 +239,7 @@ Initial sources:
 | `DepEd News` | `DepEd` | `https://www.deped.gov.ph/feed/` | `Rss` | Returns `application/rss+xml` |
 | `PCO News Releases` | `Malacanang` | `https://pco.gov.ph/news_releases/` | `Html` | Returned 403 to scripted requests on 2026-10-29; `ItemSelector` initial value `article h2 a` (unverified, confirm at M5) |
 
-`Services/SuspensionClassifier.cs` applies all case-insensitive keyword lists from config. An item is a suspension iff:
+`Services/Suspensions/SuspensionClassifier.cs` applies all case-insensitive keyword lists from config. An item is a suspension iff:
 
 - **(a)** it contains a suspension term (`suspension`, `suspended`, `suspends`, `walang pasok`, `no classes`), **and**
 - **(b)** it contains an area term (`Manila`, `Metro Manila`, `NCR`, `nationwide`, `PUP`, `Sta. Mesa`), **and**
@@ -316,7 +316,7 @@ Row fields: `ServiceWindowId`, `Level` (`Short` / `Moderate` / `Long` / `NotMovi
 
 ### Anonymous device identity
 
-- `Services/DeviceIdMiddleware` sets cookie `ic_did` (random GUID, HttpOnly, SameSite=Lax, 365 days) only when absent, and stores the id in `HttpContext.Items["ic_did"]`. It runs before the rate limiter so the partition key exists even on a first-visit POST.
+- `Middleware/DeviceIdMiddleware` sets cookie `ic_did` (random GUID, HttpOnly, SameSite=Lax, 365 days) only when absent, and stores the id in `HttpContext.Items["ic_did"]`. It runs before the rate limiter so the partition key exists even on a first-visit POST.
 - `DeviceHash` = hex SHA-256 of `ic_did` + user-secret `Device:Salt`. Development falls back to `dev-salt` and logs a warning.
 - Only the salted hash is stored: no IP address and no raw cookie value is ever persisted.
 - The cookie is not an authentication mechanism; it identifies neither the student nor the device model.

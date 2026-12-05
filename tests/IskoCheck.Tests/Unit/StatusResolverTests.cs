@@ -2,6 +2,7 @@
 using IskoCheck.Web.Services;
 using IskoCheck.Web.ViewModels;
 using Microsoft.Extensions.Time.Testing;
+using IskoCheck.Web.ViewModels.Shared;
 
 public class StatusResolverTests
 {
