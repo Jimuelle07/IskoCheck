@@ -111,16 +111,15 @@
         <div class="app-main">
             @if (minimalChrome)
             {
-                <header class="auth-bar">
-                    <a class="brand" asp-area="" asp-controller="Board" asp-action="Index" aria-label="IskoCheck status board">
+                <div class="auth-actions">
+                    <a class="brand" asp-area="" asp-controller="Board" asp-action="Index" aria-label="Back to status board">
                         <img src="~/img/iskocheck-logo.png" alt="" width="34" height="31" />
-                        <span>IskoCheck</span>
                     </a>
                     <a class="btn btn-outline-brand btn-sm" asp-area="" asp-controller="Board" asp-action="Index">
                         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H5m4-4-4 4 4 4" /></svg>
                         Back<span class="visually-hidden"> to the status board</span>
                     </a>
-                </header>
+                </div>
             }
             else
             {
@@ -171,14 +170,7 @@
                 @RenderBody()
             </main>
 
-            @if (minimalChrome)
-            {
-            <footer class="app-footer">
-                <p class="mb-1">Not an official PUP service</p>
-                <p class="mb-0 d-lg-none">No student sign-in required</p>
-            </footer>
-            }
-            else
+            @if (!minimalChrome)
             {
             <footer class="site-footer">
                 <img class="footer-art" src="~/img/footer-campus.svg" asp-append-version="true" alt="" width="1240" height="300" loading="lazy" decoding="async" draggable="false" />
