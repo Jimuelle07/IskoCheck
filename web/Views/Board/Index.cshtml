@@ -14,7 +14,7 @@
     </div>
     <div class="hero-slide-hint" aria-hidden="true"><span></span><span></span><span></span></div>
     <p class="hero-campus">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s-5.5-5.2-5.5-9.5a5.5 5.5 0 0 1 11 0C15.5 12.8 10 18 10 18Z" /><circle cx="10" cy="8.5" r="2" /></svg>
+        <partial name="_Icon" model='"map-pin"' />
         PUP Sta. Mesa
     </p>
     <h1>Your next trip, <em>better informed.</em></h1>
@@ -26,7 +26,7 @@
     <div class="board-filter-query">
         <label for="board-search" class="visually-hidden">Search offices and windows</label>
         <div class="board-search">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" /><path d="m13 13 4 4" /></svg>
+            <partial name="_Icon" model='"search"' />
             <input type="search" id="board-search" class="form-control" placeholder="Search an office, window or task" autocomplete="off" />
         </div>
     </div>
@@ -46,7 +46,7 @@
             @foreach (var (value, label) in new[] { ("", "All"), ("open", "Open"), ("limited", "Limited"), ("closed", "Closed"), ("unconfirmed", "Unconfirmed"), ("suspended", "Suspended") })
             {
                 <input type="radio" id="board-status-@label" name="board-status" value="@value" checked="@(value == "")" />
-                <label for="board-status-@label">@label</label>
+                <label for="board-status-@label"><span class="chip-check"><partial name="_Icon" model='"check"' /></span>@label</label>
             }
         </div>
     </fieldset>
@@ -58,7 +58,7 @@
         </div>
         <button type="button" id="board-expand" class="toolbar-link" hidden>Expand all</button>
         <details class="status-legend">
-            <summary><span aria-hidden="true">ⓘ</span> What the statuses mean</summary>
+            <summary><partial name="_Icon" model='"info"' /> What the statuses mean</summary>
             <div class="legend-panel">
                 @foreach (var state in Enum.GetValues<DisplayState>())
                 {
@@ -76,7 +76,7 @@
     <partial name="_Cards" model="Model" />
 </div>
 <div id="card-tooltip" class="card-tooltip" aria-hidden="true"></div>
-<a href="#top" class="back-to-top" hidden><span aria-hidden="true">↑</span> Top</a>
+<a href="#top" class="back-to-top" hidden><partial name="_Icon" model='"arrow-up"' /> Top</a>
 
 @section PhotoUtilities {
     <a href="~/img/campus/credits.txt">Campus photography</a>

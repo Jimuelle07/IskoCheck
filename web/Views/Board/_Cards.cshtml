@@ -48,7 +48,7 @@ else
                             }
                         </span>
                         </span>
-                        <span class="office-indicator" aria-hidden="true"></span>
+                        <span class="office-indicator"><partial name="_Icon" model='"chevron-down"' /></span>
                     </span>
                 </h2>
             </div>
@@ -79,11 +79,11 @@ else
                                         <span class="title-name">@titleName</span>
                                         <span class="visually-hidden">, @card.OfficeName, @status.Label</span>
                                     </a>
-                                    <span class="card-chevron" aria-hidden="true">›</span>
+                                    <span class="card-chevron"><partial name="_Icon" model='"chevron-right"' /></span>
                                 </h3>
                                 @if (status.Summary is { } summary)
                                 {
-                                    <p class="card-summary"><span aria-hidden="true">!</span> @summary</p>
+                                    <p class="card-summary"><partial name="_Icon" model='"alert-circle"' /> @summary</p>
                                 }
                                 @if (!string.IsNullOrWhiteSpace(card.WindowDescription))
                                 {
@@ -92,7 +92,7 @@ else
                             </div>
                             <div class="card-halves">
                                 <div class="card-half office-half">
-                                    <p class="half-kicker"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14V3h12v11H2Zm4 0v-4h4v4M5 6h1m4 0h1" /></svg>@(status.State == DisplayState.Suspended ? "Official suspension" : "Office")</p>
+                                    <p class="half-kicker"><partial name="_Icon" model='"building"' />@(status.State == DisplayState.Suspended ? "Official suspension" : "Office")</p>
                                     <p class="office-state">@status.Label</p>
                                     @if (!string.IsNullOrEmpty(status.Note))
                                     {
@@ -100,7 +100,7 @@ else
                                     }
                                     @if (!string.IsNullOrEmpty(status.Hint))
                                     {
-                                        <p class="window-hint"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 4v4l3 2" /></svg>@status.Hint</p>
+                                        <p class="window-hint"><partial name="_Icon" model='"clock"' />@status.Hint</p>
                                     }
                                     @if (status.CutoffReached)
                                     {
@@ -116,7 +116,7 @@ else
                                 {
                                     var level = (int)student.Level!.Value;
                                     <div class="card-half student-half">
-                                        <p class="half-kicker"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5" r="3" /><path d="M2 14v-1a6 6 0 0 1 12 0v1" /></svg>Students</p>
+                                        <p class="half-kicker"><partial name="_Icon" model='"user"' />Students</p>
                                         <p class="student-level">@student.LevelText</p>
                                         <div class="queue-meter" data-level="@level" aria-hidden="true">
                                             @for (var segment = 0; segment < 4; segment++)
@@ -126,7 +126,7 @@ else
                                         </div>
                                         @if (student.ConflictNote is { } conflict)
                                         {
-                                            <p class="student-conflict">@conflict</p>
+                                            <p class="student-conflict"><partial name="_Icon" model='"alert-circle"' />@conflict</p>
                                         }
                                         <p class="student-line">@student.SourceLabel · @student.AgeText · @student.CountText</p>
                                     </div>
