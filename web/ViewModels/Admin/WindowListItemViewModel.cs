@@ -1,3 +1,5 @@
+using IskoCheck.Web.ViewModels.Shared;
+
 namespace IskoCheck.Web.ViewModels.Admin;
 
 public class WindowListItemViewModel
@@ -9,4 +11,5 @@ public class WindowListItemViewModel
     public string RoleLabel { get; set; } = string.Empty;
     public int SortOrder { get; set; }
     public bool IsActive { get; set; }
+    public WindowStatusView? BoardStatus { get; set; }
 }

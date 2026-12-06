@@ -38,8 +38,14 @@
                     <svg class="icon-solid" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1" /><rect x="11" y="3" width="6" height="6" rx="1" /><rect x="3" y="11" width="6" height="6" rx="1" /><rect x="11" y="11" width="6" height="6" rx="1" /></svg>
                     <span class="side-label">Status board</span>
                 </a>
+                <button type="button" class="side-link sidebar-filter-toggle" id="sidebar-board-toggle" aria-expanded="false"
+                        aria-controls="sidebar-board-form" title="Search &amp; filter" hidden>
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" /><path d="m13 13 4 4" /></svg>
+                    <span class="side-label">Search &amp; filter</span>
+                </button>
                 <form id="sidebar-board-form" class="sidebar-board-filters" method="get"
                       asp-area="" asp-controller="Board" asp-action="Index" role="search" aria-label="Status board" hidden>
+                    <div class="sidebar-filter-content">
                     <label for="sidebar-board-search">Search offices and windows</label>
                     <input type="search" id="sidebar-board-search" name="q" class="form-control" placeholder="Office or window" autocomplete="off" />
                     <label for="sidebar-board-status">Office status</label>
@@ -50,6 +56,7 @@
                     {
                         <button type="submit" class="btn btn-outline-brand">Search board</button>
                     }
+                    </div>
                 </form>
 
                 @if (isRep)

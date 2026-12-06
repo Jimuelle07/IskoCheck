@@ -28,15 +28,21 @@ public class WindowStatusLoader(AppDbContext db, StatusResolver resolver, ClockS
 
     public async Task<StatusSnapshot> LoadAsync()
     {
-        var nowUtc = time.GetUtcNow().UtcDateTime;
-        var today = clock.Today();
-
         var windows = await db.ServiceWindows.AsNoTracking()
             .Include(w => w.Office)
             .Where(w => w.IsActive && w.Office!.IsActive)
             .OrderBy(w => w.Office!.SortOrder).ThenBy(w => w.Office!.Name)
             .ThenBy(w => w.SortOrder).ThenBy(w => w.Name)
             .ToListAsync();
+
+        return await LoadAsync(windows);
+    }
+
+    // Callers with an inventory already loaded pass only public-board-eligible windows.
+    public async Task<StatusSnapshot> LoadAsync(IReadOnlyList<ServiceWindow> windows)
+    {
+        var nowUtc = time.GetUtcNow().UtcDateTime;
+        var today = clock.Today();
 
         var windowIds = windows.Select(w => w.Id).ToList();
 
