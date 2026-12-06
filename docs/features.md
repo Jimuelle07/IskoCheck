@@ -243,7 +243,7 @@ Initial sources:
 |---|---|---|---|---|
 | `PUP Announcements` | `Pup` | `https://www.pup.edu.ph/rss/announcements/?go=41` | `Rss` | Returns RSS 2.0 served as `text/html` with a UTF-8 BOM; the parser must not rely on content type |
 | `DepEd News` | `DepEd` | `https://www.deped.gov.ph/feed/` | `Rss` | Returns `application/rss+xml` |
-| `PCO News Releases` | `Malacanang` | `https://pco.gov.ph/news_releases/` | `Html` | Returned 403 to scripted requests on 2026-10-29; `ItemSelector` initial value `article h2 a` (unverified, confirm at M5) |
+| `PCO News Releases` | `Malacanang` | `https://pco.gov.ph/news_releases/` | `Html` | Disabled after 403 responses; `ItemSelector` remains `article h2 a` (unconfirmed). Re-enabling requirements: [D5](decisions.md#d5-suspension-auto-poll-every-10-minutes-plus-add-only-manual-entry). |
 
 `Services/Suspensions/SuspensionClassifier.cs` applies all case-insensitive keyword lists from config. An item is a suspension iff:
 
@@ -257,7 +257,7 @@ The effective day is the publish day in Asia/Manila, moved to the next day when 
 
 `ExternalId` = hex SHA-256 of the item link. A duplicate `ExternalId` is skipped, so repeated polls never duplicate a suspension. Fetched rows are saved with `Origin = AutoIngested`. After a new insert the service broadcasts `suspensionChanged()` on `/hubs/status`.
 
-Source failures are non-fatal: the poller logs `Suspension source {Name} failed: {status}` (or the exception) and continues with the remaining sources. If PCO still returns 403 at M5, set its `Enabled` to `false` in configuration and rely on manual entry; the board degrades to the two RSS sources, not to an empty suspension layer.
+Source failures are non-fatal: the poller logs `Suspension source {Name} failed: {status}` (or the exception) and continues with the remaining sources. PCO is disabled in configuration; PUP and DepEd remain enabled, with manual entry covering the PCO gap. See [D5](decisions.md#d5-suspension-auto-poll-every-10-minutes-plus-add-only-manual-entry) for the verification and re-enabling requirements.
 
 ### Manual fallback
 

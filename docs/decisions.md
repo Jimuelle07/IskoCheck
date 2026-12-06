@@ -42,11 +42,23 @@ Rejected: PostgreSQL (team has no operational experience with it and no local in
 
 ## D5 Suspension auto-poll every 10 minutes plus add-only manual entry
 
-**Context.** FR-007 requires an official suspension to appear within 15 minutes of publication. The FSD body says a 30-minute poll, which cannot meet that SLA. The PCO news page returned 403 to scripted requests during verification, so a source can fail at any time.
+**Context.** FR-007 requires an official suspension to appear within 15 minutes of publication. The FSD body says a 30-minute poll, which cannot meet that SLA. The PCO news page returned 403 during verification, so a source can fail at any time.
 
 **Decision.** `SuspensionPollingService` is a `BackgroundService` with a `PeriodicTimer` of 10 minutes plus one run at startup, driven by the `Suspensions` config section. `SuspensionClassifier` decides whether an item is a suspension and which type and day it covers. Inserts are add-only: `/Admin/Suspensions/Create` (Admin only, `Origin=ManualEntry`) is the fallback and there is no edit or delete action anywhere. `ExternalId` (SHA-256 of the link, or of `SourceUrl` for manual rows) makes ingestion idempotent. A failing source logs `Suspension source {Name} failed: {status}` and the poll continues.
 
-**Consequence.** Ingested suspensions take effect immediately, with no admin confirmation. Accepted risk: a classifier false positive blocks every window on the board as `Suspended (official)` until `EndsAtUtc`, because suspensions cannot be edited or deleted. The keyword lists in `Suspensions:Keywords` are therefore the main mitigation and must be reviewed whenever a false positive is reported. If PCO still returns 403 at M5, its source entry is set to `Enabled: false` and manual entry covers the gap.
+**Consequence.** Ingested suspensions take effect immediately, with no admin confirmation. Accepted risk: a classifier false positive blocks every window on the board as `Suspended (official)` until `EndsAtUtc`, because suspensions cannot be edited or deleted. The keyword lists in `Suspensions:Keywords` are therefore the main mitigation and must be reviewed whenever a false positive is reported. PCO is disabled (`Enabled: false`); PUP and DepEd remain enabled, with manual entry covering the PCO gap.
+
+**Source verification (issue #53, 2026-12-06 ~05:18 UTC).** A once-only check using the configured named HTTP client and real fetcher + parser returned:
+
+| Source | HTTP / content type | UTF-8 BOM | Result |
+|---|---|---|---|
+| PUP | 200 / `text/html` | Yes | 10 parsed items |
+| DepEd | 200 / `application/rss+xml; charset=UTF-8` | No | 10 parsed items |
+| PCO | 403 / `text/html; charset=UTF-8` | No | Fetch rejected before parsing |
+
+A normal Edge visit also returned 403 with an access challenge instead of the article list. No access workarounds were attempted. The PCO URL and `article h2 a` selector are unchanged; the selector remains unconfirmed. Before re-enabling PCO, check the selector on the actual article list and confirm the configured client can fetch and parse it.
+
+**Isolated local fallback verification.** With PCO disabled, an authenticated admin submitted a manual entry. The open public window changed from `Open` to `Suspended (official)` with the banner, without reload, in 2.34 seconds; four of four windows were suspended.
 
 ## D6 Leaflet with OpenStreetMap tiles
 
