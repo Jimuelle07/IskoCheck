@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Hosting;
+﻿using IskoCheck.Web.Services.Suspensions;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,12 +29,11 @@ public class IskoCheckWebApplicationFactory : WebApplicationFactory<Program>
         builder.ConfigureServices(services =>
         {
     
-            // TODO: restore once SuspensionPollingService exists (keeps tests off the network)
-            // // remove the suspension polling hosted service
-            // var hosted = services.Where(d =>
-            //     d.ServiceType == typeof(IHostedService) &&
-            //     d.ImplementationType == typeof(SuspensionPollingService)).ToList();
-            // foreach (var d in hosted) services.Remove(d);
+            // Keep tests off the network: tests call SuspensionPollingService.PollOnceAsync themselves.
+            var hosted = services.Where(d =>
+                d.ServiceType == typeof(IHostedService) &&
+                d.ImplementationType == typeof(SuspensionPollingService)).ToList();
+            foreach (var d in hosted) services.Remove(d);
 
             // fake clock
             services.RemoveAll<TimeProvider>();

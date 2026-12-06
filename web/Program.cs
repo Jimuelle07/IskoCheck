@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Services;
 using Microsoft.EntityFrameworkCore;
@@ -66,6 +67,9 @@ builder.Services.Configure<SuspensionsOptions>(
 builder.Services.AddHttpClient(SuspensionSourceFetcher.HttpClientName, client =>
     client.Timeout = TimeSpan.FromSeconds(30));
 builder.Services.AddSingleton<SuspensionSourceFetcher>();
+builder.Services.AddSingleton(sp =>
+    new SuspensionClassifier(sp.GetRequiredService<IOptions<SuspensionsOptions>>().Value.Keywords));
+builder.Services.AddHostedService<SuspensionPollingService>();
 
 var app = builder.Build();
 _ = app.Services.GetRequiredService<DeviceHasher>();

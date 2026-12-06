@@ -22,7 +22,8 @@ public class SuspensionSourceFetcher(IHttpClientFactory httpClientFactory, IOpti
         var client = httpClientFactory.CreateClient(HttpClientName);
         using var response = await client.GetAsync(source.Url, HttpCompletionOption.ResponseHeadersRead, ct);
         if (!response.IsSuccessStatusCode)
-            throw new SuspensionSourceException(source.Name, $"HTTP {(int)response.StatusCode} from {source.Url}.");
+            throw new SuspensionSourceException(
+                source.Name, $"HTTP {(int)response.StatusCode} from {source.Url}.", statusCode: response.StatusCode);
 
         // Bytes, not a string: the content type is ignored and the XML reader handles the BOM.
         var body = await response.Content.ReadAsByteArrayAsync(ct);

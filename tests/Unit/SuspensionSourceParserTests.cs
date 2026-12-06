@@ -46,7 +46,7 @@ public class SuspensionSourceParserTests
         var items = await fetcher.FetchAsync(Pup, CancellationToken.None);
 
         Assert.Equal(Pup.Url, Assert.Single(handler.Requests).AbsoluteUri);
-        Assert.Equal(2, items.Count);
+        Assert.Equal(3, items.Count);
         Assert.Equal("Suspension of Classes and Work in PUP Sta. Mesa, Manila", items[0].Title);
         Assert.Equal("http://www.pup.edu.ph/announcements/?go=fRwdbJKyCjk%3d", items[0].Link);
         Assert.Equal(new DateTime(2026, 6, 29, 0, 0, 0, DateTimeKind.Utc), items[0].PublishedAtUtc);
