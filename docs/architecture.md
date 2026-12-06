@@ -71,7 +71,7 @@ flowchart LR
     DB --> SQL["SQL Server 2025 (local instance or Docker)"]
     P["SuspensionPollingService"] --> CL["SuspensionClassifier"]
     CL --> P
-    P --> SRC["Official sources: PUP, DepEd, PCO"]
+    P --> SRC["Official source: PUP"]
     P --> DB
     P --> HUB["StatusHub at /hubs/status"]
     C --> HUB
@@ -170,22 +170,6 @@ Sample `Suspensions` section:
         "Format": "Rss",
         "ItemSelector": null,
         "Enabled": true
-      },
-      {
-        "Name": "DepEd News",
-        "SourceKind": "DepEd",
-        "Url": "https://www.deped.gov.ph/feed/",
-        "Format": "Rss",
-        "ItemSelector": null,
-        "Enabled": true
-      },
-      {
-        "Name": "PCO News Releases",
-        "SourceKind": "Malacanang",
-        "Url": "https://pco.gov.ph/news_releases/",
-        "Format": "Html",
-        "ItemSelector": "article h2 a",
-        "Enabled": false
       }
     ],
     "Keywords": {
@@ -197,7 +181,7 @@ Sample `Suspensions` section:
 }
 ```
 
-PCO is disabled after 403 responses; PUP and DepEd remain enabled. Use manual entry at `/Admin/Suspensions/Create` for the PCO gap. See [D5](decisions.md#d5-suspension-auto-poll-every-10-minutes-plus-add-only-manual-entry) for the verification and re-enabling requirements.
+Only PUP is polled. DepEd and Malacañang announcements are entered manually at `/Admin/Suspensions/Create`. See [D5](decisions.md#d5-suspension-auto-poll-every-10-minutes-plus-add-only-manual-entry) for the owner decision and source verification.
 
 ## Deployment scope
 

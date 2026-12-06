@@ -46,7 +46,7 @@ Rejected: PostgreSQL (team has no operational experience with it and no local in
 
 **Decision.** `SuspensionPollingService` is a `BackgroundService` with a `PeriodicTimer` of 10 minutes plus one run at startup, driven by the `Suspensions` config section. `SuspensionClassifier` decides whether an item is a suspension and which type and day it covers. Inserts are add-only: `/Admin/Suspensions/Create` (Admin only, `Origin=ManualEntry`) is the fallback and there is no edit or delete action anywhere. `ExternalId` (SHA-256 of the link, or of `SourceUrl` for manual rows) makes ingestion idempotent. A failing source logs `Suspension source {Name} failed: {status}` and the poll continues.
 
-**Consequence.** Ingested suspensions take effect immediately, with no admin confirmation. Accepted risk: a classifier false positive blocks every window on the board as `Suspended (official)` until `EndsAtUtc`, because suspensions cannot be edited or deleted. The keyword lists in `Suspensions:Keywords` are therefore the main mitigation and must be reviewed whenever a false positive is reported. PCO is disabled (`Enabled: false`); PUP and DepEd remain enabled, with manual entry covering the PCO gap.
+**Consequence.** Ingested suspensions take effect immediately, with no admin confirmation. Accepted risk: a classifier false positive blocks every window on the board as `Suspended (official)` until `EndsAtUtc`, because suspensions cannot be edited or deleted. The keyword lists in `Suspensions:Keywords` are therefore the main mitigation and must be reviewed whenever a false positive is reported. Only PUP is polled; DepEd and Malacañang announcements are entered manually.
 
 **Source verification (issue #53, 2026-12-06 ~05:18 UTC).** A once-only check using the configured named HTTP client and real fetcher + parser returned:
 
@@ -59,6 +59,8 @@ Rejected: PostgreSQL (team has no operational experience with it and no local in
 A normal Edge visit also returned 403 with an access challenge instead of the article list. No access workarounds were attempted. The PCO URL and `article h2 a` selector are unchanged; the selector remains unconfirmed. Before re-enabling PCO, check the selector on the actual article list and confirm the configured client can fetch and parse it.
 
 **Isolated local fallback verification.** With PCO disabled, an authenticated admin submitted a manual entry. The open public window changed from `Open` to `Suspended (official)` with the banner, without reload, in 2.34 seconds; four of four windows were suspended.
+
+**Owner decision (2026-12-06).** Poll only the PUP feed. DepEd was removed because it is a national/basic-ed feed, not PUP-specific; PCO was removed because it returned 403 with an access challenge and its selector could not be verified. DepEd and Malacañang announcements are entered manually at `/Admin/Suspensions/Create`. The `SuspensionSource` enum values (`Pup`, `DepEd`, `Malacanang`) are kept for stored rows and manual entry.
 
 ## D6 Leaflet with OpenStreetMap tiles
 
