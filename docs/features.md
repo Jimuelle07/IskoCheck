@@ -97,12 +97,16 @@ Both actions load active offices and their active windows (ordered by `SortOrder
 
 ### Rules and edge cases
 
-- **Every entry is sourced and aged.** The card always renders an official block with a source label and an age, plus a separate student-report block with its own label and age. This is FR-005 and BR-03.
+- **Every entry is sourced and aged.** Cards render official information separately from recent student reports, each with source and age; empty queues use one compact line. This is FR-005 and BR-03.
 - **The resolver is shared.** Board, window details and map all call the same `StatusResolver`; the algorithm is specified once in [F-003](#f-003-stale-status-handling) and referenced here rather than duplicated.
 - **Inactive entities are hidden.** Offices with `IsActive=false` and windows with `IsActive=false` are excluded; history rows for them remain.
 - **Suspension banner.** When a suspension is active, `BoardController` renders it above the cards container: `Official suspension · {SourceKind}` with the suspension title, age measured from `PublishedAtUtc`, and a link to `SourceUrl` (see [F-004](#f-004-official-suspension-override)).
 - **Live refresh.** On `windowUpdated(int serviceWindowId)` or `suspensionChanged()` the client refetches `GET /Board/Cards`, debounced 1 s, and swaps the cards container. It also refetches every 60 s regardless, which covers staleness flips that produce no event and SignalR reconnects. This satisfies the FSD freshness target of visible within 60 seconds of submission.
-- **Search and status filters.** Synced search controls above the board and in the sidebar filter offices and windows by name, combined with an office-status filter defaulting to All statuses. Active filters survive live refresh; the controls are hidden without JavaScript.
+- **Reachable controls.** A sticky search bar offers tolerant, task-aware search, one-tap status chips, office jump and expand/collapse controls. Desktop sidebar search focuses this same bar; other pages keep their search form.
+- **Readable on every device.** Compact phone cards, user-scaled text (at least 14px by default), and an expandable status legend explain official and student information without hover. Recent long or stopped queues add a disagreement summary.
+- **Desktop status explanations.** Hover or keyboard focus shows status meaning, freshness and student queue details; screen readers receive the status description directly. No tooltip on touch.
+- **Keep your place.** Filters and office expansion survive live refresh; returning from a window restores the board position. A floating Top link helps with long boards.
+- **Admin window status.** `/Admin/Windows` keeps management actions and Active/Inactive alongside **Office status** and **Student queue**, resolved from the same current data as the public board. Inactive windows or windows of inactive offices say **Not on public board**. The office filter applies to both initial rendering and the Admin-only `/Admin/Windows/BoardStatuses?officeId=…` refresh; live updates replace only status regions, preserving forms and focus. Both pages share the same events, 1-second debounce, 60-second fallback and reconnect catch-up. Failed or expired-session refreshes leave the current values intact; initial status also works without JavaScript.
 - **Anonymous only.** No login, no personal data, no write actions on the board.
 - **View models carry no identity.** Public view models never contain `PostedByUserId`, user name or email (FR-013); notes and titles are Razor-encoded, never `Html.Raw`.
 - **Suspension hides official state.** While a suspension is active the cards do not show the office state, note or cut-off flag; they show `Suspended (official)` instead (FR-008).
@@ -243,7 +247,7 @@ Initial sources:
 |---|---|---|---|---|
 | `PUP Announcements` | `Pup` | `https://www.pup.edu.ph/rss/announcements/?go=41` | `Rss` | Returns RSS 2.0 served as `text/html` with a UTF-8 BOM; the parser must not rely on content type |
 | `DepEd News` | `DepEd` | `https://www.deped.gov.ph/feed/` | `Rss` | Returns `application/rss+xml` |
-| `PCO News Releases` | `Malacanang` | `https://pco.gov.ph/news_releases/` | `Html` | Returned 403 to scripted requests on 2026-10-29; `ItemSelector` initial value `article h2 a` (unverified, confirm at M5) |
+| `PCO News Releases` | `Malacanang` | `https://pco.gov.ph/news_releases/` | `Html` | Disabled after 403 responses; `ItemSelector` remains `article h2 a` (unconfirmed). Re-enabling requirements: [D5](decisions.md#d5-suspension-auto-poll-every-10-minutes-plus-add-only-manual-entry). |
 
 `Services/Suspensions/SuspensionClassifier.cs` applies all case-insensitive keyword lists from config. An item is a suspension iff:
 
@@ -257,7 +261,7 @@ The effective day is the publish day in Asia/Manila, moved to the next day when 
 
 `ExternalId` = hex SHA-256 of the item link. A duplicate `ExternalId` is skipped, so repeated polls never duplicate a suspension. Fetched rows are saved with `Origin = AutoIngested`. After a new insert the service broadcasts `suspensionChanged()` on `/hubs/status`.
 
-Source failures are non-fatal: the poller logs `Suspension source {Name} failed: {status}` (or the exception) and continues with the remaining sources. If PCO still returns 403 at M5, set its `Enabled` to `false` in configuration and rely on manual entry; the board degrades to the two RSS sources, not to an empty suspension layer.
+Source failures are non-fatal: the poller logs `Suspension source {Name} failed: {status}` (or the exception) and continues with the remaining sources. PCO is disabled in configuration; PUP and DepEd remain enabled, with manual entry covering the PCO gap. See [D5](decisions.md#d5-suspension-auto-poll-every-10-minutes-plus-add-only-manual-entry) for the verification and re-enabling requirements.
 
 ### Manual fallback
 

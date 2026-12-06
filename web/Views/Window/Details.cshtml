@@ -10,18 +10,22 @@
     var decisionLabels = new (string Value, string Label)[] { ("Went", "Went"), ("DidNotGo", "Did not go"), ("WentLater", "Went later") };
 }
 
-<a class="btn btn-outline-brand back-link" asp-controller="Board" asp-action="Index">
-    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H5m4-4-4 4 4 4" /></svg>
-    Back to board
-</a>
-
 <div class="details-grid">
+    <a class="btn btn-outline-brand back-link" href="/">
+        <partial name="_Icon" model='"arrow-left"' />
+        Back to board
+    </a>
+
     <section class="ic-card details-status" aria-labelledby="window-heading">
         <p class="kicker">@kicker</p>
         <div class="window-card-head mb-2">
             <h1 id="window-heading" class="window-title fs-1">@Model.WindowName</h1>
             <partial name="_StatusPill" model="status" />
         </div>
+        @if (status.Summary is { } summary)
+        {
+            <p class="card-summary"><partial name="_Icon" model='"alert-circle"' /> @summary</p>
+        }
 
         <h2 id="official-status-heading" class="visually-hidden">Official status</h2>
         @if (status.SuspensionBanner is { } suspension)
@@ -64,7 +68,7 @@
                 <p class="student-line small text-muted">@status.StudentReport.AgeText · @status.StudentReport.CountText</p>
                 @if (status.StudentReport.ConflictNote is { } conflict)
                 {
-                    <p class="student-conflict">@conflict</p>
+                    <p class="student-conflict"><partial name="_Icon" model='"alert-circle"' />@conflict</p>
                 }
             }
             else
@@ -89,7 +93,7 @@
                 </div>
                 <button class="btn btn-brand btn-arrow btn-block" type="submit">
                     <span>Submit report</span>
-                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" /></svg>
+                    <partial name="_Icon" model='"arrow-right"' />
                 </button>
             </fieldset>
         </form>
@@ -104,9 +108,9 @@
                 <legend class="visually-hidden">Did the status match what you saw?</legend>
                 <div class="choice-grid">
                     <button class="choice-btn @(Model.Matched == true ? "is-selected" : null)" type="submit" name="Matched" value="true"
-                            aria-pressed="@(confirmed ? (Model.Matched == true ? "true" : "false") : null)" aria-label="Went today: matched"><small>Went today:</small><strong>matched</strong></button>
+                            aria-pressed="@(confirmed ? (Model.Matched == true ? "true" : "false") : null)" aria-label="Went today: matched"><small>Went today:</small><strong>matched</strong><span class="selection-check"><partial name="_Icon" model='"check"' /></span></button>
                     <button class="choice-btn @(Model.Matched == false ? "is-selected" : null)" type="submit" name="Matched" value="false"
-                            aria-pressed="@(confirmed ? (Model.Matched == false ? "true" : "false") : null)" aria-label="Went today: didn’t match"><small>Went today:</small><strong>didn’t match</strong></button>
+                            aria-pressed="@(confirmed ? (Model.Matched == false ? "true" : "false") : null)" aria-label="Went today: didn’t match"><small>Went today:</small><strong>didn’t match</strong><span class="selection-check"><partial name="_Icon" model='"check"' /></span></button>
                 </div>
             </fieldset>
         </form>
@@ -129,10 +133,14 @@
                     {
                         var chosen = Model.Decision == value;
                         <button class="decision-btn @(chosen ? "is-selected" : null)" type="submit" name="Value" value="@value"
-                                aria-pressed="@(Model.Decision is null ? null : chosen ? "true" : "false")">@label</button>
+                                aria-pressed="@(Model.Decision is null ? null : chosen ? "true" : "false")">@label<span class="selection-check"><partial name="_Icon" model='"check"' /></span></button>
                     }
                 </div>
             </fieldset>
         </form>
     </section>
 </div>
+
+@section Scripts {
+    <script src="~/js/window-details.js" asp-append-version="true"></script>
+}

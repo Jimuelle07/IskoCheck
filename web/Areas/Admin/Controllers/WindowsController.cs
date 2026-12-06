@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.ViewModels.Admin;
+using IskoCheck.Web.Services;
 
 namespace IskoCheck.Web.Areas.Admin.Controllers;
 
@@ -16,10 +17,12 @@ public class WindowsController : Controller
     private const string DuplicateNameMessage = "A window with this name already exists in the selected office.";
 
     private readonly AppDbContext _db;
+    private readonly WindowStatusLoader _statuses;
 
-    public WindowsController(AppDbContext db)
+    public WindowsController(AppDbContext db, WindowStatusLoader statuses)
     {
         _db = db;
+        _statuses = statuses;
     }
 
     [HttpGet]
@@ -28,27 +31,7 @@ public class WindowsController : Controller
         var officeOptions = await LoadOfficeOptionsAsync();
         officeOptions.Insert(0, new SelectListItem { Value = string.Empty, Text = "All offices" });
 
-        var query = _db.ServiceWindows.AsNoTracking();
-        if (officeId is not null)
-        {
-            query = query.Where(w => w.OfficeId == officeId);
-        }
-
-        var windows = await query
-            .OrderBy(w => w.Office!.Name)
-            .ThenBy(w => w.SortOrder)
-            .ThenBy(w => w.Name)
-            .Select(w => new WindowListItemViewModel
-            {
-                Id = w.Id,
-                OfficeId = w.OfficeId,
-                OfficeName = w.Office!.Name,
-                Name = w.Name,
-                RoleLabel = w.RoleLabel,
-                SortOrder = w.SortOrder,
-                IsActive = w.IsActive
-            })
-            .ToListAsync();
+        var windows = await LoadWindowsAsync(officeId);
 
         var model = new WindowIndexViewModel
         {
@@ -58,6 +41,39 @@ public class WindowsController : Controller
         };
 
         return View(model);
+    }
+
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> BoardStatuses(int? officeId)
+    {
+        var windows = await LoadWindowsAsync(officeId);
+        Response.Headers["X-Admin-Window-Statuses"] = "1";
+        return PartialView("_BoardStatuses", windows);
+    }
+
+    private async Task<List<WindowListItemViewModel>> LoadWindowsAsync(int? officeId)
+    {
+        var query = _db.ServiceWindows.AsNoTracking().Include(w => w.Office).AsQueryable();
+        if (officeId is not null)
+            query = query.Where(w => w.OfficeId == officeId);
+
+        var windows = await query.OrderBy(w => w.Office!.Name)
+            .ThenBy(w => w.SortOrder).ThenBy(w => w.Name).ToListAsync();
+        var snapshot = await _statuses.LoadAsync(
+            windows.Where(w => w.IsActive && w.Office!.IsActive).ToList());
+        var statuses = snapshot.Windows.ToDictionary(w => w.Window.Id, w => w.Status);
+        return windows.Select(w => new WindowListItemViewModel
+        {
+            Id = w.Id,
+            OfficeId = w.OfficeId,
+            OfficeName = w.Office!.Name,
+            Name = w.Name,
+            RoleLabel = w.RoleLabel,
+            SortOrder = w.SortOrder,
+            IsActive = w.IsActive,
+            BoardStatus = statuses.GetValueOrDefault(w.Id)
+        }).ToList();
     }
 
     [HttpGet]

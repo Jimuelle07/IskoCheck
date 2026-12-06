@@ -15,7 +15,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#7b1230" />
     <title>@ViewData["Title"] - IskoCheck</title>
-    <script type="importmap"></script>
     <link rel="icon" type="image/png" href="~/img/iskocheck-logo.png" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -35,11 +34,17 @@
             <nav class="side-nav">
                 <a class="side-link @(onBoard ? "active" : null)" asp-area="" asp-controller="Board" asp-action="Index"
                    aria-current="@(onBoard ? "page" : null)" title="Status board">
-                    <svg class="icon-solid" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1" /><rect x="11" y="3" width="6" height="6" rx="1" /><rect x="3" y="11" width="6" height="6" rx="1" /><rect x="11" y="11" width="6" height="6" rx="1" /></svg>
+                    <partial name="_Icon" model='"grid"' />
                     <span class="side-label">Status board</span>
                 </a>
+                <button type="button" class="side-link sidebar-filter-toggle" id="sidebar-board-toggle" aria-expanded="false"
+                        aria-controls="sidebar-board-form" title="Search &amp; filter" hidden>
+                    <partial name="_Icon" model='"search"' />
+                    <span class="side-label">Search &amp; filter</span>
+                </button>
                 <form id="sidebar-board-form" class="sidebar-board-filters" method="get"
                       asp-area="" asp-controller="Board" asp-action="Index" role="search" aria-label="Status board" hidden>
+                    <div class="sidebar-filter-content">
                     <label for="sidebar-board-search">Search offices and windows</label>
                     <input type="search" id="sidebar-board-search" name="q" class="form-control" placeholder="Office or window" autocomplete="off" />
                     <label for="sidebar-board-status">Office status</label>
@@ -50,13 +55,14 @@
                     {
                         <button type="submit" class="btn btn-outline-brand">Search board</button>
                     }
+                    </div>
                 </form>
 
                 @if (isRep)
                 {
                     <p class="side-heading side-label">Office rep</p>
                     <a class="side-link @(area == "Rep" ? "active" : null)" asp-area="Rep" asp-controller="Status" asp-action="Index" title="Post status">
-                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16h3l8.5-8.5-3-3L4 13v3Z" /><path d="m11 6 3 3" /></svg>
+                        <partial name="_Icon" model='"pencil"' />
                         <span class="side-label">Post status</span>
                     </a>
                 }
@@ -64,23 +70,23 @@
                 {
                     <p class="side-heading side-label">Admin</p>
                     <a class="side-link @(area == "Admin" && controller == "Offices" ? "active" : null)" asp-area="Admin" asp-controller="Offices" asp-action="Index" title="Offices">
-                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17h14M4.5 17V8L10 4l5.5 4v9" /><path d="M8 17v-4h4v4" /></svg>
+                        <partial name="_Icon" model='"building"' />
                         <span class="side-label">Offices</span>
                     </a>
                     <a class="side-link @(area == "Admin" && controller == "Windows" ? "active" : null)" asp-area="Admin" asp-controller="Windows" asp-action="Index" title="Windows">
-                        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="3.5" width="13" height="13" rx="1.5" /><path d="M10 3.5v13M3.5 10h13" /></svg>
+                        <partial name="_Icon" model='"window"' />
                         <span class="side-label">Windows</span>
                     </a>
                     <a class="side-link @(area == "Admin" && controller == "Users" ? "active" : null)" asp-area="Admin" asp-controller="Users" asp-action="Index" title="Users">
-                        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3" /><path d="M4 17c.7-3 3-4.5 6-4.5s5.3 1.5 6 4.5" /></svg>
+                        <partial name="_Icon" model='"users"' />
                         <span class="side-label">Users</span>
                     </a>
                     <a class="side-link @(area == "Admin" && controller == "Suspensions" ? "active" : null)" asp-area="Admin" asp-controller="Suspensions" asp-action="Index" title="Suspensions">
-                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3 2.5 16.5h15L10 3Z" /><path d="M10 8v4M10 14.2v.1" /></svg>
+                        <partial name="_Icon" model='"alert-triangle"' />
                         <span class="side-label">Suspensions</span>
                     </a>
                     <a class="side-link @(area == "Admin" && controller == "Settings" ? "active" : null)" asp-area="Admin" asp-controller="Settings" asp-action="Index" title="Settings">
-                        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.5" /><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6" /></svg>
+                        <partial name="_Icon" model='"settings"' />
                         <span class="side-label">Settings</span>
                     </a>
                 }
@@ -91,15 +97,15 @@
                 {
                     <form method="post" asp-area="" asp-controller="Account" asp-action="Logout">
                         <button type="submit" class="btn btn-outline-brand side-action" title="Log out">
-                            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4H4.5v12H8M12 6.5 15.5 10 12 13.5M15.5 10H7.5" /></svg>
+                            <partial name="_Icon" model='"sign-out"' />
                             <span class="side-label">Log out</span>
                         </button>
                     </form>
                 }
                 else
                 {
-                    <a class="btn btn-brand side-action" asp-area="" asp-controller="Account" asp-action="Login" title="Staff sign in">
-                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" /></svg>
+                    <a class="btn btn-outline-brand side-action" asp-area="" asp-controller="Account" asp-action="Login" title="Staff sign in">
+                        <partial name="_Icon" model='"sign-in"' />
                         <span class="side-label">Staff sign in</span>
                     </a>
                 }
@@ -111,16 +117,15 @@
         <div class="app-main">
             @if (minimalChrome)
             {
-                <header class="auth-bar">
-                    <a class="brand" asp-area="" asp-controller="Board" asp-action="Index" aria-label="IskoCheck status board">
+                <div class="auth-actions">
+                    <a class="brand" asp-area="" asp-controller="Board" asp-action="Index" aria-label="Back to status board">
                         <img src="~/img/iskocheck-logo.png" alt="" width="34" height="31" />
-                        <span>IskoCheck</span>
                     </a>
                     <a class="btn btn-outline-brand btn-sm" asp-area="" asp-controller="Board" asp-action="Index">
-                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H5m4-4-4 4 4 4" /></svg>
+                        <partial name="_Icon" model='"arrow-left"' />
                         Back<span class="visually-hidden"> to the status board</span>
                     </a>
-                </header>
+                </div>
             }
             else
             {
@@ -158,9 +163,9 @@
                     }
                     else
                     {
-                        <a class="btn btn-brand btn-arrow" asp-area="" asp-controller="Account" asp-action="Login">
+                        <a class="btn btn-outline-brand btn-arrow" asp-area="" asp-controller="Account" asp-action="Login">
                             Staff sign in
-                            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" /></svg>
+                            <partial name="_Icon" model='"arrow-right"' />
                         </a>
                     }
                 </div>
@@ -171,14 +176,7 @@
                 @RenderBody()
             </main>
 
-            @if (minimalChrome)
-            {
-            <footer class="app-footer">
-                <p class="mb-1">Not an official PUP service</p>
-                <p class="mb-0 d-lg-none">No student sign-in required</p>
-            </footer>
-            }
-            else
+            @if (!minimalChrome)
             {
             <footer class="site-footer">
                 <img class="footer-art" src="~/img/footer-campus.svg" asp-append-version="true" alt="" width="1240" height="300" loading="lazy" decoding="async" draggable="false" />
@@ -187,11 +185,11 @@
                         <div class="footer-campus">
                             <p class="footer-name">Polytechnic University of the Philippines</p>
                             <p class="footer-line">
-                                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5s5-4.6 5-8.7a5 5 0 0 0-10 0c0 4.1 5 8.7 5 8.7Z" /><circle cx="10" cy="8.8" r="1.8" /></svg>
+                                <partial name="_Icon" model='"map-pin"' />
                                 <span>A. Mabini Campus, Anonas St., Sta. Mesa, Manila 1016</span>
                             </p>
                             <p class="footer-line footer-phones">
-                                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.2 3.5h2l1 3-1.5 1.2a8 8 0 0 0 4.6 4.6l1.2-1.5 3 1v2a1.7 1.7 0 0 1-1.8 1.7A12.5 12.5 0 0 1 4.5 5.3a1.7 1.7 0 0 1 1.7-1.8Z" /></svg>
+                                <partial name="_Icon" model='"phone"' />
                                 <span class="visually-hidden">Trunk lines</span>
                                 <a href="tel:+63253351787">(02) 5335-1787</a>
                                 <a href="tel:+63253351777">(02) 5335-1777</a>
@@ -200,11 +198,11 @@
                         <nav class="footer-official" aria-labelledby="footer-official">
                             <h2 class="footer-heading" id="footer-official">Official PUP pages</h2>
                             <ul class="footer-links">
-                                <li><a href="https://www.pup.edu.ph/" rel="external">Website<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 13 13.5 6.5M8 6.5h5.5V12" /></svg></a></li>
-                                <li><a href="https://www.pup.edu.ph/announcements/" rel="external">Announcements<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 13 13.5 6.5M8 6.5h5.5V12" /></svg></a></li>
-                                <li><a href="https://www.pup.edu.ph/about/contactinformation" rel="external">Contact directory<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 13 13.5 6.5M8 6.5h5.5V12" /></svg></a></li>
-                                <li><a href="https://sisstudents.pup.edu.ph/" rel="external">Student portal (SIS)<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 13 13.5 6.5M8 6.5h5.5V12" /></svg></a></li>
-                                <li><a href="https://www.facebook.com/ThePUPOfficial" rel="external">Facebook<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 13 13.5 6.5M8 6.5h5.5V12" /></svg></a></li>
+                                <li><a href="https://www.pup.edu.ph/" rel="external">Website<partial name="_Icon" model='"external"' /></a></li>
+                                <li><a href="https://www.pup.edu.ph/announcements/" rel="external">Announcements<partial name="_Icon" model='"external"' /></a></li>
+                                <li><a href="https://www.pup.edu.ph/about/contactinformation" rel="external">Contact directory<partial name="_Icon" model='"external"' /></a></li>
+                                <li><a href="https://sisstudents.pup.edu.ph/" rel="external">Student portal (SIS)<partial name="_Icon" model='"external"' /></a></li>
+                                <li><a href="https://www.facebook.com/ThePUPOfficial" rel="external">Facebook<partial name="_Icon" model='"external"' /></a></li>
                             </ul>
                         </nav>
                     </div>
@@ -216,10 +214,13 @@
                         <p>&copy; @Clock.Today().Year IskoCheck</p>
                         <a href="https://www.openstreetmap.org/copyright" rel="external">Map &copy; OpenStreetMap contributors</a>
                         @await RenderSectionAsync("PhotoUtilities", required: false)
-                        <a class="footer-top" href="#top">
-                            Back to top
-                            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9" /></svg>
-                        </a>
+                        @if (!string.IsNullOrEmpty(area) || controller != "Board")
+                        {
+                            <a class="footer-top" href="#top">
+                                Back to top
+                                <partial name="_Icon" model='"arrow-up"' />
+                            </a>
+                        }
                     </div>
                 </div>
             </footer>

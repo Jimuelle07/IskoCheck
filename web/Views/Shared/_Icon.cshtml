@@ -1,0 +1,92 @@
+@model string
+<svg class="ic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    @switch (Model)
+    {
+        case "grid":
+            <rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" />
+            break;
+        case "search":
+            <circle cx="10.5" cy="10.5" r="7" /><path d="m16 16 4.5 4.5" />
+            break;
+        case "filter-sliders":
+            <path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10" /><circle cx="9" cy="6" r="2" /><circle cx="15" cy="12" r="2" /><circle cx="9" cy="18" r="2" />
+            break;
+        case "pencil":
+            <path d="m4 16 12-12a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Zm9-9 3 3M11 21h10" />
+            break;
+        case "building":
+            <rect x="4" y="3" width="16" height="18" rx="2" /><path d="M9 21v-6h6v6M8 7h1m6 0h1M8 11h1m6 0h1" />
+            break;
+        case "window":
+            <rect x="3" y="3" width="18" height="18" rx="3" /><path d="M12 3v18M3 12h18" />
+            break;
+        case "users":
+            <circle cx="9" cy="8" r="3" /><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m3 10v-2a6 6 0 0 0-2-4.5" />
+            break;
+        case "user":
+            <circle cx="12" cy="7" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2" />
+            break;
+        case "alert-triangle":
+            <path d="m10.3 4-7.5 14A2 2 0 0 0 4.6 21h14.8a2 2 0 0 0 1.8-3l-7.5-14a1.9 1.9 0 0 0-3.4 0ZM12 9v5m0 3h.01" />
+            break;
+        case "settings":
+            <path d="m9 3-.5 2.4-2 .9-2.1-.8-2 3.5 1.7 1.7v2.6L2.4 15l2 3.5 2.1-.8 2 .9L9 21h6l.5-2.4 2-.9 2.1.8 2-3.5-1.7-1.7v-2.6L21.6 9l-2-3.5-2.1.8-2-.9L15 3H9Z" /><circle cx="12" cy="12" r="3" />
+            break;
+        case "sign-in":
+            <path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5M3 12h12m-4-4 4 4-4 4" />
+            break;
+        case "sign-out":
+            <path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M9 12h12m-4-4 4 4-4 4" />
+            break;
+        case "key":
+            <circle cx="8" cy="8" r="5" /><path d="m11.5 11.5 9 9m-4-4 2-2m-5-1 2-2" />
+            break;
+        case "map-pin":
+            <path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" />
+            break;
+        case "phone":
+            <path d="m8 3 2 5-3 2a14 14 0 0 0 7 7l2-3 5 2v3a2 2 0 0 1-2 2A18 18 0 0 1 3 5a2 2 0 0 1 2-2h3Z" />
+            break;
+        case "external":
+            <path d="M14 3h7v7m0-7L10 14M10 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-4" />
+            break;
+        case "arrow-up":
+            <path d="M12 21V3m-7 7 7-7 7 7" />
+            break;
+        case "arrow-left":
+            <path d="M21 12H3m7-7-7 7 7 7" />
+            break;
+        case "arrow-right":
+            <path d="M3 12h18m-7-7 7 7-7 7" />
+            break;
+        case "chevron-right":
+            <path d="m9 5 7 7-7 7" />
+            break;
+        case "chevron-down":
+            <path d="m5 9 7 7 7-7" />
+            break;
+        case "clock":
+            <circle cx="12" cy="12" r="9" /><path d="M12 6v6l4 2" />
+            break;
+        case "info":
+            <circle cx="12" cy="12" r="9" /><path d="M12 11v6m0-10h.01" />
+            break;
+        case "alert-circle":
+            <circle cx="12" cy="12" r="9" /><path d="M12 6v7m0 4h.01" />
+            break;
+        case "check":
+            <path d="m4 12 5 5L20 6" />
+            break;
+        case "status-limited":
+            <circle cx="12" cy="12" r="9" /><path d="M7 12h10" />
+            break;
+        case "x-circle":
+            <circle cx="12" cy="12" r="9" /><path d="m9 9 6 6m0-6-6 6" />
+            break;
+        case "help-circle":
+            <circle cx="12" cy="12" r="9" /><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .8-1 1.7m0 3.5h.01" />
+            break;
+        default:
+            throw new ArgumentOutOfRangeException(nameof(Model), Model, "Unknown icon name.");
+    }
+</svg>
