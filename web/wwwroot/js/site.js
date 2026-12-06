@@ -3,12 +3,27 @@
   const shell = document.querySelector('.app-shell');
   const toggle = document.getElementById('sidebar-toggle');
   if (!shell || !toggle) return;
+  const filterToggle = document.getElementById('sidebar-board-toggle');
+  const filterForm = document.getElementById('sidebar-board-form');
+  const search = document.getElementById('sidebar-board-search');
+  const status = document.getElementById('sidebar-board-status');
+  let filterOpen = false;
+  let focusTimer;
+
+  const syncDisclosure = () => {
+    const open = filterOpen && !filterToggle.hidden && !shell.classList.contains('sidebar-collapsed');
+    filterForm.classList.toggle('is-open', open);
+    filterForm.inert = !open;
+    filterToggle.setAttribute('aria-expanded', String(open));
+    filterToggle.classList.toggle('active', open);
+  };
 
   const KEY = 'ic-sidebar-collapsed';
   const apply = (collapsed) => {
     shell.classList.toggle('sidebar-collapsed', collapsed);
     toggle.setAttribute('aria-expanded', String(!collapsed));
     toggle.title = collapsed ? 'Expand menu' : 'Collapse menu';
+    syncDisclosure();
   };
 
   // Restore without animating, then re-enable transitions on the next frame.
@@ -21,13 +36,34 @@
     apply(collapsed);
     localStorage.setItem(KEY, collapsed ? '1' : '0');
   });
+
+  const params = new URL(window.location.href).searchParams;
+  search.value = params.get('q') || '';
+  status.value = params.get('status') || '';
+  filterOpen = !!(search.value.trim() || (params.get('status') || '').trim());
+  filterForm.hidden = false;
+  if (!document.getElementById('board-cards')) filterToggle.hidden = false;
+  syncDisclosure();
+  new MutationObserver(syncDisclosure).observe(filterToggle, { attributes: true, attributeFilter: ['hidden'] });
+  filterToggle.addEventListener('click', () => {
+    clearTimeout(focusTimer);
+    const collapsed = shell.classList.contains('sidebar-collapsed');
+    filterOpen = collapsed || !filterOpen;
+    if (collapsed) {
+      apply(false);
+      localStorage.setItem(KEY, '0');
+    }
+    syncDisclosure();
+    if (filterOpen) {
+      const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0
+        : parseFloat(getComputedStyle(shell).getPropertyValue('--ic-sidebar-dur')) + 100;
+      focusTimer = setTimeout(() => {
+        if (!filterForm.inert) search.focus({ preventScroll: true });
+      }, duration);
+    }
+  });
 })();
 
-// Board filters require JavaScript; offboard they submit a normal GET navigation.
-(() => {
-  const form = document.getElementById('sidebar-board-form');
-  if (form && !document.getElementById('board-cards')) form.hidden = false;
-})();
 
 (() => {
   document.addEventListener('submit', (e) => {

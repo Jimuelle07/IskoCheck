@@ -48,10 +48,11 @@ else
                     var titleName = separatorAt < 0 ? card.WindowName : card.WindowName[(separatorAt + 3)..];
 
                     <article class="ic-card window-card state-@status.State.ToString().ToLowerInvariant()" data-window-id="@card.WindowId" data-search="@($"{card.WindowName} {card.WindowDescription}")">
+                        <p class="card-explanation" id="card-explain-@card.WindowId" hidden>@status.Explanation</p>
                         <div class="window-card-body">
                             <div class="window-card-header">
                                 <h3 class="window-title">
-                                    <a class="stretched-link" href="/Window/@card.WindowId">
+                                    <a class="stretched-link" href="/Window/@card.WindowId" aria-describedby="card-explain-@card.WindowId">
                                         @if (titleNumber is not null)
                                         {
                                             <span class="title-number">@titleNumber</span><span class="visually-hidden"> – </span>

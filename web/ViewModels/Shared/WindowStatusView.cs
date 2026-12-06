@@ -46,6 +46,15 @@ public class WindowStatusView
     public int WindowId { get; init; }
     public string WindowName { get; init; } = string.Empty;
     public DisplayState State { get; init; }
+    public string Explanation => State switch
+    {
+        DisplayState.Open => "The office says this window is serving now.",
+        DisplayState.Limited => "The office says this window is serving with limits. Check the note.",
+        DisplayState.Closed => "The office says this window is not serving now.",
+        DisplayState.Unconfirmed => "There is no current office update, so today’s status is not confirmed.",
+        DisplayState.Suspended => "An official suspension is in effect, so office status is hidden.",
+        _ => throw new ArgumentOutOfRangeException(nameof(State))
+    };
     public string Label { get; init; } = string.Empty;
     public string? SourceLine { get; init; }
     public string AgeText { get; init; } = string.Empty;
