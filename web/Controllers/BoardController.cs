@@ -12,18 +12,8 @@ namespace IskoCheck.Web.Controllers;
 [AllowAnonymous]
 public class BoardController : Controller
 {
-    private const int SettingsId = 1;
-
-    private static readonly SystemSettings DefaultSettings = new()
-    {
-        Id = SettingsId,
-        StalenessThresholdMinutes = 240,
-        ServiceHoursStart = new TimeOnly(8, 0),
-        ServiceHoursEnd = new TimeOnly(17, 0)
-    };
-
     private readonly AppDbContext _db;
-    private readonly StatusResolver _resolver;
+    private readonly WindowStatusLoader _loader;
     private readonly ClockService _clock;
     private readonly TimeProvider _time;
 
@@ -31,13 +21,13 @@ public class BoardController : Controller
 
     public BoardController(
         AppDbContext db,
-        StatusResolver resolver,
+        WindowStatusLoader loader,
         ClockService clock,
         TimeProvider time,
         DeviceHasher hasher)
     {
         _db = db;
-        _resolver = resolver;
+        _loader = loader;
         _clock = clock;
         _time = time;
         _hasher = hasher;
@@ -66,71 +56,17 @@ public class BoardController : Controller
 
     private async Task<BoardViewModel> LoadBoardAsync()
     {
-        var nowUtc = _time.GetUtcNow().UtcDateTime;
-        var today = _clock.Today();
+        var snapshot = await _loader.LoadAsync();
 
-        var windows = await _db.ServiceWindows.AsNoTracking()
-            .Include(w => w.Office)
-            .Where(w => w.IsActive && w.Office!.IsActive)
-            .OrderBy(w => w.Office!.SortOrder).ThenBy(w => w.Office!.Name)
-            .ThenBy(w => w.SortOrder).ThenBy(w => w.Name)
-            .ToListAsync();
-
-        var windowIds = windows.Select(w => w.Id).ToList();
-
-        var latestPosts = (await _db.OfficeStatuses.AsNoTracking()
-            .Where(s => windowIds.Contains(s.ServiceWindowId))
-            .Where(s => !_db.OfficeStatuses.Any(n =>
-                n.ServiceWindowId == s.ServiceWindowId
-                && (n.PostedAtUtc > s.PostedAtUtc
-                    || (n.PostedAtUtc == s.PostedAtUtc && n.Id > s.Id))))
-            .ToListAsync())
-            .ToDictionary(s => s.ServiceWindowId);
-
-        var latestReports = (await _db.QueueReports.AsNoTracking()
-            .Where(r => windowIds.Contains(r.ServiceWindowId))
-            .Where(r => !_db.QueueReports.Any(n =>
-                n.ServiceWindowId == r.ServiceWindowId
-                && (n.CreatedAtUtc > r.CreatedAtUtc
-                    || (n.CreatedAtUtc == r.CreatedAtUtc && n.Id > r.Id))))
-            .ToListAsync())
-            .ToDictionary(r => r.ServiceWindowId);
-
-        var reportCounts = await _db.QueueReports.AsNoTracking()
-            .Where(r => windowIds.Contains(r.ServiceWindowId) && r.ServiceDate == today)
-            .GroupBy(r => r.ServiceWindowId)
-            .Select(g => new { WindowId = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.WindowId, x => x.Count);
-
-        var active = await _db.Suspensions.AsNoTracking()
-            .Where(s => s.StartsAtUtc <= nowUtc && s.EndsAtUtc > nowUtc)
-            .OrderByDescending(s => s.PublishedAtUtc).ThenByDescending(s => s.Id)
-            .FirstOrDefaultAsync();
-
-        var settings = await _db.SystemSettings.AsNoTracking()
-            .SingleOrDefaultAsync(s => s.Id == SettingsId) ?? DefaultSettings;
-
-        var cards = windows.Select(w => new BoardCardViewModel
+        var cards = snapshot.Windows.Select(w => new BoardCardViewModel
         {
-            WindowId = w.Id,
-            OfficeName = w.Office!.Name,
-            WindowName = w.Name,
-            WindowDescription = w.Description,
-            Status = _resolver.Resolve(
-                w,
-                latestPosts.GetValueOrDefault(w.Id),
-                active,
-                latestReports.GetValueOrDefault(w.Id),
-                reportCounts.GetValueOrDefault(w.Id),
-                nowUtc,
-                settings)
+            WindowId = w.Window.Id,
+            OfficeName = w.Window.Office!.Name,
+            WindowName = w.Window.Name,
+            WindowDescription = w.Window.Description,
+            Status = w.Status
         }).ToList();
 
-        // Resolve the banner on its own so it still shows when there are no windows.
-        var banner = active is null
-            ? null
-            : _resolver.Resolve(new ServiceWindow(), null, active, null, 0, nowUtc, settings).SuspensionBanner;
-
-        return new BoardViewModel { Banner = banner, Cards = cards };
+        return new BoardViewModel { Banner = snapshot.Banner, Cards = cards };
     }
 }

@@ -187,11 +187,7 @@ public class WindowController : Controller
             .ThenByDescending(s => s.Id)
             .FirstOrDefaultAsync();
 
-        var activeSuspension = await _db.Suspensions.AsNoTracking()
-            .Where(s => s.StartsAtUtc <= nowUtc && s.EndsAtUtc > nowUtc)
-            .OrderByDescending(s => s.PublishedAtUtc)
-            .ThenByDescending(s => s.Id)
-            .FirstOrDefaultAsync();
+        var activeSuspension = await _db.Suspensions.AsNoTracking().ActiveAt(nowUtc).FirstOrDefaultAsync();
 
         var latestReport = await _db.QueueReports.AsNoTracking()
             .Where(r => r.ServiceWindowId == id)
