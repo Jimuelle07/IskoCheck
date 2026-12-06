@@ -36,7 +36,8 @@
   function applyFilter() {
     const groups = container.querySelectorAll('.office-group');
     searchWrap.hidden = groups.length === 0;
-    if (sidebarForm) sidebarForm.hidden = groups.length === 0;
+    const sidebarToggle = document.getElementById('sidebar-board-toggle');
+    if (sidebarToggle) sidebarToggle.hidden = groups.length === 0;
     if (groups.length === 0) {
       searchEmpty.hidden = true;
       searchEmpty.textContent = '';

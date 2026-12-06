@@ -12,6 +12,7 @@
             <img src="~/img/campus/entrance.webp" asp-append-version="true" width="960" height="420" alt="" draggable="false" />
         </div>
     </div>
+    <div class="hero-slide-hint" aria-hidden="true"><span></span><span></span><span></span></div>
     <p class="hero-campus">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s-5.5-5.2-5.5-9.5a5.5 5.5 0 0 1 11 0C15.5 12.8 10 18 10 18Z" /><circle cx="10" cy="8.5" r="2" /></svg>
         PUP Sta. Mesa
@@ -42,6 +43,7 @@
 <div id="board-cards" data-cards-url="@Url.Action("Cards", "Board")">
     <partial name="_Cards" model="Model" />
 </div>
+<div id="card-tooltip" class="card-tooltip" aria-hidden="true"></div>
 
 @section PhotoUtilities {
     <a href="~/img/campus/credits.txt">Campus photography</a>
@@ -53,4 +55,5 @@
     <script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
     <script src="~/js/status-refresh.js" asp-append-version="true"></script>
     <script src="~/js/board.js" asp-append-version="true"></script>
+    <script src="~/js/card-hover.js" asp-append-version="true"></script>
 }
