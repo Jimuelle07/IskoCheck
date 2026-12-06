@@ -108,6 +108,51 @@ public class OfficesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpGet("/Admin/Offices/{id:int}/Pin")]
+    public async Task<IActionResult> Pin([FromRoute] int id)
+    {
+        var office = await _db.Offices.AsNoTracking().SingleOrDefaultAsync(o => o.Id == id);
+        if (office is null)
+        {
+            return NotFound();
+        }
+
+        return View(new OfficePinViewModel
+        {
+            OfficeId = office.Id,
+            OfficeName = office.Name,
+            Latitude = office.Latitude,
+            Longitude = office.Longitude
+        });
+    }
+
+    [HttpPost("/Admin/Offices/{id:int}/Pin"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Pin([FromRoute] int id, OfficePinViewModel model)
+    {
+        var office = await _db.Offices.SingleOrDefaultAsync(o => o.Id == id);
+        if (office is null)
+        {
+            return NotFound();
+        }
+
+        model.OfficeId = office.Id;
+        model.OfficeName = office.Name;
+        if (!ModelState.IsValid)
+        {
+            // Keep the map at the saved pin; inputs retain attempted values through ModelState.
+            model.Latitude = office.Latitude;
+            model.Longitude = office.Longitude;
+            return View(model);
+        }
+
+        office.Latitude = model.Latitude;
+        office.Longitude = model.Longitude;
+        await _db.SaveChangesAsync();
+
+        TempData["StatusMessage"] = string.Format(UpdatedMessage, office.Name);
+        return RedirectToAction(nameof(Index));
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public Task<IActionResult> Deactivate(int id) => SetActiveAsync(id, false, DeactivatedMessage);
 

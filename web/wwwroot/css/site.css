@@ -2677,6 +2677,12 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
     min-height: 320px;
 }
 
+#admin-pin-map {
+    width: 100%;
+    height: 50vh;
+    min-height: 280px;
+}
+
 :root {
     --map-status-open: #198754;
     --map-status-limited: #d97706;
