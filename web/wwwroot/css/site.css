@@ -577,7 +577,10 @@ fieldset:disabled .choice-btn.is-selected {
 }
 
 .side-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 1rem; }
-.side-bottom .side-foot { margin: 0; padding-left: .95rem; font-size: .72rem; white-space: nowrap; overflow: hidden; }
+.side-bottom .side-foot {
+  margin: 0; padding-left: .95rem; font-size: .875rem; line-height: 1.5;
+  block-size: calc(3em + 1rem + 1px); overflow: hidden; white-space: normal;
+}
 .side-action {
   display: flex; align-items: center; justify-content: flex-start; gap: .6rem; width: 100%;
   min-height: 44px; font-size: .875rem; padding: .4rem .9rem; white-space: nowrap; overflow: hidden;
@@ -602,6 +605,7 @@ fieldset:disabled .choice-btn.is-selected {
     transition: opacity 100ms var(--ic-sidebar-ease), transform 100ms var(--ic-sidebar-ease), visibility 0s 100ms;
   }
   .sidebar-collapsed .side-foot .side-label { visibility: visible; }
+  .sidebar-collapsed .side-bottom .side-foot { white-space: nowrap; }
 
   .app-content { margin-inline: auto; }
 }
@@ -781,7 +785,8 @@ button.office-toggle { cursor: pointer; }
 .office-half .student-empty { color: inherit; opacity: .85; }
 .card-summary { margin: .35rem 0; color: #66501f; font-size: .875rem; overflow-wrap: anywhere; }
 .back-to-top { position: fixed; right: max(.75rem, env(safe-area-inset-right)); bottom: max(.75rem, env(safe-area-inset-bottom)); z-index: 110; display: flex; align-items: center; justify-content: center; gap: .25rem; min-width: 48px; min-height: 48px; padding: .5rem; border: 1px solid var(--ic-maroon-border); border-radius: var(--ic-radius); background: var(--ic-surface); color: var(--ic-maroon); box-shadow: var(--ic-shadow); text-decoration: none; }
-body:has(.back-to-top) .site-footer { padding-bottom: 4.5rem; }
+body:has(.back-to-top) .footer-base-inner { padding-inline-end: calc(5rem + env(safe-area-inset-right)); }
+body:has(.back-to-top) .footer-base-inner > * { min-width: 0; overflow-wrap: anywhere; }
 .window-card-head { flex-wrap: wrap; }
 .side-heading, .side-foot, .side-bottom .side-foot, .footer-heading, .footer-base,
 .hero .hero-campus, .board-filters label, .sidebar-board-filters label,
@@ -790,7 +795,6 @@ body:has(.back-to-top) .site-footer { padding-bottom: 4.5rem; }
 .window-card .title-number, .window-sub, .window-meta, .window-hint, .window-card .window-hint,
 .cutoff, .window-card .cutoff, .status-pill, .student-label, .student-empty, .student-conflict,
 .section-kicker, .kicker, .status-heading, .choice-btn small, .answered, .reliability { font-size: .875rem; }
-.side-bottom .side-foot { white-space: normal; }
 .details-grid small, .site-footer small { font-size: .875rem; }
 .app-header .brand { min-height: 44px; padding-block: .25rem; }
 @media (min-width: 992px) and (max-height: 820px) { .hero { min-height: 14rem; } }

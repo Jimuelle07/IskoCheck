@@ -214,10 +214,13 @@
                         <p>&copy; @Clock.Today().Year IskoCheck</p>
                         <a href="https://www.openstreetmap.org/copyright" rel="external">Map &copy; OpenStreetMap contributors</a>
                         @await RenderSectionAsync("PhotoUtilities", required: false)
-                        <a class="footer-top" href="#top">
-                            Back to top
-                            <partial name="_Icon" model='"arrow-up"' />
-                        </a>
+                        @if (!string.IsNullOrEmpty(area) || controller != "Board")
+                        {
+                            <a class="footer-top" href="#top">
+                                Back to top
+                                <partial name="_Icon" model='"arrow-up"' />
+                            </a>
+                        }
                     </div>
                 </div>
             </footer>
