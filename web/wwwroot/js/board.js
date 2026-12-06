@@ -109,7 +109,7 @@
   }
   function matches(token, words) {
     const terms = [token, ...(synonyms[token] || [])];
-    return words.some(word => terms.some(term => token.length <= 2 ? word.startsWith(term) : word.includes(term)) ||
+    return words.some(word => terms.some(term => token.length < 4 ? word.startsWith(term) : word.includes(term)) ||
       (token.length >= 4 && Math.abs(token.length - word.length) <= (token.length >= 8 ? 2 : 1)
         && distance(token, word) <= (token.length >= 8 ? 2 : 1)));
   }

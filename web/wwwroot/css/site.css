@@ -822,6 +822,7 @@ body:has(.back-to-top) .footer-base-inner > * { min-width: 0; overflow-wrap: any
 
 /* One outline icon family; context changes alignment, never drawing geometry. */
 .ic-icon { display: inline-block; width: 1.25em; height: 1.25em; flex: 0 0 auto; vertical-align: -.15em; }
+.ic-icon * { vector-effect: non-scaling-stroke; }
 .ic-icon-sm { width: 1em; height: 1em; }
 .ic-icon-lg { width: 1.5em; height: 1.5em; }
 .card-summary .ic-icon, .student-conflict .ic-icon { margin-right: .25rem; }
