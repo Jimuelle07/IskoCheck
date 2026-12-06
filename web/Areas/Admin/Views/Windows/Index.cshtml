@@ -18,7 +18,7 @@
     </div>
 </form>
 
-<div class="ic-card p-0">
+<div class="ic-card p-0" id="admin-window-statuses" data-statuses-url="@Url.Action("BoardStatuses", new { officeId = Model.OfficeId })">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0" aria-label="Windows">
             <tbody>
@@ -42,6 +42,7 @@
                                     <span class="status-pill status-unconfirmed">Inactive</span>
                                 }
                             </div>
+                            <partial name="_BoardStatus" model="window" />
                         </td>
                         <td>
                             <div class="d-flex flex-wrap gap-2">
@@ -75,3 +76,9 @@
         </table>
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
+    <script src="~/js/status-refresh.js" asp-append-version="true"></script>
+    <script src="~/js/admin-windows.js" asp-append-version="true"></script>
+}
