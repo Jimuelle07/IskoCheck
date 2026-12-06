@@ -10,10 +10,14 @@ using AngleSharp.Html.Parser;
 public sealed record SuspensionFeedItem(string Title, string Link, DateTime PublishedAtUtc);
 
 /// <summary>A source response that could not be turned into items (empty, malformed, or no usable items).</summary>
-public sealed class SuspensionSourceException(string sourceName, string message, Exception? inner = null)
+public sealed class SuspensionSourceException(
+    string sourceName, string message, Exception? inner = null, System.Net.HttpStatusCode? statusCode = null)
     : Exception($"Suspension source '{sourceName}': {message}", inner)
 {
     public string SourceName { get; } = sourceName;
+
+    /// <summary>The HTTP status when the source answered with an error; null for parse failures.</summary>
+    public System.Net.HttpStatusCode? StatusCode { get; } = statusCode;
 }
 
 /// <summary>
