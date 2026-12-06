@@ -11,6 +11,10 @@
   let y = 0;
   let frame = 0;
   let timer;
+  let pointerInsideViewport = false;
+  let pointerInsideBoard = false;
+  let pendingTarget = null;
+  let dismissed = null;
 
   const visible = target => target && target.isConnected && !target.closest('[hidden]');
   const text = selector => card.querySelector(selector)?.textContent.trim() || '';
@@ -44,6 +48,7 @@
   }
 
   function content() {
+    if (!card) return;
     tooltip.replaceChildren();
     tooltip.style.setProperty('--tooltip-state', getComputedStyle(card).getPropertyValue('--state-fg'));
     const heading = document.createElement('div');
@@ -66,6 +71,7 @@
     if (!visible(card) || !fine.matches) { hide(); return; }
     content();
     position();
+    if (!card) return;
     tooltip.classList.add('is-visible');
   }
 
@@ -79,22 +85,52 @@
     else timer = setTimeout(show, 150);
   }
 
-  board.addEventListener('pointerover', event => {
-    if (event.pointerType === 'touch' || !fine.matches) return;
-    const target = event.target.closest('.window-card');
-    if (!target || target === card) return;
+  function resolvePointer(target) {
+    const candidate = target?.closest('.window-card');
+    pointerInsideBoard = !!target && board.contains(target);
+    const next = pointerInsideBoard && visible(candidate) ? candidate : null;
+    // Keep Escape dismissal across fragment replacements of the same window.
+    if (dismissed && next?.dataset.windowId !== dismissed.dataset.windowId) dismissed = null;
+    if (!fine.matches || !next || dismissed) { hide(); return; }
+    if (mode === 'pointer' && next !== card && next.dataset.windowId === card?.dataset.windowId) {
+      card.classList.remove('card-pointer-active');
+      card = next;
+      if (tooltip.classList.contains('is-visible')) content();
+      position();
+    } else if (next !== card || mode !== 'pointer') enter(next, 'pointer');
+    else position();
+  }
+
+  function schedulePointer(target = null) {
+    pendingTarget = target;
+    if (!pointerInsideViewport || !fine.matches) return;
+    if (!frame) frame = requestAnimationFrame(() => {
+      frame = 0;
+      resolvePointer(pendingTarget || document.elementFromPoint(x, y));
+    });
+  }
+
+  document.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch') return;
     x = event.clientX;
     y = event.clientY;
-    enter(target, 'pointer');
+    pointerInsideViewport = true;
+    pointerInsideBoard = board.contains(event.target);
+    if (mode === 'keyboard' && !pointerInsideBoard) return;
+    schedulePointer(event.target);
+  }, { passive: true });
+  board.addEventListener('pointerleave', event => {
+    if (event.pointerType === 'touch') return;
+    pointerInsideBoard = false;
+    dismissed = null;
+    if (mode !== 'keyboard') hide();
   });
-  board.addEventListener('pointermove', event => {
-    if (mode !== 'pointer' || event.pointerType === 'touch') return;
-    x = event.clientX;
-    y = event.clientY;
-    if (!frame) frame = requestAnimationFrame(() => { frame = 0; position(); });
-  });
-  board.addEventListener('pointerout', event => {
-    if (mode === 'pointer' && card && !card.contains(event.relatedTarget)) hide();
+  document.addEventListener('mouseout', event => {
+    if (event.relatedTarget !== null) return;
+    pointerInsideViewport = false;
+    pointerInsideBoard = false;
+    dismissed = null;
+    if (mode !== 'keyboard') hide();
   });
   board.addEventListener('focusin', event => {
     const link = event.target.closest('.stretched-link');
@@ -104,25 +140,35 @@
   document.addEventListener('pointerdown', hide, { passive: true });
   document.addEventListener('scroll', () => {
     if (mode === 'keyboard') position();
-    else hide();
+    else if (pointerInsideViewport) schedulePointer();
   }, { capture: true, passive: true });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') hide(); });
-  window.addEventListener('resize', hide);
-  fine.addEventListener('change', hide);
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    dismissed = card || dismissed;
+    hide();
+  });
+  window.addEventListener('resize', () => {
+    if (mode === 'keyboard') position();
+    else if (pointerInsideViewport) schedulePointer();
+  });
+  fine.addEventListener('change', () => {
+    hide();
+    if (fine.matches && pointerInsideViewport) schedulePointer();
+  });
   reduced.addEventListener('change', () => {
     card?.classList.remove('card-pointer-active');
     if (card) position();
   });
 
   new MutationObserver(() => {
+    if (mode !== 'keyboard') {
+      if (pointerInsideViewport && (pointerInsideBoard || card || dismissed)) schedulePointer();
+      return;
+    }
     if (!card) return;
     const id = card.dataset.windowId;
     const replacement = Array.from(board.querySelectorAll('.window-card')).find(item => item.dataset.windowId === id);
-    if (!visible(replacement)) { hide(); return; }
-    if (mode === 'pointer') {
-      const hit = document.elementFromPoint(x, y)?.closest('.window-card');
-      if (hit !== replacement) { hide(); return; }
-    } else if (!replacement.contains(document.activeElement)) { hide(); return; }
+    if (!visible(replacement) || !replacement.contains(document.activeElement)) { hide(); return; }
     card = replacement;
     if (tooltip.classList.contains('is-visible')) show();
     else position();
