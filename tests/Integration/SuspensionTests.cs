@@ -53,8 +53,8 @@ public class SuspensionTests(DatabaseFixture db)
             Assert.Contains("10 min ago", bannerHtml);
             Assert.Contains($"href=\"{suspension.SourceUrl}\"", bannerHtml);
 
-            Assert.DoesNotContain("state-open", html);
-            Assert.DoesNotContain("state-limited", html);
+            Assert.DoesNotContain("window-card state-open", html);
+            Assert.DoesNotContain("window-card state-limited", html);
             Assert.DoesNotContain("<p class=\"office-state\">Open</p>", html);
             Assert.DoesNotContain("<p class=\"office-state\">Limited</p>", html);
             Assert.Contains($"data-window-id=\"{windowId}\"", html);

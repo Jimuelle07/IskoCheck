@@ -15,7 +15,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#7b1230" />
     <title>@ViewData["Title"] - IskoCheck</title>
-    <script type="importmap"></script>
     <link rel="icon" type="image/png" href="~/img/iskocheck-logo.png" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -105,7 +104,7 @@
                 }
                 else
                 {
-                    <a class="btn btn-brand side-action" asp-area="" asp-controller="Account" asp-action="Login" title="Staff sign in">
+                    <a class="btn btn-outline-brand side-action" asp-area="" asp-controller="Account" asp-action="Login" title="Staff sign in">
                         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" /></svg>
                         <span class="side-label">Staff sign in</span>
                     </a>
@@ -164,7 +163,7 @@
                     }
                     else
                     {
-                        <a class="btn btn-brand btn-arrow" asp-area="" asp-controller="Account" asp-action="Login">
+                        <a class="btn btn-outline-brand btn-arrow" asp-area="" asp-controller="Account" asp-action="Login">
                             Staff sign in
                             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" /></svg>
                         </a>

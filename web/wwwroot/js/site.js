@@ -7,10 +7,18 @@
   const filterForm = document.getElementById('sidebar-board-form');
   const search = document.getElementById('sidebar-board-search');
   const status = document.getElementById('sidebar-board-status');
+  const onBoard = !!document.getElementById('board-cards');
   let filterOpen = false;
   let focusTimer;
 
   const syncDisclosure = () => {
+    if (onBoard) {
+      filterToggle.removeAttribute('aria-expanded');
+      filterToggle.removeAttribute('aria-controls');
+      filterForm.hidden = true;
+      filterForm.inert = true;
+      return;
+    }
     const open = filterOpen && !filterToggle.hidden && !shell.classList.contains('sidebar-collapsed');
     filterForm.classList.toggle('is-open', open);
     filterForm.inert = !open;
@@ -46,6 +54,12 @@
   syncDisclosure();
   new MutationObserver(syncDisclosure).observe(filterToggle, { attributes: true, attributeFilter: ['hidden'] });
   filterToggle.addEventListener('click', () => {
+    if (onBoard) {
+      const boardSearch = document.getElementById('board-search');
+      boardSearch.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      boardSearch.focus({ preventScroll: true });
+      return;
+    }
     clearTimeout(focusTimer);
     const collapsed = shell.classList.contains('sidebar-collapsed');
     filterOpen = collapsed || !filterOpen;

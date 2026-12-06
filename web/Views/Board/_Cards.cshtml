@@ -28,12 +28,31 @@ else
     @foreach (var office in Model.Cards.GroupBy(c => c.OfficeName))
     {
         var count = office.Count();
-        <section class="office-group" aria-label="@office.Key" data-office="@office.Key">
+        var slug = System.Text.RegularExpressions.Regex.Replace(office.Key.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
+        <section class="office-group" id="office-@slug" aria-label="@office.Key" data-office="@office.Key" data-slug="@slug">
             <div class="office-head">
-                <h2>@office.Key</h2>
-                <span>@count @(count == 1 ? "window" : "windows")</span>
+                <h2>
+                    <span class="office-toggle">
+                        <span class="office-name">@office.Key</span>
+                        <span class="office-info">
+                        <span class="office-count">@count @(count == 1 ? "window" : "windows")</span>
+                        <span class="office-summary">
+                            @foreach (var state in Enum.GetValues<DisplayState>())
+                            {
+                                var total = office.Count(c => c.Status.State == state);
+                                if (total > 0)
+                                {
+                                    var label = state == DisplayState.Unconfirmed ? "unconfirmed today" : state.ToString().ToLowerInvariant();
+                                    <span><span class="state-square state-@state.ToString().ToLowerInvariant()" aria-hidden="true"></span>@total @label</span>
+                                }
+                            }
+                        </span>
+                        </span>
+                        <span class="office-indicator" aria-hidden="true"></span>
+                    </span>
+                </h2>
             </div>
-            <div class="window-list">
+            <div class="window-list" id="office-@slug-windows">
                 @foreach (var card in office)
                 {
                     var status = card.Status;
@@ -62,6 +81,10 @@ else
                                     </a>
                                     <span class="card-chevron" aria-hidden="true">›</span>
                                 </h3>
+                                @if (status.Summary is { } summary)
+                                {
+                                    <p class="card-summary"><span aria-hidden="true">!</span> @summary</p>
+                                }
                                 @if (!string.IsNullOrWhiteSpace(card.WindowDescription))
                                 {
                                     <p class="window-sub">@card.WindowDescription</p>
@@ -84,12 +107,16 @@ else
                                         <p class="cutoff">@WindowStatusView.CutoffBadgeText</p>
                                     }
                                     <p class="window-meta">@detail</p>
-                                </div>
-                                <div class="card-half student-half">
-                                    <p class="half-kicker"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5" r="3" /><path d="M2 14v-1a6 6 0 0 1 12 0v1" /></svg>Students</p>
-                                    @if (student.HasRecentReport)
+                                    @if (!student.HasRecentReport)
                                     {
-                                        var level = (int)student.Level!.Value;
+                                        <p class="student-empty">@student.Message</p>
+                                    }
+                                </div>
+                                @if (student.HasRecentReport)
+                                {
+                                    var level = (int)student.Level!.Value;
+                                    <div class="card-half student-half">
+                                        <p class="half-kicker"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5" r="3" /><path d="M2 14v-1a6 6 0 0 1 12 0v1" /></svg>Students</p>
                                         <p class="student-level">@student.LevelText</p>
                                         <div class="queue-meter" data-level="@level" aria-hidden="true">
                                             @for (var segment = 0; segment < 4; segment++)
@@ -102,13 +129,8 @@ else
                                             <p class="student-conflict">@conflict</p>
                                         }
                                         <p class="student-line">@student.SourceLabel · @student.AgeText · @student.CountText</p>
-                                    }
-                                    else
-                                    {
-                                        <p class="student-empty">@student.Message</p>
-                                        <p class="student-line">@StudentReportView.SourceLabelText</p>
-                                    }
-                                </div>
+                                    </div>
+                                }
                             </div>
                         </div>
                     </article>

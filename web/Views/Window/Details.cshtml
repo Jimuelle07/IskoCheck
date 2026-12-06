@@ -11,7 +11,7 @@
 }
 
 <div class="details-grid">
-    <a class="btn btn-outline-brand back-link" asp-controller="Board" asp-action="Index">
+    <a class="btn btn-outline-brand back-link" href="/">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H5m4-4-4 4 4 4" /></svg>
         Back to board
     </a>
@@ -22,6 +22,10 @@
             <h1 id="window-heading" class="window-title fs-1">@Model.WindowName</h1>
             <partial name="_StatusPill" model="status" />
         </div>
+        @if (status.Summary is { } summary)
+        {
+            <p class="card-summary"><span aria-hidden="true">!</span> @summary</p>
+        }
 
         <h2 id="official-status-heading" class="visually-hidden">Official status</h2>
         @if (status.SuspensionBanner is { } suspension)
@@ -136,3 +140,7 @@
         </form>
     </section>
 </div>
+
+@section Scripts {
+    <script src="~/js/window-details.js" asp-append-version="true"></script>
+}

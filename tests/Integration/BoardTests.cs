@@ -111,8 +111,7 @@ public partial class BoardTests(DatabaseFixture db)
         }
     }
 
-    // FR-005: every card's official line has a source and an age, or the documented
-    // unconfirmed text; the student block always has its own label.
+    // FR-005: recent reports have their own source and age; empty queues use a compact line.
     private static void AssertEveryCardHasSourceAndAge(string html)
     {
         var cards = CardRegex().Matches(html);
