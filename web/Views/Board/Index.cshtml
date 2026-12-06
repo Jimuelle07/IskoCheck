@@ -14,29 +14,61 @@
     </div>
     <div class="hero-slide-hint" aria-hidden="true"><span></span><span></span><span></span></div>
     <p class="hero-campus">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s-5.5-5.2-5.5-9.5a5.5 5.5 0 0 1 11 0C15.5 12.8 10 18 10 18Z" /><circle cx="10" cy="8.5" r="2" /></svg>
+        <partial name="_Icon" model='"map-pin"' />
         PUP Sta. Mesa
     </p>
     <h1>Your next trip, <em>better informed.</em></h1>
     <p>Check office status before you go.</p>
 </section>
 
-@* Hidden until board.js runs: without script there is nothing to filter with. *@
-<div class="board-filters" id="board-search-wrap" hidden>
+<div class="board-filters" id="board-search-wrap">
+    <div class="board-filter-controls" hidden>
     <div class="board-filter-query">
-        <label for="board-search">Search offices and windows</label>
+        <label for="board-search" class="visually-hidden">Search offices and windows</label>
         <div class="board-search">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" /><path d="m13 13 4 4" /></svg>
-            <input type="search" id="board-search" class="form-control" placeholder="Search an office or window" autocomplete="off" />
+            <partial name="_Icon" model='"search"' />
+            <input type="search" id="board-search" class="form-control" placeholder="Search an office, window or task" autocomplete="off" />
         </div>
     </div>
-    <div class="board-filter-status">
-        <label for="board-status">Office status</label>
-        <select id="board-status" class="form-select">
-            <partial name="_BoardStatusOptions" />
-        </select>
     </div>
 </div>
+<div class="board-secondary-controls" hidden>
+    <div class="quick-tasks" role="group" aria-label="Common tasks">
+        <span class="popular-label">Popular:</span>
+        @foreach (var task in new[] { "TOR", "Enrollment", "Clearance", "ID", "Payments" })
+        {
+            <button type="button" class="task-link" data-task="@task">@task</button>
+        }
+    </div>
+    <fieldset class="status-chips">
+        <legend class="visually-hidden">Office status</legend>
+        <div class="chip-row">
+            @foreach (var (value, label) in new[] { ("", "All"), ("open", "Open"), ("limited", "Limited"), ("closed", "Closed"), ("unconfirmed", "Unconfirmed"), ("suspended", "Suspended") })
+            {
+                <input type="radio" id="board-status-@label" name="board-status" value="@value" checked="@(value == "")" />
+                <label for="board-status-@label"><span class="chip-check"><partial name="_Icon" model='"check"' /></span>@label</label>
+            }
+        </div>
+    </fieldset>
+</div>
+    <div class="board-tools">
+        <div class="board-jump-wrap" hidden>
+            <label for="board-jump" class="visually-hidden">Jump to office</label>
+            <select id="board-jump" class="form-select"><option value="">Jump to office…</option></select>
+        </div>
+        <button type="button" id="board-expand" class="toolbar-link" hidden>Expand all</button>
+        <details class="status-legend">
+            <summary><partial name="_Icon" model='"info"' /> What the statuses mean</summary>
+            <div class="legend-panel">
+                @foreach (var state in Enum.GetValues<DisplayState>())
+                {
+                    var label = state == DisplayState.Unconfirmed ? "Unconfirmed today" : state == DisplayState.Suspended ? "Suspended (official)" : state.ToString();
+                    <p><span class="state-square state-@state.ToString().ToLowerInvariant()" aria-hidden="true"></span><strong>@label</strong> — @WindowStatusView.ExplanationFor(state)</p>
+                }
+                <p><strong>Students</strong> — what students at the window reported recently. It is separate from the office status.</p>
+            </div>
+        </details>
+    </div>
 <p class="board-search-empty" id="board-search-empty" role="status" hidden></p>
 
 @* board.js replaces the contents of this element with GET /Board/Cards (banner + cards). *@
@@ -44,6 +76,7 @@
     <partial name="_Cards" model="Model" />
 </div>
 <div id="card-tooltip" class="card-tooltip" aria-hidden="true"></div>
+<a href="#top" class="back-to-top" hidden><partial name="_Icon" model='"arrow-up"' /> Top</a>
 
 @section PhotoUtilities {
     <a href="~/img/campus/credits.txt">Campus photography</a>

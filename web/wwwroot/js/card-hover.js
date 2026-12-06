@@ -41,8 +41,6 @@
     tooltip.style.setProperty('--tooltip-x', `${Math.max(12, Math.min(left, innerWidth - width - 12))}px`);
     tooltip.style.setProperty('--tooltip-y', `${Math.max(12, Math.min(top, innerHeight - height - 12))}px`);
     if (mode === 'pointer' && !reduced.matches) {
-      card.style.setProperty('--mx', `${x - rect.left}px`);
-      card.style.setProperty('--my', `${y - rect.top}px`);
       card.classList.add('card-pointer-active');
     }
   }
