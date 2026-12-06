@@ -1,4 +1,5 @@
 using IskoCheck.Web.Data;
+using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
 using IskoCheck.Web.ViewModels.Map;
 using IskoCheck.Web.ViewModels.Shared;
@@ -9,8 +10,32 @@ using Microsoft.EntityFrameworkCore;
 namespace IskoCheck.Web.Controllers;
 
 [AllowAnonymous]
-public class MapController(AppDbContext db, WindowStatusLoader loader) : Controller
+public class MapController(
+    AppDbContext db,
+    WindowStatusLoader loader,
+    ClockService clock,
+    TimeProvider time,
+    DeviceHasher deviceHasher) : Controller
 {
+    //logs one MapViewed event per page load
+    [HttpGet]
+    public async Task<IActionResult> Index()
+    {
+        var nowUtc = time.GetUtcNow().UtcDateTime;
+
+        db.UsageEvents.Add(new UsageEvent
+        {
+            Type = UsageEventType.MapViewed,
+            DeviceHash = deviceHasher.Hash(HttpContext),
+            ServiceDate = clock.Today(),
+            CreatedAtUtc = nowUtc
+        });
+
+        await db.SaveChangesAsync();
+        return View();
+
+    }
+
     // JSON for map.js: one pin per active office. Reads only; never logs usage.
     [HttpGet]
     public async Task<IActionResult> Pins()
