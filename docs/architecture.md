@@ -184,7 +184,7 @@ Sample `Suspensions` section:
         "Url": "https://pco.gov.ph/news_releases/",
         "Format": "Html",
         "ItemSelector": "article h2 a",
-        "Enabled": true
+        "Enabled": false
       }
     ],
     "Keywords": {
@@ -196,7 +196,7 @@ Sample `Suspensions` section:
 }
 ```
 
-PCO returned 403 to scripted requests during verification. The poller logs `Suspension source {Name} failed: {status}` and continues; if the block persists, set that source's `Enabled` to `false` and rely on manual entry at `/Admin/Suspensions/Create`.
+PCO is disabled after 403 responses; PUP and DepEd remain enabled. Use manual entry at `/Admin/Suspensions/Create` for the PCO gap. See [D5](decisions.md#d5-suspension-auto-poll-every-10-minutes-plus-add-only-manual-entry) for the verification and re-enabling requirements.
 
 ## Deployment scope
 
