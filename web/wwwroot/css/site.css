@@ -673,3 +673,9 @@ fieldset:disabled .choice-btn.is-selected {
   .sk::after { animation: none; display: none; }
   .sk-progress::after { animation: none; transform: none; opacity: .6; }
 }
+
+#campus-map {
+    width: 100%;
+    height: 60vh;
+    min-height: 320px;
+}

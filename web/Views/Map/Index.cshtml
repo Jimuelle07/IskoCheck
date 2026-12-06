@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "Campus map";
+}
+
+<link rel="stylesheet" href="~/lib/leaflet/dist/leaflet.css" />
+
+<h1>Campus map</h1>
+<p>Pin colours indicate each office's current status.</p>
+
+<div id="campus-map" data-pins-url="@Url.Action("Pins", "Map")"></div>
+
+<div id="map-legend"></div>
+
+@section Scripts {
+    <script src="~/lib/leaflet/dist/leaflet.js"></script>
+    <script src="~/js/map.js" asp-append-version="true"></script>
+}
