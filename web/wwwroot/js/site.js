@@ -1,4 +1,5 @@
-// Desktop sidebar: the logo button collapses it to icons only; the choice is remembered.
+// Shared layout: remembers the desktop sidebar and manages its board-search disclosure.
+// Confirmation prompts also apply to forms on admin and rep pages.
 (() => {
   const shell = document.querySelector('.app-shell');
   const toggle = document.getElementById('sidebar-toggle');
@@ -8,10 +9,12 @@
   const search = document.getElementById('sidebar-board-search');
   const status = document.getElementById('sidebar-board-status');
   const onBoard = !!document.getElementById('board-cards');
+  const storageKey = 'ic-sidebar-collapsed';
+
   let filterOpen = false;
   let focusTimer;
 
-  const syncDisclosure = () => {
+  function syncDisclosure() {
     if (onBoard) {
       filterToggle.removeAttribute('aria-expanded');
       filterToggle.removeAttribute('aria-controls');
@@ -19,41 +22,32 @@
       filterForm.inert = true;
       return;
     }
-    const open = filterOpen && !filterToggle.hidden && !shell.classList.contains('sidebar-collapsed');
+    const open = filterOpen && !filterToggle.hidden &&
+      !shell.classList.contains('sidebar-collapsed');
     filterForm.classList.toggle('is-open', open);
     filterForm.inert = !open;
     filterToggle.setAttribute('aria-expanded', String(open));
     filterToggle.classList.toggle('active', open);
-  };
+  }
 
-  const KEY = 'ic-sidebar-collapsed';
-  const apply = (collapsed) => {
+  function setSidebarCollapsed(collapsed) {
     shell.classList.toggle('sidebar-collapsed', collapsed);
     toggle.setAttribute('aria-expanded', String(!collapsed));
     toggle.title = collapsed ? 'Expand menu' : 'Collapse menu';
     syncDisclosure();
-  };
+  }
 
-  // Restore without animating, then re-enable transitions on the next frame.
-  shell.classList.add('sidebar-preload');
-  apply(localStorage.getItem(KEY) === '1');
-  setTimeout(() => shell.classList.remove('sidebar-preload'), 50);
+  function focusSearchAfterExpansion() {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const duration = reducedMotion.matches ? 0
+      : parseFloat(getComputedStyle(shell).getPropertyValue('--ic-sidebar-dur')) + 100;
+    // Wait until the disclosure is visible so focus does not land in clipped content.
+    focusTimer = setTimeout(() => {
+      if (!filterForm.inert) search.focus({ preventScroll: true });
+    }, duration);
+  }
 
-  toggle.addEventListener('click', () => {
-    const collapsed = !shell.classList.contains('sidebar-collapsed');
-    apply(collapsed);
-    localStorage.setItem(KEY, collapsed ? '1' : '0');
-  });
-
-  const params = new URL(window.location.href).searchParams;
-  search.value = params.get('q') || '';
-  status.value = params.get('status') || '';
-  filterOpen = !!(search.value.trim() || (params.get('status') || '').trim());
-  filterForm.hidden = false;
-  if (!document.getElementById('board-cards')) filterToggle.hidden = false;
-  syncDisclosure();
-  new MutationObserver(syncDisclosure).observe(filterToggle, { attributes: true, attributeFilter: ['hidden'] });
-  filterToggle.addEventListener('click', () => {
+  function toggleFilters() {
     if (onBoard) {
       const boardSearch = document.getElementById('board-search');
       boardSearch.scrollIntoView({ block: 'nearest', behavior: 'instant' });
@@ -64,25 +58,45 @@
     const collapsed = shell.classList.contains('sidebar-collapsed');
     filterOpen = collapsed || !filterOpen;
     if (collapsed) {
-      apply(false);
-      localStorage.setItem(KEY, '0');
+      setSidebarCollapsed(false);
+      localStorage.setItem(storageKey, '0');
     }
     syncDisclosure();
-    if (filterOpen) {
-      const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0
-        : parseFloat(getComputedStyle(shell).getPropertyValue('--ic-sidebar-dur')) + 100;
-      focusTimer = setTimeout(() => {
-        if (!filterForm.inert) search.focus({ preventScroll: true });
-      }, duration);
-    }
+    if (filterOpen) focusSearchAfterExpansion();
+  }
+
+  function initSidebarFilters() {
+    const params = new URL(window.location.href).searchParams;
+    search.value = params.get('q') || '';
+    status.value = params.get('status') || '';
+    filterOpen = !!(search.value.trim() || (params.get('status') || '').trim());
+    filterForm.hidden = false;
+    if (!onBoard) filterToggle.hidden = false;
+    syncDisclosure();
+  }
+
+  toggle.addEventListener('click', () => {
+    const collapsed = !shell.classList.contains('sidebar-collapsed');
+    setSidebarCollapsed(collapsed);
+    localStorage.setItem(storageKey, collapsed ? '1' : '0');
+  });
+  filterToggle.addEventListener('click', toggleFilters);
+
+  // Suppress the initial transition so restoring the saved preference does not flash.
+  shell.classList.add('sidebar-preload');
+  setSidebarCollapsed(localStorage.getItem(storageKey) === '1');
+  setTimeout(() => shell.classList.remove('sidebar-preload'), 50);
+  initSidebarFilters();
+  new MutationObserver(syncDisclosure).observe(filterToggle, {
+    attributes: true,
+    attributeFilter: ['hidden']
   });
 })();
 
-
 (() => {
-  document.addEventListener('submit', (e) => {
-    const form = e.target.closest('form[data-confirm]');
+  document.addEventListener('submit', event => {
+    const form = event.target.closest('form[data-confirm]');
     if (!form) return;
-    if (!confirm(form.dataset.confirm)) e.preventDefault();
+    if (!confirm(form.dataset.confirm)) event.preventDefault();
   });
 })();

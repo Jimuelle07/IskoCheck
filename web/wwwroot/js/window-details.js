@@ -1,4 +1,4 @@
-// Keep the server-side fallback and accept only same-origin board destinations.
+// Window details: restores the same-origin board return link, retaining the server fallback.
 (() => {
   const link = document.querySelector('.back-link');
   if (!link) return;
@@ -6,7 +6,10 @@
     const saved = JSON.parse(sessionStorage.getItem('ic-board-return'));
     if (!saved?.url) return;
     const url = new URL(saved.url, location.origin);
-    if (url.origin === location.origin && (url.pathname === '/' || url.pathname === '/Board' || url.pathname === '/Board/Index'))
-      link.href = url.pathname + url.search;
-  } catch { /* The ordinary board link works when storage is unavailable. */ }
+    const boardPaths = ['/', '/Board', '/Board/Index'];
+    if (url.origin !== location.origin || !boardPaths.includes(url.pathname)) return;
+    link.href = url.pathname + url.search;
+  } catch {
+    // The ordinary board link works when storage is unavailable.
+  }
 })();

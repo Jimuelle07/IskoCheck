@@ -1,11 +1,14 @@
-// Shared board/admin scheduling. Each page owns fetching and applying its fragment.
+// Board and admin pages: coalesces live status events and periodic refreshes.
 window.iskoStatusRefresh = function (update) {
   let debounceTimer = null;
   let inFlight = false;
   let pending = false;
 
   async function refresh() {
-    if (inFlight) { pending = true; return; }
+    if (inFlight) {
+      pending = true;
+      return;
+    }
     inFlight = true;
     try {
       await update();
@@ -14,7 +17,10 @@ window.iskoStatusRefresh = function (update) {
       console.warn('Status refresh failed', error);
     } finally {
       inFlight = false;
-      if (pending) { pending = false; refresh(); }
+      if (pending) {
+        pending = false;
+        refresh();
+      }
     }
   }
 
@@ -29,25 +35,25 @@ window.iskoStatusRefresh = function (update) {
     return;
   }
 
-  const conn = new signalR.HubConnectionBuilder()
+  const connection = new signalR.HubConnectionBuilder()
     .withUrl('/hubs/status')
     .withAutomaticReconnect()
     .configureLogging(signalR.LogLevel.Warning)
     .build();
-  conn.on('windowUpdated', scheduleRefresh);
-  conn.on('suspensionChanged', scheduleRefresh);
-  conn.onreconnected(() => refresh());
+  connection.on('windowUpdated', scheduleRefresh);
+  connection.on('suspensionChanged', scheduleRefresh);
+  connection.onreconnected(() => refresh());
 
   // Automatic reconnect does not retry an initial start or an exhausted schedule.
   let connectedOnce = false;
   function start() {
-    conn.start()
+    connection.start()
       .then(() => {
         if (connectedOnce) refresh();
         connectedOnce = true;
       })
       .catch(() => setTimeout(start, 10000));
   }
-  conn.onclose(() => setTimeout(start, 10000));
+  connection.onclose(() => setTimeout(start, 10000));
   start();
 };
