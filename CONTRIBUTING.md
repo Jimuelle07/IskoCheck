@@ -86,7 +86,7 @@ Open the app in a browser narrowed to 360 px wide and click through your change.
 git push -u origin feature/14-admin-offices-crud
 ```
 
-Then on GitHub, open a pull request from your branch into `dev`. The pull request template asks for `Closes #<issue>`, what changed, and how to test it. Fill all of it, including the AI use field.
+Then on GitHub, open a pull request from your branch into `dev`. The pull request template asks for `Closes #<issue>`, what changed, and how to test it. Fill all of it.
 
 ### Step 7: get one approval and a green `build-test`
 
