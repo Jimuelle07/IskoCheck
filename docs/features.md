@@ -216,7 +216,7 @@ There is no route of its own: the rule lives in `Services/StatusResolver.cs` and
 
 ## F-004 Official suspension override
 
-**What it does.** A background service polls the configured official sources every 10 minutes (and once at startup), classifies suspension announcements, and saves them add-only. Any active suspension is shown above every office state and overrides it. Admins can add a suspension manually; nobody can edit or delete one.
+**What it does.** A background service polls the PUP feed every 10 minutes (and once at startup), classifies suspension announcements, and saves them add-only. Any active suspension is shown above every office state and overrides it. Admins enter DepEd and Malacañang announcements manually and can also add PUP suspensions manually; nobody can edit or delete one.
 
 ### User stories
 
@@ -226,7 +226,7 @@ There is no route of its own: the rule lives in `Services/StatusResolver.cs` and
 
 ### Requirements covered
 
-- **FR-007** — ingest university-wide class and work suspension announcements from official PUP, DepEd and Malacañang sources. *Acceptance:* a suspension published by an official source appears in IskoCheck within 15 minutes, labelled as official with its source.
+- **FR-007** — ingest university-wide class and work suspension announcements by polling the official PUP feed; DepEd and Malacañang announcements are entered manually at `/Admin/Suspensions/Create`. *Acceptance:* a suspension published in the PUP feed appears in IskoCheck within 15 minutes, labelled as official with its source; manually entered announcements appear after submission.
 - **FR-008** — pin an active official suspension above all office states and override any office status that conflicts with it. *Acceptance:* while a campus-wide suspension is active, no window is shown as Open or Limited. (BR-01, INV-001.)
 
 ### Polling and classification
@@ -241,13 +241,11 @@ Configuration, section `Suspensions` in `appsettings.json`:
 | `Sources` | Array of `{ Name, SourceKind, Url, Format (Rss or Html), ItemSelector (Html only, CSS selector for item links), Enabled (bool, default true) }` |
 | `Keywords` | Case-insensitive suspension, area and level term lists used by the classifier |
 
-Initial sources:
+Polled source:
 
 | Name | SourceKind | URL | Format | Notes |
 |---|---|---|---|---|
 | `PUP Announcements` | `Pup` | `https://www.pup.edu.ph/rss/announcements/?go=41` | `Rss` | Returns RSS 2.0 served as `text/html` with a UTF-8 BOM; the parser must not rely on content type |
-| `DepEd News` | `DepEd` | `https://www.deped.gov.ph/feed/` | `Rss` | Returns `application/rss+xml` |
-| `PCO News Releases` | `Malacanang` | `https://pco.gov.ph/news_releases/` | `Html` | Disabled after 403 responses; `ItemSelector` remains `article h2 a` (unconfirmed). Re-enabling requirements: [D5](decisions.md#d5-suspension-auto-poll-every-10-minutes-plus-add-only-manual-entry). |
 
 `Services/Suspensions/SuspensionClassifier.cs` applies all case-insensitive keyword lists from config. An item is a suspension iff:
 
@@ -255,13 +253,15 @@ Initial sources:
 - **(b)** it contains an area term (`Manila`, `Metro Manila`, `NCR`, `nationwide`, `PUP`, `Sta. Mesa`), **and**
 - **(c)** for DepEd and Malacanang sources only, it contains a level term (`all levels`, `college`, `tertiary`, `government work`, `work in government`).
 
+Rule (c) is retained for manually-kinded or future sources; there is currently no polled DepEd or Malacanang source.
+
 `Type` is derived from the text: `work` and `class` both present → `ClassesAndWork`; `work` only → `Work`; otherwise `Classes`.
 
 The effective day is the publish day in Asia/Manila, moved to the next day when the text contains `tomorrow` or `bukas`; if the text contains a date equal to publish day + 1, that date wins. `StartsAtUtc` is the start of that Manila day, `EndsAtUtc` the end of it; `PublishedAtUtc` comes from the item and `IngestedAtUtc` from `TimeProvider`.
 
 `ExternalId` = hex SHA-256 of the item link. A duplicate `ExternalId` is skipped, so repeated polls never duplicate a suspension. Fetched rows are saved with `Origin = AutoIngested`. After a new insert the service broadcasts `suspensionChanged()` on `/hubs/status`.
 
-Source failures are non-fatal: the poller logs `Suspension source {Name} failed: {status}` (or the exception) and continues with the remaining sources. PCO is disabled in configuration; PUP and DepEd remain enabled, with manual entry covering the PCO gap. See [D5](decisions.md#d5-suspension-auto-poll-every-10-minutes-plus-add-only-manual-entry) for the verification and re-enabling requirements.
+Source failures are non-fatal: the poller logs `Suspension source {Name} failed: {status}` (or the exception) and continues with the remaining sources. Only PUP is configured for polling; DepEd and Malacañang announcements use manual entry at `/Admin/Suspensions/Create`. See [D5](decisions.md#d5-suspension-auto-poll-every-10-minutes-plus-add-only-manual-entry) for the owner decision and source verification.
 
 ### Manual fallback
 

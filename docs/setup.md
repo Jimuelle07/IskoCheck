@@ -279,7 +279,7 @@ Integration tests use a separate database named `IskoCheck_Test` on the same SQL
 
 **HTTPS certificate warnings.** Run `dotnet dev-certs https --trust` once per machine and restart the browser. Phones cannot trust this certificate; use the `http://` URL from the phone testing section.
 
-**PCO source disabled after 403 responses.** `PCO News Releases` is disabled in `appsettings.json`; PUP and DepEd remain enabled. Add suspensions manually at `/Admin/Suspensions/Create` for the PCO gap. See [D5](decisions.md#d5-suspension-auto-poll-every-10-minutes-plus-add-only-manual-entry) for the verification and the checks required before re-enabling; the article selector is still unconfirmed.
+**Only PUP is polled.** `appsettings.json` contains only the PUP feed. Enter DepEd and Malacañang announcements manually at `/Admin/Suspensions/Create`. DepEd's national/basic-ed feed is not PUP-specific; PCO returned 403 with an access challenge and its article selector could not be verified. See [D5](decisions.md#d5-suspension-auto-poll-every-10-minutes-plus-add-only-manual-entry).
 
 **`Seed admin skipped: Seed:AdminEmail/Seed:AdminPassword not set` in the log.** Set both user-secrets (`dotnet user-secrets set ... --project web`) and restart the app. The app does not fail; it simply has no admin to log in with.
 
