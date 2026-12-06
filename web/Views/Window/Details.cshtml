@@ -10,12 +10,12 @@
     var decisionLabels = new (string Value, string Label)[] { ("Went", "Went"), ("DidNotGo", "Did not go"), ("WentLater", "Went later") };
 }
 
-<a class="btn btn-outline-brand back-link" asp-controller="Board" asp-action="Index">
-    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H5m4-4-4 4 4 4" /></svg>
-    Back to board
-</a>
-
 <div class="details-grid">
+    <a class="btn btn-outline-brand back-link" asp-controller="Board" asp-action="Index">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H5m4-4-4 4 4 4" /></svg>
+        Back to board
+    </a>
+
     <section class="ic-card details-status" aria-labelledby="window-heading">
         <p class="kicker">@kicker</p>
         <div class="window-card-head mb-2">
