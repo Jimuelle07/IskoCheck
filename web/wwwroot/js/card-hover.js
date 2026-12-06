@@ -102,7 +102,10 @@
   });
   board.addEventListener('focusout', () => { if (mode === 'keyboard') hide(); });
   document.addEventListener('pointerdown', hide, { passive: true });
-  document.addEventListener('scroll', hide, { capture: true, passive: true });
+  document.addEventListener('scroll', () => {
+    if (mode === 'keyboard') position();
+    else hide();
+  }, { capture: true, passive: true });
   document.addEventListener('keydown', event => { if (event.key === 'Escape') hide(); });
   window.addEventListener('resize', hide);
   fine.addEventListener('change', hide);

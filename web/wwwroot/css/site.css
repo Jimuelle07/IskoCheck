@@ -628,6 +628,7 @@ fieldset:disabled .choice-btn.is-selected {
     opacity: 0; transform: translateX(-4px); visibility: hidden;
     transition: opacity 100ms var(--ic-sidebar-ease), transform 100ms var(--ic-sidebar-ease), visibility 0s 100ms;
   }
+  .sidebar-collapsed .side-foot .side-label { visibility: visible; }
 
   .app-content { margin-inline: auto; }
 }
