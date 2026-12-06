@@ -1,15 +1,19 @@
+@inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider FileVersionProvider
 @model IskoCheck.Web.ViewModels.Board.BoardViewModel
 @{
     ViewData["Title"] = "Status board";
+    const string heroImageSizes = "(max-width: 991px) 100vw, calc(100vw - 240px)";
+    string ImageUrl(string file) => FileVersionProvider.AddFileVersionToPath(
+        Context.Request.PathBase, Url.Content($"~/img/campus/{file}"));
 }
 
 <section class="hero">
     <div class="hero-media" aria-hidden="true">
         <div class="hero-photo-track">
-            <img src="~/img/campus/entrance.webp" asp-append-version="true" width="960" height="420" alt="" draggable="false" />
-            <img src="~/img/campus/pylon.webp" asp-append-version="true" width="960" height="420" alt="" draggable="false" />
-            <img src="~/img/campus/lagoon-arch.webp" asp-append-version="true" width="960" height="420" alt="" draggable="false" />
-            <img src="~/img/campus/entrance.webp" asp-append-version="true" width="960" height="420" alt="" draggable="false" />
+            <img src="~/img/campus/entrance.webp" asp-append-version="true" srcset="@ImageUrl("entrance-480.webp") 480w, @ImageUrl("entrance.webp") 960w" sizes="@heroImageSizes" width="960" height="420" alt="" fetchpriority="high" decoding="async" draggable="false" />
+            <img src="~/img/campus/pylon.webp" asp-append-version="true" srcset="@ImageUrl("pylon-480.webp") 480w, @ImageUrl("pylon.webp") 960w" sizes="@heroImageSizes" width="960" height="420" alt="" fetchpriority="low" decoding="async" draggable="false" />
+            <img src="~/img/campus/lagoon-arch.webp" asp-append-version="true" srcset="@ImageUrl("lagoon-arch-480.webp") 480w, @ImageUrl("lagoon-arch.webp") 960w" sizes="@heroImageSizes" width="960" height="420" alt="" fetchpriority="low" decoding="async" draggable="false" />
+            <img src="~/img/campus/entrance.webp" asp-append-version="true" srcset="@ImageUrl("entrance-480.webp") 480w, @ImageUrl("entrance.webp") 960w" sizes="@heroImageSizes" width="960" height="420" alt="" loading="lazy" decoding="async" draggable="false" />
         </div>
     </div>
     <div class="hero-slide-hint" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -84,9 +88,9 @@
 }
 
 @section Scripts {
-    <script src="~/js/board-photos.js" asp-append-version="true"></script>
-    <script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
-    <script src="~/js/status-refresh.js" asp-append-version="true"></script>
-    <script src="~/js/board.js" asp-append-version="true"></script>
-    <script src="~/js/card-hover.js" asp-append-version="true"></script>
+    <script src="~/js/board-photos.js" asp-append-version="true" defer></script>
+    <script src="~/lib/signalr/dist/browser/signalr.min.js" asp-append-version="true" defer></script>
+    <script src="~/js/status-refresh.js" asp-append-version="true" defer></script>
+    <script src="~/js/board.js" asp-append-version="true" defer></script>
+    <script src="~/js/card-hover.js" asp-append-version="true" defer></script>
 }

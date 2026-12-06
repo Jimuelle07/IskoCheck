@@ -11,12 +11,21 @@ using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using IskoCheck.Web.Middleware;
 using IskoCheck.Web.Services.Suspensions;
+using Microsoft.AspNetCore.ResponseCompression;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR();
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+    // SVG joins the default HTML, CSS, JavaScript, and JSON compression types.
+    options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(new[] { "image/svg+xml" });
+});
 builder.Services.AddWebEncoders(options =>
     options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.BasicLatin, UnicodeRanges.Latin1Supplement));
 
@@ -95,7 +104,18 @@ if (!app.Environment.IsDevelopment())
 app.UseStatusCodePagesWithReExecute("/Home/Status/{0}");
 
 app.UseHttpsRedirection();
-app.UseStaticFiles();
+// Keep long-lived SignalR transports outside response compression.
+app.UseWhen(context => !context.Request.Path.StartsWithSegments("/hubs/status"),
+    branch => branch.UseResponseCompression());
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context =>
+    {
+        context.Context.Response.Headers.CacheControl = context.Context.Request.Query.ContainsKey("v")
+            ? "public, max-age=31536000, immutable"
+            : "public, max-age=604800";
+    }
+});
 app.UseRouting();
 
 app.UseMiddleware<DeviceIdMiddleware>();

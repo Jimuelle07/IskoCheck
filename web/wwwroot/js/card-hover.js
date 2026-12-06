@@ -1,174 +1,229 @@
-// One tooltip and delegated events survive the live board fragment replacement.
+// Public board: one tooltip for pointer and keyboard users.
+// Delegation keeps it working when live refresh replaces the cards.
 (() => {
   const board = document.getElementById('board-cards');
   const tooltip = document.getElementById('card-tooltip');
   if (!board || !tooltip) return;
-  const fine = matchMedia('(hover: hover) and (pointer: fine)');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let card = null;
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let activeCard = null;
   let mode = null;
-  let x = 0;
-  let y = 0;
+  let pointerX = 0;
+  let pointerY = 0;
   let frame = 0;
-  let timer;
+  let showTimer;
   let pointerInsideViewport = false;
   let pointerInsideBoard = false;
   let pendingTarget = null;
-  let dismissed = null;
+  let dismissedCard = null;
 
-  const visible = target => target && target.isConnected && !target.closest('[hidden]');
-  const text = selector => card.querySelector(selector)?.textContent.trim() || '';
-  function hide() {
-    clearTimeout(timer);
+  function isVisible(target) {
+    return target && target.isConnected && !target.closest('[hidden]');
+  }
+
+  function cardText(selector) {
+    return activeCard.querySelector(selector)?.textContent.trim() || '';
+  }
+
+  function hideTooltip() {
+    clearTimeout(showTimer);
     cancelAnimationFrame(frame);
     frame = 0;
-    card?.classList.remove('card-pointer-active');
-    card = null;
+    activeCard?.classList.remove('card-pointer-active');
+    activeCard = null;
     mode = null;
     tooltip.classList.remove('is-visible');
   }
 
-  function position() {
-    if (!visible(card) || !fine.matches) { hide(); return; }
-    const rect = card.getBoundingClientRect();
-    const anchored = mode === 'keyboard' || reduced.matches;
-    let left = anchored ? rect.right + 16 : x + 16;
-    let top = anchored ? rect.top : y + 16;
+  function positionTooltip() {
+    if (!isVisible(activeCard) || !finePointer.matches) {
+      hideTooltip();
+      return;
+    }
+    const bounds = activeCard.getBoundingClientRect();
+    const anchored = mode === 'keyboard' || reducedMotion.matches;
+    let left = anchored ? bounds.right + 16 : pointerX + 16;
+    let top = anchored ? bounds.top : pointerY + 16;
     const width = tooltip.offsetWidth;
     const height = tooltip.offsetHeight;
-    if (left + width > innerWidth - 12) left = anchored ? rect.right - width - 16 : x - width - 16;
-    if (top + height > innerHeight - 12) top = anchored ? rect.bottom - height : y - height - 16;
-    tooltip.style.setProperty('--tooltip-x', `${Math.max(12, Math.min(left, innerWidth - width - 12))}px`);
-    tooltip.style.setProperty('--tooltip-y', `${Math.max(12, Math.min(top, innerHeight - height - 12))}px`);
-    if (mode === 'pointer' && !reduced.matches) {
-      card.classList.add('card-pointer-active');
+    if (left + width > innerWidth - 12) {
+      left = anchored ? bounds.right - width - 16 : pointerX - width - 16;
+    }
+    if (top + height > innerHeight - 12) {
+      top = anchored ? bounds.bottom - height : pointerY - height - 16;
+    }
+    const clampedLeft = Math.max(12, Math.min(left, innerWidth - width - 12));
+    const clampedTop = Math.max(12, Math.min(top, innerHeight - height - 12));
+    tooltip.style.setProperty('--tooltip-x', `${clampedLeft}px`);
+    tooltip.style.setProperty('--tooltip-y', `${clampedTop}px`);
+    if (mode === 'pointer' && !reducedMotion.matches) {
+      activeCard.classList.add('card-pointer-active');
     }
   }
 
-  function content() {
-    if (!card) return;
+  function renderTooltip() {
+    if (!activeCard) return;
     tooltip.replaceChildren();
-    tooltip.style.setProperty('--tooltip-state', getComputedStyle(card).getPropertyValue('--state-fg'));
+    const stateColor = getComputedStyle(activeCard).getPropertyValue('--state-fg');
+    tooltip.style.setProperty('--tooltip-state', stateColor);
     const heading = document.createElement('div');
     heading.className = 'card-tooltip-heading';
     const swatch = document.createElement('span');
     swatch.className = 'card-tooltip-swatch';
-    heading.append(swatch, document.createTextNode(text('.office-state')));
+    heading.append(swatch, document.createTextNode(cardText('.office-state')));
     tooltip.append(heading);
-    const level = text('.student-level');
-    const queue = level ? `${level} · ${text('.student-line')}` : text('.student-empty');
-    for (const value of [text('.card-explanation'), text('.window-meta'), `Student queue: ${queue}`, text('.student-conflict')]) {
+    const level = cardText('.student-level');
+    const queue = level
+      ? `${level} · ${cardText('.student-line')}`
+      : cardText('.student-empty');
+    const lines = [
+      cardText('.card-explanation'),
+      cardText('.window-meta'),
+      `Student queue: ${queue}`,
+      cardText('.student-conflict')
+    ];
+    for (const value of lines) {
       if (!value) continue;
-      const line = document.createElement('p');
-      line.textContent = value;
-      tooltip.append(line);
+      const paragraph = document.createElement('p');
+      paragraph.textContent = value;
+      tooltip.append(paragraph);
     }
   }
 
-  function show() {
-    if (!visible(card) || !fine.matches) { hide(); return; }
-    content();
-    position();
-    if (!card) return;
+  function showTooltip() {
+    if (!isVisible(activeCard) || !finePointer.matches) {
+      hideTooltip();
+      return;
+    }
+    renderTooltip();
+    positionTooltip();
+    if (!activeCard) return;
     tooltip.classList.add('is-visible');
   }
 
-  function enter(target, nextMode) {
-    hide();
-    if (!fine.matches || !visible(target)) return;
-    card = target;
+  function enterCard(target, nextMode) {
+    hideTooltip();
+    if (!finePointer.matches || !isVisible(target)) return;
+    activeCard = target;
     mode = nextMode;
-    position();
-    if (mode === 'keyboard') show();
-    else timer = setTimeout(show, 150);
+    positionTooltip();
+    if (mode === 'keyboard') showTooltip();
+    else showTimer = setTimeout(showTooltip, 150);
   }
 
   function resolvePointer(target) {
     const candidate = target?.closest('.window-card');
     pointerInsideBoard = !!target && board.contains(target);
-    const next = pointerInsideBoard && visible(candidate) ? candidate : null;
-    // Keep Escape dismissal across fragment replacements of the same window.
-    if (dismissed && next?.dataset.windowId !== dismissed.dataset.windowId) dismissed = null;
-    if (!fine.matches || !next || dismissed) { hide(); return; }
-    if (mode === 'pointer' && next !== card && next.dataset.windowId === card?.dataset.windowId) {
-      card.classList.remove('card-pointer-active');
-      card = next;
-      if (tooltip.classList.contains('is-visible')) content();
-      position();
-    } else if (next !== card || mode !== 'pointer') enter(next, 'pointer');
-    else position();
+    const nextCard = pointerInsideBoard && isVisible(candidate) ? candidate : null;
+    // Escape dismissal survives replacement of the same window's card.
+    if (dismissedCard && nextCard?.dataset.windowId !== dismissedCard.dataset.windowId) {
+      dismissedCard = null;
+    }
+    if (!finePointer.matches || !nextCard || dismissedCard) {
+      hideTooltip();
+      return;
+    }
+    const sameWindow = nextCard.dataset.windowId === activeCard?.dataset.windowId;
+    if (mode === 'pointer' && nextCard !== activeCard && sameWindow) {
+      activeCard.classList.remove('card-pointer-active');
+      activeCard = nextCard;
+      if (tooltip.classList.contains('is-visible')) renderTooltip();
+      positionTooltip();
+      return;
+    }
+    if (nextCard !== activeCard || mode !== 'pointer') {
+      enterCard(nextCard, 'pointer');
+      return;
+    }
+    positionTooltip();
   }
 
   function schedulePointer(target = null) {
     pendingTarget = target;
-    if (!pointerInsideViewport || !fine.matches) return;
-    if (!frame) frame = requestAnimationFrame(() => {
+    if (!pointerInsideViewport || !finePointer.matches || frame) return;
+    frame = requestAnimationFrame(() => {
       frame = 0;
-      resolvePointer(pendingTarget || document.elementFromPoint(x, y));
+      resolvePointer(pendingTarget || document.elementFromPoint(pointerX, pointerY));
     });
   }
 
-  document.addEventListener('pointermove', event => {
+  function handlePointerMove(event) {
     if (event.pointerType === 'touch') return;
-    x = event.clientX;
-    y = event.clientY;
+    pointerX = event.clientX;
+    pointerY = event.clientY;
     pointerInsideViewport = true;
     pointerInsideBoard = board.contains(event.target);
     if (mode === 'keyboard' && !pointerInsideBoard) return;
     schedulePointer(event.target);
-  }, { passive: true });
+  }
+
+  function updateTooltipPosition() {
+    if (mode === 'keyboard') positionTooltip();
+    else if (pointerInsideViewport) schedulePointer();
+  }
+
+  function handleBoardMutation() {
+    if (mode !== 'keyboard') {
+      if (pointerInsideViewport && (pointerInsideBoard || activeCard || dismissedCard)) {
+        schedulePointer();
+      }
+      return;
+    }
+    if (!activeCard) return;
+    const windowId = activeCard.dataset.windowId;
+    const replacement = Array.from(board.querySelectorAll('.window-card'))
+      .find(card => card.dataset.windowId === windowId);
+    if (!isVisible(replacement) || !replacement.contains(document.activeElement)) {
+      hideTooltip();
+      return;
+    }
+    activeCard = replacement;
+    if (tooltip.classList.contains('is-visible')) showTooltip();
+    else positionTooltip();
+  }
+
+  document.addEventListener('pointermove', handlePointerMove, { passive: true });
   board.addEventListener('pointerleave', event => {
     if (event.pointerType === 'touch') return;
     pointerInsideBoard = false;
-    dismissed = null;
-    if (mode !== 'keyboard') hide();
+    dismissedCard = null;
+    if (mode !== 'keyboard') hideTooltip();
   });
   document.addEventListener('mouseout', event => {
     if (event.relatedTarget !== null) return;
     pointerInsideViewport = false;
     pointerInsideBoard = false;
-    dismissed = null;
-    if (mode !== 'keyboard') hide();
+    dismissedCard = null;
+    if (mode !== 'keyboard') hideTooltip();
   });
   board.addEventListener('focusin', event => {
     const link = event.target.closest('.stretched-link');
-    if (link?.matches(':focus-visible')) enter(link.closest('.window-card'), 'keyboard');
+    if (link?.matches(':focus-visible')) enterCard(link.closest('.window-card'), 'keyboard');
   });
-  board.addEventListener('focusout', () => { if (mode === 'keyboard') hide(); });
-  document.addEventListener('pointerdown', hide, { passive: true });
-  document.addEventListener('scroll', () => {
-    if (mode === 'keyboard') position();
-    else if (pointerInsideViewport) schedulePointer();
-  }, { capture: true, passive: true });
+  board.addEventListener('focusout', () => {
+    if (mode === 'keyboard') hideTooltip();
+  });
+  document.addEventListener('pointerdown', hideTooltip, { passive: true });
+  document.addEventListener('scroll', updateTooltipPosition, { capture: true, passive: true });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
-    dismissed = card || dismissed;
-    hide();
+    dismissedCard = activeCard || dismissedCard;
+    hideTooltip();
   });
-  window.addEventListener('resize', () => {
-    if (mode === 'keyboard') position();
-    else if (pointerInsideViewport) schedulePointer();
+  window.addEventListener('resize', updateTooltipPosition);
+  finePointer.addEventListener('change', () => {
+    hideTooltip();
+    if (finePointer.matches && pointerInsideViewport) schedulePointer();
   });
-  fine.addEventListener('change', () => {
-    hide();
-    if (fine.matches && pointerInsideViewport) schedulePointer();
+  reducedMotion.addEventListener('change', () => {
+    activeCard?.classList.remove('card-pointer-active');
+    if (activeCard) positionTooltip();
   });
-  reduced.addEventListener('change', () => {
-    card?.classList.remove('card-pointer-active');
-    if (card) position();
+  new MutationObserver(handleBoardMutation).observe(board, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['hidden']
   });
-
-  new MutationObserver(() => {
-    if (mode !== 'keyboard') {
-      if (pointerInsideViewport && (pointerInsideBoard || card || dismissed)) schedulePointer();
-      return;
-    }
-    if (!card) return;
-    const id = card.dataset.windowId;
-    const replacement = Array.from(board.querySelectorAll('.window-card')).find(item => item.dataset.windowId === id);
-    if (!visible(replacement) || !replacement.contains(document.activeElement)) { hide(); return; }
-    card = replacement;
-    if (tooltip.classList.contains('is-visible')) show();
-    else position();
-  }).observe(board, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
 })();

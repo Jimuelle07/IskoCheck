@@ -25,26 +25,21 @@
 }
 else
 {
-    @foreach (var office in Model.Cards.GroupBy(c => c.OfficeName))
+    @foreach (var office in Model.OfficeGroups)
     {
-        var count = office.Count();
-        var slug = System.Text.RegularExpressions.Regex.Replace(office.Key.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
-        <section class="office-group" id="office-@slug" aria-label="@office.Key" data-office="@office.Key" data-slug="@slug">
+        var count = office.Windows.Count;
+        var slug = office.Slug;
+        <section class="office-group" id="office-@slug" aria-label="@office.Name" data-office="@office.Name" data-slug="@slug">
             <div class="office-head">
                 <h2>
                     <span class="office-toggle">
-                        <span class="office-name">@office.Key</span>
+                        <span class="office-name">@office.Name</span>
                         <span class="office-info">
                         <span class="office-count">@count @(count == 1 ? "window" : "windows")</span>
                         <span class="office-summary">
-                            @foreach (var state in Enum.GetValues<DisplayState>())
+                            @foreach (var state in office.StateCounts)
                             {
-                                var total = office.Count(c => c.Status.State == state);
-                                if (total > 0)
-                                {
-                                    var label = state == DisplayState.Unconfirmed ? "unconfirmed today" : state.ToString().ToLowerInvariant();
-                                    <span><span class="state-square state-@state.ToString().ToLowerInvariant()" aria-hidden="true"></span>@total @label</span>
-                                }
+                                <span><span class="state-square state-@state.CssName" aria-hidden="true"></span>@state.Count @state.Label</span>
                             }
                         </span>
                         </span>
@@ -53,30 +48,24 @@ else
                 </h2>
             </div>
             <div class="window-list" id="office-@slug-windows">
-                @foreach (var card in office)
+                @foreach (var card in office.Windows)
                 {
                     var status = card.Status;
                     var student = status.StudentReport;
                     var detail = status.SourceLine is null
                         ? status.AgeText
                         : $"{status.SourceLine} · {status.AgeText}";
-                    var enDashAt = card.WindowName.IndexOf(" – ", StringComparison.Ordinal);
-                    var hyphenAt = card.WindowName.IndexOf(" - ", StringComparison.Ordinal);
-                    var separatorAt = enDashAt < 0 ? hyphenAt : hyphenAt < 0 ? enDashAt : Math.Min(enDashAt, hyphenAt);
-                    var titleNumber = separatorAt < 0 ? null : card.WindowName[..separatorAt];
-                    var titleName = separatorAt < 0 ? card.WindowName : card.WindowName[(separatorAt + 3)..];
-
                     <article class="ic-card window-card state-@status.State.ToString().ToLowerInvariant()" data-window-id="@card.WindowId" data-search="@($"{card.WindowName} {card.WindowDescription}")">
                         <p class="card-explanation" id="card-explain-@card.WindowId" hidden>@status.Explanation</p>
                         <div class="window-card-body">
                             <div class="window-card-header">
                                 <h3 class="window-title">
                                     <a class="stretched-link" href="/Window/@card.WindowId" aria-describedby="card-explain-@card.WindowId">
-                                        @if (titleNumber is not null)
+                                        @if (card.CardTitleNumber is not null)
                                         {
-                                            <span class="title-number">@titleNumber</span><span class="visually-hidden"> – </span>
+                                            <span class="title-number">@card.CardTitleNumber</span><span class="visually-hidden"> – </span>
                                         }
-                                        <span class="title-name">@titleName</span>
+                                        <span class="title-name">@card.CardTitleName</span>
                                         <span class="visually-hidden">, @card.OfficeName, @status.Label</span>
                                     </a>
                                     <span class="card-chevron"><partial name="_Icon" model='"chevron-right"' /></span>

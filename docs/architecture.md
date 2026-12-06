@@ -110,12 +110,13 @@ The references are the [EF Core in ASP.NET Core MVC: Product Catalog lab with SQ
 
 1. Exception handler / HSTS (non-Development).
 2. `UseHttpsRedirection`.
-3. `UseStaticFiles` for `wwwroot`.
-4. `UseRouting`.
-5. `DeviceIdMiddleware` — it must run before the rate limiter so the `public-post` policy has an `ic_did` partition key on a first-visit POST.
-6. `UseRateLimiter` with the `public-post` policy: fixed window, 30 POSTs per minute per device.
-7. `UseAuthentication`, then `UseAuthorization`.
-8. Endpoint mapping: area and default controller routes, `MapHub<StatusHub>("/hubs/status")`.
+3. Brotli/Gzip response compression, excluding `/hubs/status`; HTML compression is acceptable because antiforgery request tokens are re-randomized per response.
+4. `UseStaticFiles` for `wwwroot` — versioned assets cache immutably for one year; unversioned assets cache for one week.
+5. `UseRouting`.
+6. `DeviceIdMiddleware` — it must run before the rate limiter so the `public-post` policy has an `ic_did` partition key on a first-visit POST.
+7. `UseRateLimiter` with the `public-post` policy: fixed window, 30 POSTs per minute per device.
+8. `UseAuthentication`, then `UseAuthorization`.
+9. Endpoint mapping: area and default controller routes, `MapHub<StatusHub>("/hubs/status")`.
 
 Startup also runs `Database.MigrateAsync()` and `DbSeeder` in Development before the first request is served.
 
