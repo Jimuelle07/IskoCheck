@@ -6,7 +6,6 @@ using IskoCheck.Web.ViewModels.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Timers;
 
 namespace IskoCheck.Web.Controllers;
 
@@ -18,6 +17,7 @@ public class MapController(
     TimeProvider time,
     DeviceHasher deviceHasher) : Controller
 {
+    //logs one MapViewed event per page load
     [HttpGet]
     public async Task<IActionResult> Index()
     {
@@ -35,8 +35,9 @@ public class MapController(
         return View();
 
     }
-        // JSON for map.js: one pin per active office. Reads only; never logs usage.
-        [HttpGet]
+
+    // JSON for map.js: one pin per active office. Reads only; never logs usage.
+    [HttpGet]
     public async Task<IActionResult> Pins()
     {
         var offices = await db.Offices.AsNoTracking()
