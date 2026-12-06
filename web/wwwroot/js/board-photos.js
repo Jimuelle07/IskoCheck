@@ -1,4 +1,4 @@
-// Progressive enhancement only: the first campus photo works without JavaScript.
+// Public board: optional campus-photo motion; the first photo works without JavaScript.
 (() => {
   const hero = document.querySelector('.hero-media')?.closest('.hero');
   const toggle = document.querySelector('.footer-photo-toggle');
