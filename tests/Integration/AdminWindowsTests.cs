@@ -65,7 +65,7 @@ public class AdminWindowsTests(DatabaseFixture db)
         var html = await client.GetStringAsync(url);
         Assert.Contains("Office status", html);
         Assert.Contains("Student queue", html);
-        Assert.Contains("Active", html);
+        Assert.Contains(">Active</span>", html);
         Assert.Contains($"/Admin/Windows/Edit/{posted.Id}", html);
         Assert.Contains($"/Admin/Windows/Deactivate/{posted.Id}", html);
         Assert.Contains(AntiforgeryHelper.FieldName, html);
@@ -99,24 +99,37 @@ public class AdminWindowsTests(DatabaseFixture db)
         Assert.DoesNotContain("status-closed", Region(fragment, posted.Id));
         Assert.Contains("No recent student reports", Region(fragment, posted.Id));
 
+        int suspensionId;
         using (var scope = db.Factory.Services.CreateScope())
         {
             var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var now = db.Clock.GetUtcNow().UtcDateTime;
-            ctx.Suspensions.Add(new Suspension
+            var suspension = new Suspension
             {
                 Title = "Test suspension", SourceKind = SuspensionSource.Pup,
                 SourceUrl = "https://example.test/advisory", Type = SuspensionType.Classes,
                 StartsAtUtc = now, EndsAtUtc = now.AddHours(1), PublishedAtUtc = now,
                 IngestedAtUtc = now, ExternalId = Guid.NewGuid().ToString("N")
-            });
+            };
+            ctx.Suspensions.Add(suspension);
             await ctx.SaveChangesAsync();
+            suspensionId = suspension.Id;
         }
-        fragment = await client.GetStringAsync(fragmentUrl);
-        board = await db.NewClient().GetStringAsync("/Board/Cards");
-        Assert.Contains("Suspended (official)", Region(fragment, posted.Id));
-        Assert.Contains("Suspended (official)", Card(board, posted.Id));
-        Assert.DoesNotContain("Counter closed", Region(fragment, posted.Id));
+        try
+        {
+            fragment = await client.GetStringAsync(fragmentUrl);
+            board = await db.NewClient().GetStringAsync("/Board/Cards");
+            Assert.Contains("Suspended (official)", Region(fragment, posted.Id));
+            Assert.Contains("Suspended (official)", Card(board, posted.Id));
+            Assert.DoesNotContain("Counter closed", Region(fragment, posted.Id));
+        }
+        finally
+        {
+            // An active suspension overrides every card, so it must not outlive this test.
+            using var scope = db.Factory.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>()
+                .Suspensions.Where(s => s.Id == suspensionId).ExecuteDeleteAsync();
+        }
     }
 
     [Fact]
