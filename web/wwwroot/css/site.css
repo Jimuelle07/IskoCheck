@@ -679,3 +679,39 @@ fieldset:disabled .choice-btn.is-selected {
     height: 60vh;
     min-height: 320px;
 }
+
+:root {
+    --map-status-open: #198754;
+    --map-status-limited: #d97706;
+    --map-status-closed: #dc3545;
+    --map-status-unconfirmed: #6c757d;
+    --map-status-suspended: #6f42c1;
+}
+
+.map-pin {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.map-pin--open {
+    background-color: var(--map-status-open);
+}
+
+.map-pin--limited {
+    background-color: var(--map-status-limited);
+}
+
+.map-pin--closed {
+    background-color: var(--map-status-closed);
+}
+
+.map-pin--unconfirmed {
+    background-color: var(--map-status-unconfirmed);
+}
+
+.map-pin--suspended {
+    background-color: var(--map-status-suspended);
+}
