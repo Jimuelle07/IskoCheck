@@ -715,3 +715,53 @@ fieldset:disabled .choice-btn.is-selected {
 .map-pin--suspended {
     background-color: var(--map-status-suspended);
 }
+
+#map-legend {
+    margin-top: 0.75rem;
+}
+
+.map-legend__list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+}
+
+.map-legend__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.9rem;
+}
+
+.map-legend__swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.5px solid #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    flex-shrink: 0;
+}
+
+.map-legend__swatch--open {
+    background-color: var(--map-status-open);
+}
+
+.map-legend__swatch--limited {
+    background-color: var(--map-status-limited);
+}
+
+.map-legend__swatch--closed {
+    background-color: var(--map-status-closed);
+}
+
+.map-legend__swatch--unconfirmed {
+    background-color: var(--map-status-unconfirmed);
+}
+
+.map-legend__swatch--suspended {
+    background-color: var(--map-status-suspended);
+}

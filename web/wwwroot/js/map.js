@@ -35,7 +35,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
             console.log("Pins data:", pins);
-            // F3 marker creation goes here next
             const pinClassByState = {
                 Open: "map-pin--open",
                 Limited: "map-pin--limited",

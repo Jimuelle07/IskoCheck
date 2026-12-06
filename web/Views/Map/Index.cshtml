@@ -9,9 +9,33 @@
 
 <div id="campus-map" data-pins-url="@Url.Action("Pins", "Map")"></div>
 
-<div id="map-legend"></div>
+<div id="map-legend" aria-label="Map legend">
+    <ul class="map-legend__list">
+        <li class="map-legend__item">
+            <span class="map-legend__swatch map-legend__swatch--open" aria-hidden="true"></span>
+            <span>Open</span>
+        </li>
+        <li class="map-legend__item">
+            <span class="map-legend__swatch map-legend__swatch--limited" aria-hidden="true"></span>
+            <span>Limited</span>
+        </li>
+        <li class="map-legend__item">
+            <span class="map-legend__swatch map-legend__swatch--closed" aria-hidden="true"></span>
+            <span>Closed</span>
+        </li>
+        <li class="map-legend__item">
+            <span class="map-legend__swatch map-legend__swatch--unconfirmed" aria-hidden="true"></span>
+            <span>Unconfirmed</span>
+        </li>
+        <li class="map-legend__item">
+            <span class="map-legend__swatch map-legend__swatch--suspended" aria-hidden="true"></span>
+            <span>Suspended</span>
+        </li>
+    </ul>
+</div>
 
 @section Scripts {
     <script src="~/lib/leaflet/dist/leaflet.js"></script>
     <script src="~/js/map.js" asp-append-version="true"></script>
 }
+
