@@ -52,6 +52,7 @@
                     <td>
                         <div class="d-flex flex-wrap gap-2">
                             <a class="btn btn-sm btn-outline-brand" asp-action="Edit" asp-route-id="@o.Id">Edit</a>
+                            <a class="btn btn-sm btn-outline-brand" asp-action="Pin" asp-route-id="@o.Id">Pin</a>
                             @if (o.IsActive)
                             {
                                 <form method="post" asp-action="Deactivate" asp-route-id="@o.Id" data-confirm="Deactivate @o.Name? Its windows disappear from the public board.">

@@ -495,6 +495,10 @@ Tapping a pin opens a popup listing every window of the office with its full res
 
 `GET /Admin/Offices/{id}/Pin` renders a draggable Leaflet marker at the office’s current coordinates; `POST` saves the dropped `Latitude` and `Longitude` (decimal 9,6) and redirects back to the office list. The change is visible on the next `/Map` load, with no code change or restart (FR-019). Antiforgery and the `Admin` area authorisation apply.
 
+- Open **Pin** beside an office in the admin office list, then drag the marker or edit **Latitude** / **Longitude**. Dragging fills six decimal places; changing either input moves the marker. **Save** submits the normal antiforgery-protected form.
+- Latitude must be between -90 and 90; longitude must be between -180 and 180. Invalid or missing values show validation messages without changing the stored pin. Unknown office IDs return 404.
+- The tool is Admin-only: anonymous visitors go to login and office representatives are denied access. `AdminPinMove_AppearsOnNextLoad` verifies the saved coordinates appear on the next `GET /Map/Pins`.
+
 ### Rules and edge cases
 
 - **One pin per active office**, not per window; inactive offices are absent and each office appears at its stored coordinates.
