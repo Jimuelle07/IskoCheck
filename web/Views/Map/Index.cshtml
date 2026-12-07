@@ -7,6 +7,8 @@
 <h1>Campus map</h1>
 <p>Pin colours indicate each office's current status.</p>
 
+<div id="map-suspension-banner" class="suspension-banner" role="status" hidden></div>
+
 <div id="campus-map" data-pins-url="@Url.Action("Pins", "Map")"></div>
 
 <div id="map-legend" aria-label="Map legend">
@@ -36,6 +38,7 @@
 
 @section Scripts {
     <script src="~/lib/leaflet/dist/leaflet.js"></script>
+    <script src="~/lib/signalr/dist/browser/signalr.min.js" asp-append-version="true"></script>
     <script src="~/js/map.js" asp-append-version="true"></script>
 }
 
