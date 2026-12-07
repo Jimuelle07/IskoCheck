@@ -2762,3 +2762,123 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
 .map-legend__swatch--suspended {
     background-color: var(--map-status-suspended);
 }
+
+.leaflet-popup-content {
+    margin: 10px 12px;
+}
+
+.map-popup {
+    max-width: min(260px, 68vw);
+    max-height: min(250px, 42vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 0.25rem;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.map-popup__office {
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin: 0 0 0.35rem;
+    padding-right: 1rem;
+}
+
+.map-popup__window {
+    padding-top: 0.4rem;
+    margin-top: 0.4rem;
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.map-popup__window-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.2rem 0.4rem;
+}
+
+.map-popup__window-name {
+    font-size: 0.8rem;
+}
+
+.map-popup__state {
+    display: inline-block;
+    padding: 0.08rem 0.4rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #ffffff;
+    background-color: var(--map-status-unconfirmed);
+}
+
+.map-popup__state--open {
+    background-color: var(--map-status-open);
+}
+
+.map-popup__state--limited {
+    background-color: var(--map-status-limited);
+}
+
+.map-popup__state--closed {
+    background-color: var(--map-status-closed);
+}
+
+.map-popup__state--unconfirmed {
+    background-color: var(--map-status-unconfirmed);
+}
+
+.map-popup__state--suspended {
+    background-color: var(--map-status-suspended);
+}
+
+.map-popup__meta,
+.map-popup__note,
+.map-popup__cutoff,
+.map-popup__student-text {
+    margin: 0.2rem 0 0;
+}
+
+.map-popup__meta {
+    color: #5a626a;
+    font-size: 0.75rem;
+}
+
+.map-popup__note {
+    font-size: 0.78rem;
+}
+
+.map-popup__cutoff {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.map-popup__student {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.2rem 0.5rem;
+    margin-top: 0.25rem;
+    padding-top: 0.25rem;
+    border-top: 1px dashed rgba(0, 0, 0, 0.12);
+}
+
+.map-popup__student-label {
+    font-weight: 600;
+    color: #5a626a;
+}
+
+.map-popup__student-text {
+    margin: 0;
+    font-size: 0.75rem;
+    flex: 1 1 auto;
+}
+
+.map-popup__details {
+    font-size: 0.78rem;
+    font-weight: 600;
+    flex-shrink: 0;
+}
