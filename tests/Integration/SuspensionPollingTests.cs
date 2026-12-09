@@ -138,7 +138,9 @@ public class SuspensionPollingTests(DatabaseFixture db)
         var fetcher = new SuspensionSourceFetcher(new StubFactory(handler), options);
         var hub = new RecordingHubContext();
         var logger = new ListLogger();
-        object[] args = clock is null ? [options, fetcher, hub, logger] : [options, fetcher, hub, logger, clock];
+        object[] broadcastArgs = clock is null ? [hub] : [hub, clock];
+        var broadcast = ActivatorUtilities.CreateInstance<BroadcastCoalescer>(db.Factory.Services, broadcastArgs);
+        object[] args = clock is null ? [options, fetcher, broadcast, logger] : [options, fetcher, broadcast, logger, clock];
         var service = ActivatorUtilities.CreateInstance<SuspensionPollingService>(db.Factory.Services, args);
         return new Harness(service, handler, hub, logger);
     }

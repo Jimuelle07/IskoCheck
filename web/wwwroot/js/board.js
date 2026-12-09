@@ -411,5 +411,5 @@
   syncUrl();
   restoreBoardPosition();
   syncScrollControls();
-  window.iskoStatusRefresh(refreshCards);
+  window.iskoStatusRefresh(refreshCards, () => Math.random() * 5000);
 })();

@@ -4,13 +4,14 @@
     data through EF Core and keeps track of changes during that session
 */
 
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using IskoCheck.Web.Models;
 
 namespace IskoCheck.Web.Data;
 
-public class AppDbContext : IdentityDbContext<ApplicationUser>
+public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionKeyContext
 {
     public DbSet<Office> Offices => Set<Office>();
     public DbSet<ServiceWindow> ServiceWindows => Set<ServiceWindow>();
@@ -21,6 +22,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Suspension> Suspensions => Set<Suspension>();
     public DbSet<UsageEvent> UsageEvents => Set<UsageEvent>();
     public DbSet<SystemSettings> SystemSettings => Set<SystemSettings>();
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     // Constructor for AppDbContext that accepts the db settings
     public AppDbContext(DbContextOptions<AppDbContext> options)
@@ -35,10 +37,12 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        // Office and window names remain unique case-insensitively as before.
+        builder.HasPostgresExtension("citext");
 
         builder.Entity<Office>(e =>
         {
-            e.Property(x => x.Name).HasMaxLength(120).IsRequired();
+            e.Property(x => x.Name).HasColumnType("citext").HasMaxLength(120).IsRequired();
             e.Property(x => x.Building).HasMaxLength(120).IsRequired();
             e.Property(x => x.Latitude).HasPrecision(9, 6);
             e.Property(x => x.Longitude).HasPrecision(9, 6);
@@ -48,7 +52,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<ServiceWindow>(e =>
         {
             e.HasOne(x => x.Office).WithMany(o => o.Windows).HasForeignKey(x => x.OfficeId);
-            e.Property(x => x.Name).HasMaxLength(120).IsRequired();
+            e.Property(x => x.Name).HasColumnType("citext").HasMaxLength(120).IsRequired();
             e.Property(x => x.Description).HasMaxLength(300);
             e.Property(x => x.RoleLabel).HasMaxLength(60).IsRequired();
             e.HasIndex(x => new { x.OfficeId, x.Name }).IsUnique();

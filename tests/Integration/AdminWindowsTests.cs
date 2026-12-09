@@ -69,6 +69,7 @@ public class AdminWindowsTests(DatabaseFixture db)
         Assert.Contains($"/Admin/Windows/Edit/{posted.Id}", html);
         Assert.Contains($"/Admin/Windows/Deactivate/{posted.Id}", html);
         Assert.Contains(AntiforgeryHelper.FieldName, html);
+        await db.ResetBoardCacheAsync();
         var board = await db.NewClient().GetStringAsync("/Board/Cards");
         var adminBlock = Region(html, posted.Id);
         var boardBlock = Card(board, posted.Id);
@@ -93,6 +94,7 @@ public class AdminWindowsTests(DatabaseFixture db)
         // The next GET reflects resolver staleness, without an event or a new post.
         db.Advance(TimeSpan.FromHours(5));
         fragment = await client.GetStringAsync(fragmentUrl);
+        await db.ResetBoardCacheAsync();
         board = await db.NewClient().GetStringAsync("/Board/Cards");
         Assert.Contains("Unconfirmed today", Region(fragment, posted.Id));
         Assert.Contains("Unconfirmed today", Card(board, posted.Id));
@@ -118,6 +120,7 @@ public class AdminWindowsTests(DatabaseFixture db)
         try
         {
             fragment = await client.GetStringAsync(fragmentUrl);
+            await db.ResetBoardCacheAsync();
             board = await db.NewClient().GetStringAsync("/Board/Cards");
             Assert.Contains("Suspended (official)", Region(fragment, posted.Id));
             Assert.Contains("Suspended (official)", Card(board, posted.Id));
