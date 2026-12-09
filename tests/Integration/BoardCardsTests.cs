@@ -94,14 +94,25 @@ public class BoardCardsTests(DatabaseFixture db)
         var (token, _) = await OpenDetailsAsync(client, windowId);
         await db.ResetBoardCacheAsync();
         var before = await client.GetStringAsync("/Board/Cards");
+        const string distinctiveText = "Direct database cache sentinel";
+        using (var scope = db.Factory.Services.CreateScope())
+        {
+            var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var window = await ctx.ServiceWindows.SingleAsync(w => w.Id == windowId);
+            window.Name = $"{windowName} {distinctiveText}";
+            await ctx.SaveChangesAsync();
+        }
+
         var cached = await client.GetStringAsync("/Board/Cards");
         Assert.Equal(before, cached);
+        Assert.DoesNotContain(distinctiveText, cached);
 
         using var response = await PostReportAsync(client, windowId, token, "Long");
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
 
         var after = await client.GetStringAsync("/Board/Cards");
         Assert.NotEqual(before, after);
+        Assert.Contains(distinctiveText, after);
         var cardStart = after.IndexOf($"data-window-id=\"{windowId}\"", StringComparison.Ordinal);
         Assert.True(cardStart >= 0, $"Missing data-window-id={windowId}");
         var cardEnd = after.IndexOf("</article>", cardStart, StringComparison.Ordinal);
