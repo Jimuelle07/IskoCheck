@@ -130,13 +130,29 @@ k6, run from outside Railway, against a staging copy (a separate Neon branch and
    neonctl projects create --name iskocheck --region-id aws-ap-southeast-1
    ```
 
+   The `iskocheck` project uses the free plan: project `solitary-firefly-16745827`, org `org-silent-thunder-68009723`.
+
    Copy the **pooled** connection string and convert it to Npgsql form:
 
    ```text
    Host=<pooler-host>;Database=neondb;Username=<u>;Password=<p>;SSL Mode=Require;Maximum Pool Size=5;Timeout=15;Command Timeout=30
    ```
 
-2. Initialize Railway:
+2. Obtain the **direct (non-pooled)** connection string for migrations:
+
+   ```sh
+   neonctl connection-string --project-id solitary-firefly-16745827 --org-id org-silent-thunder-68009723 --database-name neondb --role-name neondb_owner
+   ```
+
+   Do not add `--pooled`. Convert it to Npgsql form for Railway variable `MIGRATIONS_CONNECTION`:
+
+   ```text
+   Host=<direct-host>;Database=neondb;Username=neondb_owner;Password=<p>;SSL Mode=Require;Channel Binding=Require
+   ```
+
+   Neon's pooler uses transaction-mode PgBouncer; use the direct connection for schema migrations. The migration was applied to Neon once over the direct connection; rerunning reported `No migrations were applied`.
+
+3. Initialize Railway:
 
    ```sh
    railway init -n iskocheck
@@ -144,10 +160,11 @@ k6, run from outside Railway, against a staging copy (a separate Neon branch and
 
    In the Railway dashboard add a service from GitHub repo `Jimuelle07/IskoCheck`, branch `main`, enable **Wait for CI**, and generate a `*.up.railway.app` domain.
 
-3. Set Railway variables:
+4. Set Railway variables:
 
    ```text
-   ConnectionStrings__DefaultConnection=<connection string from step 1>
+   ConnectionStrings__DefaultConnection=<pooled connection string from step 1, runtime only>
+   MIGRATIONS_CONNECTION=<direct Npgsql connection string from step 2>
    Device__Salt=<generated salt>
    Seed__AdminEmail=<admin email>
    Seed__AdminPassword=<strong password, not the README demo one>
@@ -162,6 +179,6 @@ k6, run from outside Railway, against a staging copy (a separate Neon branch and
 
    Remove both `Seed__*` variables after the first admin sign-in.
 
-4. Trigger or confirm the deploy; redeploy in Railway if the `main` merge happened before setup. Run the smoke check: `/` returns 200, a window details page returns 200, `/Account/Login` signs in with the seed admin, `/hubs/status` upgrades the WebSocket with 101, and a queue report POST redirects with a success flash.
+5. Trigger or confirm the deploy; redeploy in Railway if the `main` merge happened before setup. Run the smoke check: `/` returns 200, a window details page returns 200, `/Account/Login` signs in with the seed admin, `/hubs/status` upgrades the WebSocket with 101, and a queue report POST redirects with a success flash.
 
-5. Still open, not done by the implementation: GitHub Pages status page and 70% usage alerts (§4); k6 load test on staging (§6).
+6. Still open, not done by the implementation: GitHub Pages status page and 70% usage alerts (§4); k6 load test on staging (§6).

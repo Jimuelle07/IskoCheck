@@ -13,6 +13,6 @@ RUN dotnet ef migrations bundle --project web/IskoCheck.Web.csproj --self-contai
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=build /app .
-RUN printf '#!/bin/sh\nexec /app/efbundle --connection "$ConnectionStrings__DefaultConnection"\n' > /app/migrate.sh && chmod +x /app/migrate.sh /app/efbundle
+RUN printf '#!/bin/sh\nexec /app/efbundle --connection "${MIGRATIONS_CONNECTION:-$ConnectionStrings__DefaultConnection}"\n' > /app/migrate.sh && chmod +x /app/migrate.sh /app/efbundle
 ENV ASPNETCORE_ENVIRONMENT=Production
 ENTRYPOINT ["dotnet", "IskoCheck.Web.dll"]
