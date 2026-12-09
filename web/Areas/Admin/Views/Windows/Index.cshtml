@@ -1,0 +1,84 @@
+@model WindowIndexViewModel
+@{
+    ViewData["Title"] = "Windows";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h2 fw-bold mb-1">Windows</h1>
+    <a class="btn btn-brand" asp-action="Create">Create window</a>
+</div>
+
+<form method="get" asp-action="Index" class="ic-card d-flex flex-column flex-sm-row align-items-sm-end gap-2 mb-4">
+    <div>
+        <label asp-for="OfficeId" class="form-label small"></label>
+        <select asp-for="OfficeId" asp-items="Model.Offices" class="form-select"></select>
+    </div>
+    <div>
+        <button type="submit" class="btn btn-outline-brand">Filter</button>
+    </div>
+</form>
+
+<div class="ic-card p-0" id="admin-window-statuses" data-statuses-url="@Url.Action("BoardStatuses", new { officeId = Model.OfficeId })">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" aria-label="Windows">
+            <tbody>
+                @foreach (var office in Model.Windows.GroupBy(w => w.OfficeId))
+                {
+                    <tr class="table-group"><th colspan="2" scope="colgroup">@office.First().OfficeName</th></tr>
+                    @foreach (var window in office)
+                    {
+                    <tr>
+                        <td>
+                            <h2 class="h6 fw-bold text-break mb-1">@window.Name</h2>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="status-pill status-unconfirmed">@window.RoleLabel</span>
+                                <span class="status-pill status-unconfirmed">Sort: @window.SortOrder</span>
+                                @if (window.IsActive)
+                                {
+                                    <span class="status-pill status-open">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="status-pill status-unconfirmed">Inactive</span>
+                                }
+                            </div>
+                            <partial name="_BoardStatus" model="window" />
+                        </td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a class="btn btn-sm btn-outline-brand" asp-action="Edit" asp-route-id="@window.Id">Edit</a>
+                                @if (window.IsActive)
+                                {
+                                    <form method="post" asp-action="Deactivate" asp-route-id="@window.Id" data-confirm="Deactivate @window.Name? It disappears from the public board.">
+                                        <button type="submit" class="btn btn-sm btn-outline-brand">Deactivate</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form method="post" asp-action="Reactivate" asp-route-id="@window.Id">
+                                        <button type="submit" class="btn btn-sm btn-outline-brand">Reactivate</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                    }
+                }
+                @if (Model.Windows.Count == 0)
+                {
+                    <tr>
+                        <td colspan="2" class="py-4 text-center text-body-secondary">
+                            No windows found.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/signalr/dist/browser/signalr.min.js" asp-append-version="true" defer></script>
+    <script src="~/js/status-refresh.js" asp-append-version="true" defer></script>
+    <script src="~/js/admin-windows.js" asp-append-version="true" defer></script>
+}

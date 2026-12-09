@@ -1,0 +1,42 @@
+﻿@model List<RepWindowCardViewModel>
+@{
+    ViewData["Title"] = "My windows";
+}
+
+<header class="mb-4">
+    <h1 class="h2 fw-bold mb-1">My windows</h1>
+</header>
+
+@if (TempData["StatusMessage"] is string msg)
+{
+    <div class="alert alert-success" role="status">@msg</div>
+}
+@if (TempData["StatusError"] is string err)
+{
+    <div class="alert alert-danger" role="alert">@err</div>
+}
+
+@if (Model.Count == 0)
+{
+    <div class="ic-card alert alert-info mb-4" role="status">
+        You have no active windows assigned to you yet. An admin assigns windows on the Users screen.
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var window in Model)
+        {
+            <div class="col-12 col-xl-6">
+                <div class="ic-card h-100">
+                    <div class="mb-4">
+                        <h2 class="section-title mb-1 text-break">@window.WindowName</h2>
+                        <p class="window-meta text-break">@window.OfficeName</p>
+                    </div>
+                    @* The posting form: one per card, filled with that card's window id. *@
+                    <partial name="_PostForm" model="new PostStatusInputModel { ServiceWindowId = window.WindowId }" />
+                </div>
+            </div>
+        }
+    </div>
+}

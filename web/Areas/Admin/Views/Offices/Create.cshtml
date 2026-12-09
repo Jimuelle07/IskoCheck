@@ -1,0 +1,24 @@
+@model OfficeFormViewModel
+@{
+    ViewData["Title"] = "Create office";
+}
+
+<h1 class="h2 fw-bold mb-1">Create office</h1>
+
+<div class="row mt-4">
+    <div class="col-12 col-lg-10 col-xl-8">
+        <div class="ic-card">
+
+        <form method="post" asp-action="Create">
+            <partial name="_OfficeFields" model="Model" />
+            <button type="submit" class="btn btn-brand">Create office</button>
+        </form>
+
+        <a class="btn btn-outline-brand mt-3" asp-action="Index">Back to offices</a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

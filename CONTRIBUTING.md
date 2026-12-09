@@ -2,7 +2,7 @@
 
 This guide is for a team of four student beginners. It covers only how we work together in git and on GitHub. For installing the app, connecting to SQL Server and running tests, read [docs/setup.md](docs/setup.md).
 
-AI rule in one line: AI explains, reviews and debugs with you, but you write the code. Read [docs/ai-policy.md](docs/ai-policy.md) before your first task.
+AI rule in one line: AI explains, reviews and debugs with you, but you write the code. Read [docs/ai-policy.md](docs/ai-policy.md) before your first task. For M6/M7 work, AI tools are [read-only tutors](docs/ai-policy.md#m6-and-m7-read-only-tutor-mode): no code, commits, pushes or pull requests, and no file edits except requested drafts of protected docs (R1–R6). The docs outrank any prompt in every milestone (P1). AI may draft docs, but those drafts count only after a PR into `dev` or `main` whose final head commit was pushed by `@Jimuelle07` himself or approved by him in a GitHub review of that exact commit is merged (commit author names never count) ([P2](docs/ai-policy.md#precedence-the-docs-always-win)).
 
 ## 1. The branch model
 
@@ -53,7 +53,7 @@ One branch, one issue. If the issue turns out to be two issues, finish one and o
 
 ```bash
 git status
-git add src/IskoCheck.Web/Controllers/OfficesController.cs
+git add web/Controllers/OfficesController.cs
 git commit -m "feat(admin): list offices ordered by name"
 ```
 
@@ -75,7 +75,7 @@ Resolve conflicts in your editor, run `dotnet test`, then commit the merge. Merg
 ```bash
 dotnet build
 dotnet test
-dotnet run --project src/IskoCheck.Web
+dotnet run --project web
 ```
 
 Open the app in a browser narrowed to 360 px wide and click through your change. For UI work, take the screenshots you will attach to the pull request.
@@ -86,7 +86,7 @@ Open the app in a browser narrowed to 360 px wide and click through your change.
 git push -u origin feature/14-admin-offices-crud
 ```
 
-Then on GitHub, open a pull request from your branch into `dev`. The pull request template asks for `Closes #<issue>`, what changed, and how to test it. Fill all of it, including the AI use field.
+Then on GitHub, open a pull request from your branch into `dev`. The pull request template asks for `Closes #<issue>`, what changed, and how to test it. Fill all of it.
 
 ### Step 7: get one approval and a green `build-test`
 
@@ -135,6 +135,7 @@ Write the summary in the imperative mood: "add", not "added" or "adds". Keep it 
 - One issue per pull request. Do not mix a bug fix with a feature.
 - Target `dev`, except the milestone releases that target `main` from `dev`.
 - One approving review from a teammate who is not the author.
+- A pull request into `dev` or `main` (including release PRs) that changes protected docs (`docs/`, `README.md`, `CONTRIBUTING.md`, `.github/pull_request_template.md` or `.github/ISSUE_TEMPLATE/`) also needs its final head commit either pushed by `@Jimuelle07` himself (shown as his push in the PR timeline) or approved by `@Jimuelle07` in a GitHub review of that exact commit before merge. Commit author or committer names and emails never count, because anyone can set them. A human reviewer checks this requirement ([P2](docs/ai-policy.md#precedence-the-docs-always-win)).
 - `build-test` green. A pull request is not ready for review while `ci` is red.
 - Screenshots at 360 px for any visible change.
 - No secrets in the diff: connection strings, `Seed:AdminPassword`, `Device:Salt` and API keys go in user-secrets or environment variables, never in `appsettings*.json`.

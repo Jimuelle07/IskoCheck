@@ -97,11 +97,16 @@ Both actions load active offices and their active windows (ordered by `SortOrder
 
 ### Rules and edge cases
 
-- **Every entry is sourced and aged.** The card always renders an official block with a source label and an age, plus a separate student-report block with its own label and age. This is FR-005 and BR-03.
+- **Every entry is sourced and aged.** Cards render official information separately from recent student reports, each with source and age; empty queues use one compact line. This is FR-005 and BR-03.
 - **The resolver is shared.** Board, window details and map all call the same `StatusResolver`; the algorithm is specified once in [F-003](#f-003-stale-status-handling) and referenced here rather than duplicated.
 - **Inactive entities are hidden.** Offices with `IsActive=false` and windows with `IsActive=false` are excluded; history rows for them remain.
 - **Suspension banner.** When a suspension is active, `BoardController` renders it above the cards container: `Official suspension · {SourceKind}` with the suspension title, age measured from `PublishedAtUtc`, and a link to `SourceUrl` (see [F-004](#f-004-official-suspension-override)).
 - **Live refresh.** On `windowUpdated(int serviceWindowId)` or `suspensionChanged()` the client refetches `GET /Board/Cards`, debounced 1 s, and swaps the cards container. It also refetches every 60 s regardless, which covers staleness flips that produce no event and SignalR reconnects. This satisfies the FSD freshness target of visible within 60 seconds of submission.
+- **Reachable controls.** A sticky search bar offers tolerant, task-aware search, one-tap status chips, office jump and expand/collapse controls. Desktop sidebar search focuses this same bar; other pages keep their search form.
+- **Readable on every device.** Compact phone cards, user-scaled text (at least 14px by default), and an expandable status legend explain official and student information without hover. Recent long or stopped queues add a disagreement summary.
+- **Desktop status explanations.** Hover or keyboard focus shows status meaning, freshness and student queue details; screen readers receive the status description directly. No tooltip on touch.
+- **Keep your place.** Filters and office expansion survive live refresh; returning from a window restores the board position. A floating Top link helps with long boards.
+- **Admin window status.** `/Admin/Windows` keeps management actions and Active/Inactive alongside **Office status** and **Student queue**, resolved from the same current data as the public board. Inactive windows or windows of inactive offices say **Not on public board**. The office filter applies to both initial rendering and the Admin-only `/Admin/Windows/BoardStatuses?officeId=…` refresh; live updates replace only status regions, preserving forms and focus. Both pages share the same events, 1-second debounce, 60-second fallback and reconnect catch-up. Failed or expired-session refreshes leave the current values intact; initial status also works without JavaScript.
 - **Anonymous only.** No login, no personal data, no write actions on the board.
 - **View models carry no identity.** Public view models never contain `PostedByUserId`, user name or email (FR-013); notes and titles are Razor-encoded, never `Html.Raw`.
 - **Suspension hides official state.** While a suspension is active the cards do not show the office state, note or cut-off flag; they show `Suspended (official)` instead (FR-008).
@@ -116,6 +121,8 @@ Both actions load active offices and their active windows (ordered by `SortOrder
 | Suspension banner | `Official suspension · {SourceKind}` |
 | Stale or previous-day status | `Unconfirmed today` |
 | Stale status secondary line | `Last official post {age} ago` |
+| Previous-day post hint | `Waiting for the office’s first update today` |
+| Stale same-day post hint | `Waiting for a fresh update from the office` |
 | No official post yet | `No official post yet` |
 | Cut-off badge | `Queue cut-off reached` |
 | Suspended window label | `Suspended (official)` |
@@ -151,13 +158,14 @@ Rules are applied in this order; the first match wins:
    - `DisplayState` = `latest.State` (`Open` / `Limited` / `Closed`).
    - Source = `Official office · {RoleLabelSnapshot}`; age measured from `PostedAtUtc`.
    - The note is shown; the `Queue cut-off reached` badge is shown when `CutoffReached` is true.
-3. **Stale or previous-day post.** If a post exists but is not fresh, or belongs to an earlier service day: `DisplayState = Unconfirmed`, label `Unconfirmed today`, secondary text `Last official post {age} ago`. The old state value is **not** shown (D10, BR-03).
-4. **No post ever.** `DisplayState = Unconfirmed`, label `Unconfirmed today`, secondary text `No official post yet`.
+3. **Stale or previous-day post.** If a post exists but is not fresh, or belongs to an earlier service day: `DisplayState = Unconfirmed`, label `Unconfirmed today`, secondary text `Last official post {age} ago`. The old state value is **not** shown (D10, BR-03). On the board and window details, an earlier-day post adds `Waiting for the office’s first update today`; a stale same-day post adds `Waiting for a fresh update from the office`. These hints only show during service hours: before `ServiceHoursStart` the hint is `Office updates usually start at {start}` (e.g. `8:00 AM`), and from `ServiceHoursEnd` on there is no hint.
+4. **No post ever.** `DisplayState = Unconfirmed`, label `Unconfirmed today`, secondary text `No official post yet`; no waiting hint is shown.
 
 The **student report block** is always rendered separately beneath the official block, never merged into it, and is labelled `Student-reported` (FR-010):
 
-- If `latestReport.ServiceDate == Today()` and that report’s age is within the same staleness threshold, show its level, its age and `{n} reports today`.
+- If `latestReport.ServiceDate == Today()` and that report’s age is within the same staleness threshold, show its level, its age and `1 report today` for one report, or `{n} reports today` otherwise.
 - Otherwise show `No recent student reports`.
+- On the board and window details, a recent report newer than a fresh official `Closed` post adds `Reported after the office posted Closed`. A report made after an active suspension started adds `Reported during the official suspension`. Otherwise no conflict note is shown; the official state is unchanged.
 
 `Today()` is the Asia/Manila calendar date from `ClockService`; all comparisons use UTC instants (D7).
 
@@ -198,15 +206,17 @@ There is no route of its own: the rule lives in `Services/StatusResolver.cs` and
 |---|---|
 | Stale/previous-day/no-post state label | `Unconfirmed today` |
 | Stale secondary line | `Last official post {age} ago` |
+| Previous-day post hint (board/details) | `Waiting for the office’s first update today` |
+| Stale same-day post hint (board/details) | `Waiting for a fresh update from the office` |
 | Never-posted secondary line | `No official post yet` |
 | Fresh state labels | `Open`, `Limited`, `Closed` |
 | Student report block label | `Student-reported` |
 | No fresh report | `No recent student reports` |
-| Report count line | `{n} reports today` |
+| Report count line | `1 report today` for one; `{n} reports today` otherwise |
 
 ## F-004 Official suspension override
 
-**What it does.** A background service polls the configured official sources every 10 minutes (and once at startup), classifies suspension announcements, and saves them add-only. Any active suspension is shown above every office state and overrides it. Admins can add a suspension manually; nobody can edit or delete one.
+**What it does.** A background service polls the PUP feed every 10 minutes (and once at startup), classifies suspension announcements, and saves them add-only. Any active suspension is shown above every office state and overrides it. Admins enter DepEd and Malacañang announcements manually and can also add PUP suspensions manually; nobody can edit or delete one.
 
 ### User stories
 
@@ -216,12 +226,12 @@ There is no route of its own: the rule lives in `Services/StatusResolver.cs` and
 
 ### Requirements covered
 
-- **FR-007** — ingest university-wide class and work suspension announcements from official PUP, DepEd and Malacañang sources. *Acceptance:* a suspension published by an official source appears in IskoCheck within 15 minutes, labelled as official with its source.
+- **FR-007** — ingest university-wide class and work suspension announcements by polling the official PUP feed; DepEd and Malacañang announcements are entered manually at `/Admin/Suspensions/Create`. *Acceptance:* a suspension published in the PUP feed appears in IskoCheck within 15 minutes, labelled as official with its source; manually entered announcements appear after submission.
 - **FR-008** — pin an active official suspension above all office states and override any office status that conflicts with it. *Acceptance:* while a campus-wide suspension is active, no window is shown as Open or Limited. (BR-01, INV-001.)
 
 ### Polling and classification
 
-`Services/SuspensionPollingService.cs` is a `BackgroundService` using `PeriodicTimer` every **10 minutes**, plus one run at startup. The 10-minute interval resolves the FSD conflict between the section 5 "30 minutes" wording and the FR-007 15-minute SLA (recorded in [decisions.md](decisions.md)).
+`Services/Suspensions/SuspensionPollingService.cs` is a `BackgroundService` using `PeriodicTimer` every **10 minutes**, plus one run at startup. The 10-minute interval resolves the FSD conflict between the section 5 "30 minutes" wording and the FR-007 15-minute SLA (recorded in [decisions.md](decisions.md)).
 
 Configuration, section `Suspensions` in `appsettings.json`:
 
@@ -231,19 +241,19 @@ Configuration, section `Suspensions` in `appsettings.json`:
 | `Sources` | Array of `{ Name, SourceKind, Url, Format (Rss or Html), ItemSelector (Html only, CSS selector for item links), Enabled (bool, default true) }` |
 | `Keywords` | Case-insensitive suspension, area and level term lists used by the classifier |
 
-Initial sources:
+Polled source:
 
 | Name | SourceKind | URL | Format | Notes |
 |---|---|---|---|---|
 | `PUP Announcements` | `Pup` | `https://www.pup.edu.ph/rss/announcements/?go=41` | `Rss` | Returns RSS 2.0 served as `text/html` with a UTF-8 BOM; the parser must not rely on content type |
-| `DepEd News` | `DepEd` | `https://www.deped.gov.ph/feed/` | `Rss` | Returns `application/rss+xml` |
-| `PCO News Releases` | `Malacanang` | `https://pco.gov.ph/news_releases/` | `Html` | Returned 403 to scripted requests on 2026-10-29; `ItemSelector` initial value `article h2 a` (unverified, confirm at M5) |
 
-`Services/SuspensionClassifier.cs` applies all case-insensitive keyword lists from config. An item is a suspension iff:
+`Services/Suspensions/SuspensionClassifier.cs` applies all case-insensitive keyword lists from config. An item is a suspension iff:
 
 - **(a)** it contains a suspension term (`suspension`, `suspended`, `suspends`, `walang pasok`, `no classes`), **and**
 - **(b)** it contains an area term (`Manila`, `Metro Manila`, `NCR`, `nationwide`, `PUP`, `Sta. Mesa`), **and**
 - **(c)** for DepEd and Malacanang sources only, it contains a level term (`all levels`, `college`, `tertiary`, `government work`, `work in government`).
+
+Rule (c) is retained for manually-kinded or future sources; there is currently no polled DepEd or Malacanang source.
 
 `Type` is derived from the text: `work` and `class` both present → `ClassesAndWork`; `work` only → `Work`; otherwise `Classes`.
 
@@ -251,7 +261,7 @@ The effective day is the publish day in Asia/Manila, moved to the next day when 
 
 `ExternalId` = hex SHA-256 of the item link. A duplicate `ExternalId` is skipped, so repeated polls never duplicate a suspension. Fetched rows are saved with `Origin = AutoIngested`. After a new insert the service broadcasts `suspensionChanged()` on `/hubs/status`.
 
-Source failures are non-fatal: the poller logs `Suspension source {Name} failed: {status}` (or the exception) and continues with the remaining sources. If PCO still returns 403 at M5, set its `Enabled` to `false` in configuration and rely on manual entry; the board degrades to the two RSS sources, not to an empty suspension layer.
+Source failures are non-fatal: the poller logs `Suspension source {Name} failed: {status}` (or the exception) and continues with the remaining sources. Only PUP is configured for polling; DepEd and Malacañang announcements use manual entry at `/Admin/Suspensions/Create`. See [D5](decisions.md#d5-suspension-auto-poll-every-10-minutes-plus-add-only-manual-entry) for the owner decision and source verification.
 
 ### Manual fallback
 
@@ -310,13 +320,13 @@ The poller has no HTTP route; it is a hosted service. Views live in `Areas/Admin
 | `GET /Window/{id}` | `WindowController.Details` | Public; logs `WindowViewed` |
 | `POST /Window/{id}/QueueReport` | `WindowController.QueueReport` | Public, policy `public-post`, antiforgery |
 
-`Details` resolves the window status (see [F-003](#f-003-stale-status-handling)), renders the official block, the student-report block and the four-level report form, plus the confirmation form and the decision prompt. View: `Views/Window/Details.cshtml`. On success `QueueReport` saves one row and broadcasts `windowUpdated(int serviceWindowId)`, then redirects back to `Details`.
+`Details` resolves the window status (see [F-003](#f-003-stale-status-handling)), renders the official block, the student-report block and the four-level report form, plus the confirmation form and the decision prompt. View: `Views/Window/Details.cshtml`. The report card is labelled `At the window now`; the confirmation and decision cards are labelled `After your visit`. On success `QueueReport` saves one row and broadcasts `windowUpdated(int serviceWindowId)`, then redirects back to `/Window/{id}#report` with a message in that card. Missing-choice and duplicate submissions return to the same card with a warning.
 
 Row fields: `ServiceWindowId`, `Level` (`Short` / `Moderate` / `Long` / `NotMoving`), `CreatedAtUtc`, `ServiceDate`, `DeviceHash`.
 
 ### Anonymous device identity
 
-- `Services/DeviceIdMiddleware` sets cookie `ic_did` (random GUID, HttpOnly, SameSite=Lax, 365 days) only when absent, and stores the id in `HttpContext.Items["ic_did"]`. It runs before the rate limiter so the partition key exists even on a first-visit POST.
+- `Middleware/DeviceIdMiddleware` sets cookie `ic_did` (random GUID, HttpOnly, SameSite=Lax, 365 days) only when absent, and stores the id in `HttpContext.Items["ic_did"]`. It runs before the rate limiter so the partition key exists even on a first-visit POST.
 - `DeviceHash` = hex SHA-256 of `ic_did` + user-secret `Device:Salt`. Development falls back to `dev-salt` and logs a warning.
 - Only the salted hash is stored: no IP address and no raw cookie value is ever persisted.
 - The cookie is not an authentication mechanism; it identifies neither the student nor the device model.
@@ -326,11 +336,12 @@ Row fields: `ServiceWindowId`, `Level` (`Short` / `Moderate` / `Long` / `NotMovi
 - **One report per window per device per 15 minutes.** The check is `DeviceHash` + `ServiceWindowId` against the last 15 minutes of `CreatedAtUtc`. A repeat is rejected without saving and gets the TempData message `You already reported this window in the last 15 minutes.`
 - **Global throttle.** All anonymous POSTs use the rate-limiter policy `public-post`: fixed window of 30 POSTs per minute per `ic_did`. Exceeding it returns 429 and saves nothing.
 - **Antiforgery on every POST.** A missing or invalid token is rejected before the handler runs.
+- **Friendly error pages.** Unknown pages or windows return 404 (`We can’t find that page`); rejected forms return 400 (`That didn’t go through`), and throttled requests return 429 (`Too many tries`). Each keeps its status code and renders inside the layout with a `Back to the board` link to `/`.
 - **The report never replaces the official block.** It is rendered below it with its own `Student-reported` label (FR-010).
 - **Freshness gate.** A report older than the staleness threshold, or from a previous service day, is not shown as current; the block shows `No recent student reports`.
-- **Report count** is the number of `QueueReport` rows for the window on today’s service day, rendered as `{n} reports today`.
+- **Report count** is the number of `QueueReport` rows for the window on today’s service day, rendered as `1 report today` for one or `{n} reports today` otherwise.
 - **Multiple reports coexist.** A fresh report updates the displayed block; older rows stay for the count and for later metrics work. There is no edit or delete path for students.
-- The level is a fixed enum; free-text input is not accepted.
+- The level is a fixed enum; free-text input is not accepted. The form requires a choice. A missing or empty level saves nothing and returns to `#report` with `Choose how long the queue is, then submit.`; an invalid level still returns 400.
 
 ### UI strings
 
@@ -338,8 +349,13 @@ Row fields: `ServiceWindowId`, `Level` (`Short` / `Moderate` / `Long` / `NotMovi
 |---|---|
 | Block label | `Student-reported` |
 | Level options | `Short`, `Moderate`, `Long`, `Not moving` |
-| Count line | `{n} reports today` |
+| Count line | `1 report today` for one; `{n} reports today` otherwise |
 | No fresh report | `No recent student reports` |
+| Report newer than a fresh official Closed post | `Reported after the office posted Closed` |
+| Report made during an active suspension | `Reported during the official suspension` |
+| Report card label | `At the window now` |
+| Successful report message | `Thanks, your report is in.` |
+| Missing queue level warning | `Choose how long the queue is, then submit.` |
 | Duplicate TempData message | `You already reported this window in the last 15 minutes.` |
 
 ## F-006 "Was it right?" confirmations
@@ -363,7 +379,7 @@ Row fields: `ServiceWindowId`, `Level` (`Short` / `Moderate` / `Long` / `NotMovi
 |---|---|---|
 | `POST /Window/{id}/Confirmation` | `WindowController.Confirmation` | Public, policy `public-post`, antiforgery |
 
-The form is on `Views/Window/Details.cshtml` and is reachable from the map popup via the `Details` link (FR-018). The POST saves `Confirmation` with `ServiceWindowId`, `ServiceDate` (today, Manila), `Matched` (bool), `CreatedAtUtc`, `DeviceHash`, then redirects back to `Details`.
+The form is on `Views/Window/Details.cshtml` and is reachable from the map popup via the `Details` link (FR-018). The POST saves `Confirmation` with `ServiceWindowId`, `ServiceDate` (today, Manila), `Matched` (bool), `CreatedAtUtc`, `DeviceHash`, then redirects back to `/Window/{id}#confirm` with a message in that card. Missing-choice and duplicate submissions return to the same card with a warning.
 
 ### Reliability indicator
 
@@ -377,6 +393,8 @@ It is recomputed on every request; there is no cache. Confirmations are stored p
 ### Rules and edge cases
 
 - **One confirmation per window per device per service day**, enforced by the unique index `(ServiceWindowId, ServiceDate, DeviceHash)`. A repeat is rejected without saving and gets `You already confirmed this window today.`
+- **Today’s answer stays visible.** A device that already confirmed today sees its answer marked, both buttons disabled and `You answered today. You can answer again tomorrow.`
+- **A missing choice saves nothing** and returns to `#confirm` with `Choose whether the status matched what you saw.`
 - **A confirmation is bound to the service day**, not to a specific `OfficeStatus` row; it judges the day’s window status as a whole.
 - **Both answers count.** "Matched" and "didn’t match" are stored as `Matched = true/false`; the percentage counts all confirmations in the window.
 - **Under five confirmations the percentage is withheld**, to avoid a 100% or 0% claim from one report (D11).
@@ -388,6 +406,10 @@ It is recomputed on every request; there is no cache. Confirmations are stored p
 | Context | String |
 |---|---|
 | Confirmation choices | `Went today: matched`, `Went today: didn’t match` |
+| Confirmation card label | `After your visit` |
+| Successful confirmation message | `Thanks, your answer helps the next student.` |
+| Missing choice warning | `Choose whether the status matched what you saw.` |
+| Already answered reminder | `You answered today. You can answer again tomorrow.` |
 | Reliability with enough data | `{pct}% matched · {total} confirmations, last 30 days` |
 | Reliability with too little data | `Not enough confirmations yet` |
 | Duplicate TempData message | `You already confirmed this window today.` |
@@ -473,6 +495,10 @@ Tapping a pin opens a popup listing every window of the office with its full res
 
 `GET /Admin/Offices/{id}/Pin` renders a draggable Leaflet marker at the office’s current coordinates; `POST` saves the dropped `Latitude` and `Longitude` (decimal 9,6) and redirects back to the office list. The change is visible on the next `/Map` load, with no code change or restart (FR-019). Antiforgery and the `Admin` area authorisation apply.
 
+- Open **Pin** beside an office in the admin office list, then drag the marker or edit **Latitude** / **Longitude**. Dragging fills six decimal places; changing either input moves the marker. **Save** submits the normal antiforgery-protected form.
+- Latitude must be between -90 and 90; longitude must be between -180 and 180. Invalid or missing values show validation messages without changing the stored pin. Unknown office IDs return 404.
+- The tool is Admin-only: anonymous visitors go to login and office representatives are denied access. `AdminPinMove_AppearsOnNextLoad` verifies the saved coordinates appear on the next `GET /Map/Pins`.
+
 ### Rules and edge cases
 
 - **One pin per active office**, not per window; inactive offices are absent and each office appears at its stored coordinates.
@@ -517,7 +543,7 @@ The system never collects, processes, stores or transmits a student payment, tui
 
 Anonymous `UsageEvent` rows are recorded so the team can produce the FSD section 1.3 success metrics (Should priority). `Type` is one of `BoardViewed`, `MapViewed`, `WindowViewed`, `DecisionReported`, plus `Value` for decisions, `ServiceWindowId` where relevant, `DeviceHash`, `ServiceDate` and `CreatedAtUtc`. No name, email or IP is stored.
 
-**Decision prompt.** After visiting, the window details page asks the student what they did, posting to `POST /Window/{id}/Decision` (public, policy `public-post`, antiforgery) with `Value` = `Went`, `DidNotGo` or `WentLater`, saved as `UsageEvent` type `DecisionReported`. Each submission is one row; no personal data is attached.
+**Decision prompt.** After visiting, the window details page asks the student what they did, posting to `POST /Window/{id}/Decision` (public, policy `public-post`, antiforgery) with `Value` = `Went`, `DidNotGo` or `WentLater`, saved as `UsageEvent` type `DecisionReported`. Each submission is one row; no personal data is attached. The card is labelled `After your visit`; a successful submission returns to `/Window/{id}#decide` with `Thanks, noted.` in that card. The device’s last decision today is marked when it returns; the buttons stay enabled so it can choose again. Invalid decisions still return 400.
 
 **Metrics page.** `GET /Admin/Metrics?weekStart=yyyy-MM-dd` (Admin only, `Admin/MetricsController`) shows a Monday-start week computed by `Services/MetricsService.cs`:
 

@@ -1,0 +1,33 @@
+using System.Text.RegularExpressions;
+using IskoCheck.Web.ViewModels.Shared;
+
+namespace IskoCheck.Web.ViewModels.Board;
+
+public partial class OfficeGroupViewModel
+{
+    public string Name { get; }
+    public string Slug { get; }
+    public IReadOnlyList<BoardCardViewModel> Windows { get; }
+    public IReadOnlyList<OfficeStateCount> StateCounts { get; }
+
+    public OfficeGroupViewModel(string name, IReadOnlyList<BoardCardViewModel> windows)
+    {
+        Name = name;
+        Slug = SlugSeparators().Replace(name.ToLowerInvariant(), "-").Trim('-');
+        Windows = windows;
+        var counts = windows.CountBy(card => card.Status.State).ToDictionary();
+        StateCounts = Enum.GetValues<DisplayState>()
+            .Where(state => counts.ContainsKey(state))
+            .Select(state => new OfficeStateCount(state, counts[state]))
+            .ToList();
+    }
+
+    [GeneratedRegex("[^a-z0-9]+")]
+    private static partial Regex SlugSeparators();
+}
+
+public record OfficeStateCount(DisplayState State, int Count)
+{
+    public string CssName => State.ToString().ToLowerInvariant();
+    public string Label => State == DisplayState.Unconfirmed ? "unconfirmed today" : CssName;
+}

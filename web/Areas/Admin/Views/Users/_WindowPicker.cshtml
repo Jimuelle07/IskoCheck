@@ -1,0 +1,33 @@
+@model List<WindowPickerGroup>
+
+<fieldset class="mb-3">
+    <legend class="form-label fs-6">Assigned windows</legend>
+
+    @if (Model.Count == 0)
+    {
+        <p class="form-text">No active windows yet. Add windows first, then assign them here.</p>
+    }
+
+    @foreach (var group in Model)
+    {
+        <div class="student-block mb-3">
+            <div class="fw-semibold small text-break mb-2">@group.OfficeName</div>
+            <div class="d-grid gap-2">
+            @foreach (var w in group.Windows)
+            {
+                var inputId = $"window-{w.Id}";
+                <label class="choice w-100" for="@inputId">
+                    <input class="form-check-input flex-shrink-0" type="checkbox" name="WindowIds" value="@w.Id" id="@inputId" checked="@w.Selected" />
+                    <span class="text-break">
+                        @w.Name
+                        @if (w.IsInactive)
+                        {
+                            <span class="badge bg-secondary">Inactive</span>
+                        }
+                    </span>
+                </label>
+            }
+            </div>
+        </div>
+    }
+</fieldset>

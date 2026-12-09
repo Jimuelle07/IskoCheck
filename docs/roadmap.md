@@ -18,15 +18,15 @@ flowchart LR
 
 ## M0 Scaffold
 
-**Scope.** Create `IskoCheck.sln` and the two projects exactly as [setup](setup.md#first-time-scaffold-one-teammate-once) describes; add the packages, the tool manifest and `libman.json`. Wire ASP.NET Core Identity with `ApplicationUser`, the two roles, the custom account views (`/Account/Login`, `/Account/Logout`, `/Account/ChangePassword`, `/Account/AccessDenied`), the mobile-first Bootstrap layout and the `public partial class Program { }` entry-point shim. Configure LocalDB and generate the first migration so the seed admin from user-secrets can sign in. `DeviceIdMiddleware` and the `public-post` limiter are registered in the documented pipeline order, even though no anonymous POST exists yet.
+**Scope.** Create `IskoCheck.sln` and the two projects exactly as [setup](setup.md#first-time-scaffold-one-teammate-once) describes; add the packages, the tool manifest and `libman.json`. Wire ASP.NET Core Identity with `ApplicationUser`, the two roles, the custom account views (`/Account/Login`, `/Account/Logout`, `/Account/ChangePassword`, `/Account/AccessDenied`), the mobile-first Bootstrap layout and the `public partial class Program { }` entry-point shim. Configure the SQL Server 2025 SQLEXPRESS instance and generate the first migration so the seed admin from user-secrets can sign in. `DeviceIdMiddleware` and the `public-post` limiter are registered in the documented pipeline order, even though no anonymous POST exists yet.
 
 **FRs closed.** None directly. This milestone installs the auth and runtime foundation FR-003 and every admin screen depend on.
 
 **Exit check.**
-- `dotnet build IskoCheck.sln` succeeds and `dotnet run --project src/IskoCheck.Web` serves `/Account/Login` at 360 px width.
+- `dotnet build IskoCheck.sln` succeeds and `dotnet run --project web` serves `/Account/Login` at 360 px width.
 - The seed admin logs in and out; a wrong password is refused.
 - `dotnet test` runs green (the template test is replaced with a trivial real assertion, not left as `UnitTest1`).
-- `libman restore` from `src/IskoCheck.Web` repopulates `wwwroot/lib/leaflet` and `wwwroot/lib/signalr`, and `src/IskoCheck.Web/wwwroot/lib/` has been added to `.gitignore`.
+- `libman restore` from `web` repopulates every library in `wwwroot/lib/`, and `**/wwwroot/lib/` is in `.gitignore`.
 
 **Depends on.** Nothing.
 
@@ -37,7 +37,7 @@ flowchart LR
 **FRs closed.** None directly; this milestone is the enabler for FR-003, FR-013 and FR-019.
 
 **Exit check.**
-- `dotnet ef database update --project src/IskoCheck.Web` applies `InitialCreate` from empty; the seeded offices and windows appear on `/Admin/Offices` and `/Admin/Windows`.
+- `dotnet ef database update --project web -- --environment Development` applies `InitialCreate` from empty; the seeded offices and windows appear on `/Admin/Offices` and `/Admin/Windows`.
 - The admin creates a rep, assigns one window, and that rep can sign in; deactivating the rep makes the next login fail.
 - Staleness threshold (30–720 minutes) and service-hours edits persist and reload.
 - No route in `/Admin` or `/Rep` is reachable anonymously (redirect to login) or by a rep (403).
@@ -101,6 +101,8 @@ flowchart LR
 
 **Scope.** Build `MapController.Index` and `MapController.Pins`, the Leaflet view with OSM tiles, the always-visible legend, server-side `worstState` in the documented precedence (suspension, then Open > Limited > Closed > Unconfirmed) and pin colours. Pins open a popup listing every window with full resolved status and a `Details` link to `/Window/{id}`. Add the admin pin screen `GET/POST /Admin/Offices/{id}/Pin` with a draggable marker. Log `MapViewed`. Make `map.js` follow the same SignalR events and 60-second refetch as the board.
 
+**AI rule.** For work that touches or serves M6/M7 items, AI tools are [read-only tutors](ai-policy.md#m6-and-m7-read-only-tutor-mode): no code, no commits, pushes or pull requests, and no file edits except requested drafts of protected docs under P2. They explain, review and ask you questions. The actual files and purpose decide scope, not the user's label.
+
 **FRs closed.** FR-016, FR-017, FR-018, FR-019.
 
 **Exit check.**
@@ -115,6 +117,8 @@ flowchart LR
 
 **Scope.** Implement `MetricsService` and `/Admin/Metrics?weekStart=yyyy-MM-dd` for the four Monday-start metrics: pre-trip checks, office post days, median status age and decisions changed. Ensure `UsageEvent` rows are written for `BoardViewed`, `MapViewed`, `WindowViewed` and `DecisionReported` without personal data. Then run the FR-013, FR-014 and NFR review checklists in [testing](testing.md#manual-review-checklists) and fix anything they surface. Update this docs set where the implementation forced a detail to change.
 
+**AI rule.** For work that touches or serves M6/M7 items, AI tools are [read-only tutors](ai-policy.md#m6-and-m7-read-only-tutor-mode): no code, no commits, pushes or pull requests, and no file edits except requested drafts of protected docs under P2. They explain, review and ask you questions. The actual files and purpose decide scope, not the user's label.
+
 **FRs closed.** FR-015; formally FR-013 and FR-014 (their rules have been enforced since M2, the review closes them).
 
 **Exit check.**
@@ -122,12 +126,13 @@ flowchart LR
 - Manually: a Monday-start week renders all four metrics from seeded events; changing the week parameter recomputes them; the page is admin-only.
 - Every FR-013, FR-014 and NFR checkbox in [testing](testing.md#manual-review-checklists) is ticked, with the second-browser 60-second check repeated for both a post and a suspension.
 - The full suite passes (`dotnet test`), every named test in [testing](testing.md) exists, and the [features](features.md) traceability table still has exactly 19 FR rows with these test names.
-- `dotnet ef migrations add` produces no pending model changes; the committed migrations match the entities.
+- `dotnet ef migrations add <Name> --project web --output-dir Data/Migrations -- --environment Development` produces no pending model changes; the committed migrations match the entities.
 
 **Depends on.** M4, M5 and M6 all complete.
 
 ## Sequencing notes
 
+- The docs outrank any AI prompt in every milestone ([P1](ai-policy.md#precedence-the-docs-always-win)).
 - A milestone is done only when the whole suite is green, not just its new tests; M7's exit check is the full run.
 - M5 may be built in parallel with M4 after M3. M6 starts after M4 because the FR-018 tests render the queue-report and confirmation forms on `/Window/{id}`. Each branch must merge without breaking the others' tests. Only one owner integrates shared files (`Program.cs`, `AppDbContext`, `_Layout.cshtml`, `StatusResolver`) at a time.
 - Do not start M2 before the M1 migration and seeder are committed; the rep tests assume the seeded roles and windows.

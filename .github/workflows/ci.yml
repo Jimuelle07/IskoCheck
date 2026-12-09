@@ -20,7 +20,7 @@ jobs:
 
     services:
       sqlserver:
-        image: mcr.microsoft.com/mssql/server:2022-latest
+        image: mcr.microsoft.com/mssql/server:2025-latest
         env:
           ACCEPT_EULA: "Y"
           MSSQL_SA_PASSWORD: "IskoCheck_CiOnly_2026"
@@ -58,6 +58,17 @@ jobs:
       - name: Restore local tools
         if: steps.check.outputs.has_sln == 'true'
         run: dotnet tool restore
+
+      - name: Install LibMan CLI
+        if: steps.check.outputs.has_sln == 'true'
+        run: |
+          dotnet tool install --global Microsoft.Web.LibraryManager.Cli --version 3.0.114
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Restore client libraries
+        if: steps.check.outputs.has_sln == 'true'
+        working-directory: web
+        run: libman restore
 
       - name: Restore packages
         if: steps.check.outputs.has_sln == 'true'

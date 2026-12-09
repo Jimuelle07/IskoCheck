@@ -1,0 +1,313 @@
+using IskoCheck.Web.Data;
+using IskoCheck.Web.Hubs;
+using IskoCheck.Web.Models;
+using IskoCheck.Web.Services;
+using IskoCheck.Web.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
+using IskoCheck.Web.ViewModels.Window;
+
+namespace IskoCheck.Web.Controllers;
+
+[AllowAnonymous]
+[Route("Window")]
+public class WindowController : Controller
+{
+    private const int SettingsId = 1;
+    public const string DuplicateReportMessage = "You already reported this window in the last 15 minutes.";
+    public const string ReportThanksMessage = "Thanks, your report is in.";
+    public const string NoLevelMessage = "Choose how long the queue is, then submit.";
+    public const string ConfirmThanksMessage = "Thanks, your answer helps the next student.";
+    public const string NoMatchChoiceMessage = "Choose whether the status matched what you saw.";
+    public const string DecisionThanksMessage = "Thanks, noted.";
+    private const string AlreadyConfirmedMessage = "You already confirmed this window today.";
+
+    // Each form posts back to its own card: the redirect carries the card's id as the
+    // fragment, and the card shows the message stored under its key.
+    public const string ReportSection = "report";
+    public const string ConfirmSection = "confirm";
+    public const string DecisionSection = "decide";
+    public static string FlashKey(string section) => $"Flash.{section}";
+    public static string FlashKindKey(string section) => $"FlashKind.{section}";
+    private static readonly TimeSpan ReportCooldown = TimeSpan.FromMinutes(15);
+    private static readonly HashSet<string> DecisionValues = new(StringComparer.Ordinal) { "Went", "DidNotGo", "WentLater" };
+
+    private static readonly SystemSettings DefaultSettings = new()
+    {
+        Id = SettingsId,
+        StalenessThresholdMinutes = 240,
+        ServiceHoursStart = new TimeOnly(8, 0),
+        ServiceHoursEnd = new TimeOnly(17, 0)
+    };
+
+    private readonly AppDbContext _db;
+    private readonly StatusResolver _resolver;
+    private readonly ClockService _clock;
+    private readonly TimeProvider _time;
+    private readonly DeviceHasher _deviceHasher;
+    private readonly IHubContext<StatusHub> _hub;
+    private readonly ILogger<WindowController> _logger;
+
+    public WindowController(
+        AppDbContext db,
+        StatusResolver resolver,
+        ClockService clock,
+        TimeProvider time,
+        DeviceHasher deviceHasher,
+        IHubContext<StatusHub> hub,
+        ILogger<WindowController> logger)
+    {
+        _db = db;
+        _resolver = resolver;
+        _clock = clock;
+        _time = time;
+        _deviceHasher = deviceHasher;
+        _hub = hub;
+        _logger = logger;
+    }
+
+    [HttpPost("{id:int}/QueueReport"), ValidateAntiForgeryToken, EnableRateLimiting("public-post")]
+    public async Task<IActionResult> QueueReport(int id, QueueLevel? queueLevel)
+    {
+        var exists = await _db.ServiceWindows
+            .AnyAsync(w => w.Id == id && w.IsActive && w.Office!.IsActive);
+        if (!exists)
+        {
+            return NotFound();
+        }
+
+        // Nothing picked: send the student back to the card instead of an error page.
+        if (queueLevel is null && ModelState.IsValid)
+        {
+            return BackTo(id, ReportSection, NoLevelMessage, success: false);
+        }
+
+        // Enum binding also accepts numbers, so "7" binds; IsDefined rejects it.
+        if (queueLevel is not { } level || !Enum.IsDefined(level))
+        {
+            return BadRequest();
+        }
+
+        var nowUtc = _time.GetUtcNow().UtcDateTime;
+        var deviceHash = _deviceHasher.Hash(HttpContext);
+        var since = nowUtc - ReportCooldown;
+
+        // shortcut: two simultaneous posts from one device can both pass this check; a time window can't be a unique index.
+        var reportedRecently = await _db.QueueReports.AnyAsync(r =>
+            r.ServiceWindowId == id && r.DeviceHash == deviceHash && r.CreatedAtUtc > since);
+        if (reportedRecently)
+        {
+            return BackTo(id, ReportSection, DuplicateReportMessage, success: false);
+        }
+
+        _db.QueueReports.Add(new QueueReport
+        {
+            ServiceWindowId = id,
+            Level = level,
+            CreatedAtUtc = nowUtc,
+            ServiceDate = _clock.Today(),
+            DeviceHash = deviceHash
+        });
+        await _db.SaveChangesAsync();
+
+        // Same pattern as StatusController: broadcast only after the save, and never fail the post over it.
+        try
+        {
+            await _hub.Clients.All.SendAsync(StatusHub.WindowUpdated, id);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "windowUpdated broadcast failed for window {WindowId}", id);
+        }
+
+        return BackTo(id, ReportSection, ReportThanksMessage, success: true);
+    }
+
+    // FR-015 metric input only: no limit per day, no broadcast, never shown publicly.
+    [HttpPost("{id:int}/Decision"), ValidateAntiForgeryToken, EnableRateLimiting("public-post")]
+    public async Task<IActionResult> Decision(int id, string? value)
+    {
+        var exists = await _db.ServiceWindows
+            .AnyAsync(w => w.Id == id && w.IsActive && w.Office!.IsActive);
+        if (!exists)
+        {
+            return NotFound();
+        }
+
+        if (value is null || !DecisionValues.Contains(value))
+        {
+            return BadRequest();
+        }
+
+        _db.UsageEvents.Add(new UsageEvent
+        {
+            Type = UsageEventType.DecisionReported,
+            ServiceWindowId = id,
+            Value = value,
+            DeviceHash = _deviceHasher.Hash(HttpContext),
+            ServiceDate = _clock.Today(),
+            CreatedAtUtc = _time.GetUtcNow().UtcDateTime
+        });
+        await _db.SaveChangesAsync();
+
+        return BackTo(id, DecisionSection, DecisionThanksMessage, success: true);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> Details(int id)
+    {
+        var window = await _db.ServiceWindows.AsNoTracking()
+            .Include(w => w.Office)
+            .SingleOrDefaultAsync(w => w.Id == id && w.IsActive && w.Office!.IsActive);
+
+        if (window?.Office is null)
+        {
+            return NotFound();
+        }
+
+        var nowUtc = _time.GetUtcNow().UtcDateTime;
+        var today = _clock.Today();
+
+        var earliest = ReliabilityService.EarliestIncludedServiceDate(today);
+        var confirmations = await _db.Confirmations.AsNoTracking()
+            .Include(c => c.ServiceWindow)
+            .Where(c => c.ServiceWindow != null
+                        && c.ServiceWindow!.IsActive
+                        && c.ServiceWindow!.OfficeId == window.OfficeId
+                        && c.ServiceDate >= earliest
+                        && c.ServiceDate <= today)
+            .ToListAsync();
+
+        var latestStatus = await _db.OfficeStatuses.AsNoTracking()
+            .Where(s => s.ServiceWindowId == id)
+            .OrderByDescending(s => s.PostedAtUtc)
+            .ThenByDescending(s => s.Id)
+            .FirstOrDefaultAsync();
+
+        var activeSuspension = await _db.Suspensions.AsNoTracking().ActiveAt(nowUtc).FirstOrDefaultAsync();
+
+        var latestReport = await _db.QueueReports.AsNoTracking()
+            .Where(r => r.ServiceWindowId == id)
+            .OrderByDescending(r => r.CreatedAtUtc)
+            .ThenByDescending(r => r.Id)
+            .FirstOrDefaultAsync();
+
+        var reportsToday = await _db.QueueReports.AsNoTracking()
+            .CountAsync(r => r.ServiceWindowId == id && r.ServiceDate == today);
+
+        var settings = await _db.SystemSettings.AsNoTracking()
+            .SingleOrDefaultAsync(s => s.Id == SettingsId) ?? DefaultSettings;
+
+        var status = _resolver.Resolve(
+            window,
+            latestStatus,
+            activeSuspension,
+            latestReport,
+            reportsToday,
+            nowUtc,
+            settings);
+
+        var deviceHash = _deviceHasher.Hash(HttpContext);
+
+        // This device's answers today, so the page shows them instead of asking again.
+        var myConfirmation = await _db.Confirmations.AsNoTracking()
+            .Where(c => c.ServiceWindowId == id && c.ServiceDate == today && c.DeviceHash == deviceHash)
+            .Select(c => (bool?)c.Matched)
+            .FirstOrDefaultAsync();
+
+        var myDecision = await _db.UsageEvents.AsNoTracking()
+            .Where(e => e.Type == UsageEventType.DecisionReported
+                        && e.ServiceWindowId == id
+                        && e.ServiceDate == today
+                        && e.DeviceHash == deviceHash)
+            .OrderByDescending(e => e.CreatedAtUtc)
+            .ThenByDescending(e => e.Id)
+            .Select(e => e.Value)
+            .FirstOrDefaultAsync();
+
+        _db.UsageEvents.Add(new UsageEvent
+        {
+            Type = UsageEventType.WindowViewed,
+            ServiceWindowId = window.Id,
+            DeviceHash = deviceHash,
+            ServiceDate = today,
+            CreatedAtUtc = nowUtc
+        });
+        await _db.SaveChangesAsync();
+
+        return View(new WindowDetailsViewModel
+        {
+            WindowId = window.Id,
+            WindowName = window.Name,
+            OfficeName = window.Office.Name,
+            WindowDescription = window.Description,
+            Status = status,
+            ReliabilityText = ReliabilityService.Compute(confirmations, window.OfficeId, today),
+            Matched = myConfirmation,
+            Decision = myDecision
+        });
+    }
+
+    [HttpPost("{id:int}/Confirmation")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("public-post")]
+    public async Task<IActionResult> Confirmation(int id, bool? matched)
+    {
+        var windowExists = await _db.ServiceWindows.AsNoTracking()
+            .AnyAsync(w => w.Id == id && w.IsActive && w.Office!.IsActive);
+        if (!windowExists)
+        {
+            return NotFound();
+        }
+
+        if (matched is null)
+        {
+            return BackTo(id, ConfirmSection, NoMatchChoiceMessage, success: false);
+        }
+
+        var today = _clock.Today();
+        var deviceHash = _deviceHasher.Hash(HttpContext);
+
+        var alreadyConfirmed = await _db.Confirmations.AsNoTracking()
+            .AnyAsync(c => c.ServiceWindowId == id
+                           && c.ServiceDate == today
+                           && c.DeviceHash == deviceHash);
+        if (alreadyConfirmed)
+        {
+            return BackTo(id, ConfirmSection, AlreadyConfirmedMessage, success: false);
+        }
+
+        _db.Confirmations.Add(new IskoCheck.Web.Models.Confirmation
+        {
+            ServiceWindowId = id,
+            ServiceDate = today,
+            Matched = matched.Value,
+            CreatedAtUtc = _time.GetUtcNow().UtcDateTime,
+            DeviceHash = deviceHash
+        });
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+        {
+            return BackTo(id, ConfirmSection, AlreadyConfirmedMessage, success: false);
+        }
+
+        return BackTo(id, ConfirmSection, ConfirmThanksMessage, success: true);
+    }
+
+    private RedirectToActionResult BackTo(int id, string section, string message, bool success)
+    {
+        TempData[FlashKey(section)] = message;
+        TempData[FlashKindKey(section)] = success ? "success" : "warning";
+        return RedirectToAction(nameof(Details), null, new { id }, section);
+    }
+
+    private static bool IsUniqueViolation(DbUpdateException ex) =>
+        ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 };
+}

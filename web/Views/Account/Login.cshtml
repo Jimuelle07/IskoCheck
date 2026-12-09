@@ -1,0 +1,32 @@
+@model IskoCheck.Web.ViewModels.Account.LoginViewModel
+@{
+    ViewData["Title"] = "Log in";
+    ViewData["Chrome"] = "minimal";
+}
+
+<section class="ic-card auth-card" aria-labelledby="login-heading">
+        <h1 id="login-heading" class="h2 fw-bold mb-4">Log in</h1>
+
+        <form method="post" asp-controller="Account" asp-action="Login">
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" autocomplete="username" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label"></label>
+                <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-brand w-100">Log in</button>
+        </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

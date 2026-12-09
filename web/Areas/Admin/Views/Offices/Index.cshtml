@@ -1,0 +1,75 @@
+@model List<Office>
+@{
+    ViewData["Title"] = "Offices";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h2 fw-bold mb-1">Offices</h1>
+    <a class="btn btn-brand" asp-action="Create">Create office</a>
+</div>
+
+@if (TempData["StatusMessage"] is string msg)
+{
+    <div class="alert alert-success" role="status">@msg</div>
+}
+
+<div class="ic-card p-0">
+<div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th scope="col">Office</th>
+                <th scope="col">Order</th>
+                <th scope="col">Status</th>
+                <th scope="col">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr>
+                    <td colspan="4">No offices yet.</td>
+                </tr>
+            }
+            @foreach (var o in Model)
+            {
+                <tr>
+                    <td>
+                        <div class="text-break">@o.Name</div>
+                        <div class="small text-body-secondary">@o.Kind · @o.Building</div>
+                    </td>
+                    <td>@o.SortOrder</td>
+                    <td>
+                        @if (o.IsActive)
+                        {
+                            <span class="status-pill status-open">Active</span>
+                        }
+                        else
+                        {
+                            <span class="status-pill status-unconfirmed">Inactive</span>
+                        }
+                    </td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a class="btn btn-sm btn-outline-brand" asp-action="Edit" asp-route-id="@o.Id">Edit</a>
+                            <a class="btn btn-sm btn-outline-brand" asp-action="Pin" asp-route-id="@o.Id">Pin</a>
+                            @if (o.IsActive)
+                            {
+                                <form method="post" asp-action="Deactivate" asp-route-id="@o.Id" data-confirm="Deactivate @o.Name? Its windows disappear from the public board.">
+                                    <button type="submit" class="btn btn-sm btn-outline-brand">Deactivate</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <form method="post" asp-action="Reactivate" asp-route-id="@o.Id">
+                                    <button type="submit" class="btn btn-sm btn-outline-brand">Reactivate</button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+</div>

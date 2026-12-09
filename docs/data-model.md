@@ -1,6 +1,6 @@
 # Data model
 
-Persistence for IskoCheck: EF Core code-first on SQL Server, entities in `src/IskoCheck.Web/Models/`, `AppDbContext` and migrations in `src/IskoCheck.Web/Data/`. This page is the schema contract for code, migrations and tests; see [decisions.md](decisions.md) for why these choices were made and [architecture.md](architecture.md) for how the data is read and written.
+Persistence for IskoCheck: EF Core code-first on SQL Server, entities in `web/Models/`, `AppDbContext` and migrations in `web/Data/`. This page is the schema contract for code, migrations and tests; see [decisions.md](decisions.md) for why these choices were made and [architecture.md](architecture.md) for how the data is read and written.
 
 ## Entity diagram
 

@@ -1,0 +1,59 @@
+// Board and admin pages: coalesces live status events and periodic refreshes.
+window.iskoStatusRefresh = function (update) {
+  let debounceTimer = null;
+  let inFlight = false;
+  let pending = false;
+
+  async function refresh() {
+    if (inFlight) {
+      pending = true;
+      return;
+    }
+    inFlight = true;
+    try {
+      await update();
+    } catch (error) {
+      // Keep current markup on HTTP, authentication or network failure.
+      console.warn('Status refresh failed', error);
+    } finally {
+      inFlight = false;
+      if (pending) {
+        pending = false;
+        refresh();
+      }
+    }
+  }
+
+  function scheduleRefresh() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(refresh, 1000);
+  }
+
+  setInterval(refresh, 60000);
+  if (!window.signalR) {
+    console.warn('SignalR client not loaded; status refreshes every 60 seconds only');
+    return;
+  }
+
+  const connection = new signalR.HubConnectionBuilder()
+    .withUrl('/hubs/status')
+    .withAutomaticReconnect()
+    .configureLogging(signalR.LogLevel.Warning)
+    .build();
+  connection.on('windowUpdated', scheduleRefresh);
+  connection.on('suspensionChanged', scheduleRefresh);
+  connection.onreconnected(() => refresh());
+
+  // Automatic reconnect does not retry an initial start or an exhausted schedule.
+  let connectedOnce = false;
+  function start() {
+    connection.start()
+      .then(() => {
+        if (connectedOnce) refresh();
+        connectedOnce = true;
+      })
+      .catch(() => setTimeout(start, 10000));
+  }
+  connection.onclose(() => setTimeout(start, 10000));
+  start();
+};

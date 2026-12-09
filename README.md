@@ -1,9 +1,9 @@
 # IskoCheck
-IskoCheck: is a real-time campus status board that lets PUP Sta. Mesa students check whether Registrar and Cashier windows are open, capped, or backed up before leaving home, saving hours of commuting and wasted fare.
+IskoCheck is a real-time campus status board that lets PUP Sta. Mesa students check whether Registrar and Cashier windows are open, capped, or backed up before leaving home, saving hours of commuting and wasted fare.
 
 ## Docs
 
-Technical docs (ASP.NET Core MVC, .NET 10, SQL Server; local only) start at [docs/README.md](docs/README.md):
+Technical docs (ASP.NET Core MVC, .NET 10, SQL Server 2025; local-first) start at [docs/README.md](docs/README.md):
 
 - [Decisions](docs/decisions.md)
 - [Architecture](docs/architecture.md)
@@ -13,18 +13,50 @@ Technical docs (ASP.NET Core MVC, .NET 10, SQL Server; local only) start at [doc
 - [Testing](docs/testing.md)
 - [Roadmap](docs/roadmap.md)
 - [FSD v0.2 (approved)](docs/idea/IskoCheck_FSD_v0.2.pdf)
+- [AI policy](docs/ai-policy.md)
+- [Contributing](CONTRIBUTING.md)
+
+Reference guides: [EF Core MVC with SQL Server 2025](docs/guides/ef-core-mvc-sql-server-2025-guide.pdf) and [EF Core MVC slides](docs/guides/ef-core-mvc-slides.pdf).
 
 ## Quick start
 
-`src/` does not exist yet; it arrives in roadmap milestone M0 ([docs/roadmap.md](docs/roadmap.md)). Once it does, with the prerequisites from [docs/setup.md](docs/setup.md) installed:
+With the prerequisites from [docs/setup.md](docs/setup.md) installed (.NET 10 SDK and SQL Server 2025 Express, instance `SQLEXPRESS`):
 
 ```
 git clone https://github.com/Jimuelle07/IskoCheck.git && cd IskoCheck
 dotnet tool restore
-dotnet user-secrets set "Seed:AdminEmail" "admin@iskocheck.local" --project src/IskoCheck.Web
-dotnet user-secrets set "Seed:AdminPassword" "<StrongPass!1>" --project src/IskoCheck.Web
-dotnet user-secrets set "Device:Salt" "<random string>" --project src/IskoCheck.Web
-dotnet run --project src/IskoCheck.Web
+cd web && libman restore && cd ..
+dotnet user-secrets set "Seed:AdminEmail" "admin@iskocheck.local" --project web
+dotnet user-secrets set "Seed:AdminPassword" "IskoCheck-Demo1!" --project web
+dotnet user-secrets set "Device:Salt" "<random-32-char-string>" --project web
 ```
 
-Migrations and seed data apply automatically in Development. Client libraries (`libman restore`), the Docker database alternative and troubleshooting are in [docs/setup.md](docs/setup.md).
+Before running the app, start SQL Server in an elevated PowerShell:
+
+```powershell
+Start-Service 'MSSQL$SQLEXPRESS'
+```
+
+Then run the app from the repository root:
+
+```
+dotnet run --project web
+```
+
+Run the tests with `dotnet test`. Integration tests use the `IskoCheck_Test` database on the same instance.
+
+Migrations and seed data apply automatically in Development. The Docker and Developer-edition alternatives and troubleshooting are in [docs/setup.md](docs/setup.md).
+
+### Demo admin login (local only)
+
+With the secrets above, the first Development run seeds this admin account. Sign in at `/Account/Login`:
+
+| Email | Password |
+|---|---|
+| `admin@iskocheck.local` | `IskoCheck-Demo1!` |
+
+These are fake, local-only credentials for trying the app. Never use them on a shared or deployed instance.
+
+## Using AI tools
+
+AI is a tutor, not an author. See the [AI policy](docs/ai-policy.md).

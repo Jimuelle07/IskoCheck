@@ -9,7 +9,7 @@ How the IskoCheck application is put together: one ASP.NET Core MVC project, con
 | Runtime | .NET 10 (`net10.0`) | Verified with SDK 10.0.400 |
 | Web | ASP.NET Core MVC | Controllers + Razor views; no page framework, no client SPA |
 | Data | EF Core 10 with SQL Server provider | Code-first migrations in `Data/Migrations` |
-| Database | SQL Server Express LocalDB, Docker image as alternative | Database `IskoCheck`; test database `IskoCheck_Test` |
+| Database | SQL Server 2025 Express (`SQLEXPRESS`) local instance; Docker `mcr.microsoft.com/mssql/server:2025-latest` as alternative | Database `IskoCheck`; test database `IskoCheck_Test`; local-first (D2) |
 | Auth | ASP.NET Core Identity | `ApplicationUser : IdentityUser` + `IsActive`; roles `Admin`, `OfficeRep` |
 | Real-time | SignalR | Hub at `/hubs/status`, server-to-client only |
 | Map | Leaflet 1.9.4 with OpenStreetMap tiles | Assets via LibMan in `wwwroot/lib/leaflet/` |
@@ -23,31 +23,38 @@ How the IskoCheck application is put together: one ASP.NET Core MVC project, con
 ```
 IskoCheck.sln
 ├── .config/dotnet-tools.json          # dotnet-ef local tool manifest
+├── .github/                           # CI workflows, issue and PR templates
+├── data/                              # reference data (PUP Main Campus offices), see data/README.md
 ├── docs/                              # this documentation set
-├── src/
-│   └── IskoCheck.Web/
-│       ├── Program.cs                 # DI, pipeline, migrate + seed, hub mapping
-│       ├── libman.json
-│       ├── appsettings.json
-│       ├── appsettings.Development.json
-│       ├── Areas/
-│       │   ├── Admin/{Controllers,Views}    # offices, windows, users, settings, suspensions, metrics
-│       │   └── Rep/{Controllers,Views}      # status posting
-│       ├── Controllers/               # Board, Window, Map, Account
-│       ├── Data/
-│       │   ├── AppDbContext.cs
-│       │   ├── DbSeeder.cs
-│       │   └── Migrations/
-│       ├── Hubs/StatusHub.cs
-│       ├── Models/                    # EF entities + enums
-│       ├── Services/                  # ClockService, StatusResolver, ReliabilityService, ...
-│       ├── ViewModels/
-│       ├── Views/                     # shared layout, board, window, map, account
-│       └── wwwroot/
-│           ├── css/, js/              # board.js, map.js
-│           └── lib/                   # leaflet/, signalr/ (restored, not committed)
-└── tests/
-    └── IskoCheck.Tests/               # xUnit; unit + integration tests
+├── web/
+│   ├── Program.cs                 # DI, pipeline, migrate + seed, hub mapping
+│   ├── libman.json
+│   ├── appsettings.json
+│   ├── appsettings.Development.json
+│   ├── Areas/
+│   │   ├── Admin/{Controllers,Views}    # offices, windows, users, settings, suspensions, metrics
+│   │   └── Rep/{Controllers,Views}      # status posting
+│   ├── Controllers/               # Board, Window, Map, Account
+│   ├── Data/
+│   │   ├── AppDbContext.cs
+│   │   ├── DbSeeder.cs
+│   │   └── Migrations/
+│   ├── Hubs/StatusHub.cs
+│   ├── Middleware/                # DeviceIdMiddleware
+│   ├── Models/                    # EF entities + enums
+│   ├── Services/                  # ClockService, StatusResolver, ReliabilityService, DeviceHasher
+│   │   └── Suspensions/           # options, source fetcher and parser, classifier, poller
+│   ├── ViewModels/                # one folder per feature
+│   │   ├── Account/  Admin/  Board/  Rep/  Window/
+│   │   └── Shared/                # WindowStatusView (resolver output), ErrorViewModel
+│   ├── Views/                     # shared layout, board, window, map, account
+│   └── wwwroot/
+│       ├── css/, js/, img/        # site.css, board.js, site.js, map.js, logo
+│       └── lib/                   # Bootstrap, jQuery, validation, Leaflet, SignalR (restored by LibMan, not committed)
+└── tests/               # xUnit
+    ├── Fixtures/                  # web app factory, database fixture, helpers, Rss/ feed fixtures
+    ├── Integration/
+    └── Unit/
 ```
 
 One web project carries controllers, views, data access and services. There is no separate Core/Infrastructure assembly at this size; the folder boundaries above are the seams if one is ever split out.
@@ -61,10 +68,10 @@ flowchart LR
     C --> S["Services: StatusResolver, ReliabilityService, MetricsService, ClockService"]
     C --> DB["AppDbContext"]
     S --> DB
-    DB --> SQL["SQL Server: LocalDB or Docker"]
+    DB --> SQL["SQL Server 2025 (local instance or Docker)"]
     P["SuspensionPollingService"] --> CL["SuspensionClassifier"]
     CL --> P
-    P --> SRC["Official sources: PUP, DepEd, PCO"]
+    P --> SRC["Official source: PUP"]
     P --> DB
     P --> HUB["StatusHub at /hubs/status"]
     C --> HUB
@@ -72,7 +79,17 @@ flowchart LR
     SEED["DbSeeder at startup"] --> DB
 ```
 
-Reads are synchronous: a controller loads the relevant rows through `AppDbContext`, hands them to a service, and renders a Razor view or JSON. The only writers outside the request pipeline are `DbSeeder` (startup) and `SuspensionPollingService` (background). The poller pushes `suspensionChanged` after an insert so open browsers refetch.
+Reads happen within the request: a controller loads the relevant rows through `AppDbContext` with async EF queries, hands them to a service, and renders a Razor view or JSON. The only writers outside the request pipeline are `DbSeeder` (startup) and `SuspensionPollingService` (background). The poller pushes `suspensionChanged` after an insert so open browsers refetch.
+
+## Data access conventions
+
+The references are the [EF Core in ASP.NET Core MVC: Product Catalog lab with SQL Server 2025](guides/ef-core-mvc-sql-server-2025-guide.pdf) and [Entity Framework Core in ASP.NET Core MVC slides](guides/ef-core-mvc-slides.pdf). Their `CatalogContext` and `Product` names are demo names; this project uses `AppDbContext` and its own entities and custom Razor views, not `dotnet-aspnet-codegenerator` scaffolding.
+
+- Register `AppDbContext` with `AddDbContext` and `UseSqlServer`, scoped per request. Read `DefaultConnection` from configuration and throw if it is missing.
+- LINQ queries that return entities for read-only use call `AsNoTracking()`; `Select` projections into view models or anonymous types are already untracked and need no `AsNoTracking()`. Queries execute asynchronously with `ToListAsync()` or `FirstOrDefaultAsync()`. Return `NotFound()` when a requested key is missing.
+- Writes use `Add` / `Update` / `Remove`, then `SaveChangesAsync()`, then redirect (Post/Redirect/Get). Keep antiforgery on form POSTs and limit binding to allowed fields through view models or explicit allowlists.
+- Change the schema only through migrations in `web/Data/Migrations`: run `dotnet ef migrations add <Name> --project web --output-dir Data/Migrations -- --environment Development` and `dotnet ef database update --project web -- --environment Development` from the repository root. Inspect `Up` / `Down`; the model snapshot is the baseline. The Development argument loads user-secrets.
+- Store connection secrets only in user-secrets, never committed configuration. Use placeholders in shared commands and screenshots.
 
 ## Services
 
@@ -93,12 +110,13 @@ Reads are synchronous: a controller loads the relevant rows through `AppDbContex
 
 1. Exception handler / HSTS (non-Development).
 2. `UseHttpsRedirection`.
-3. `UseStaticFiles` for `wwwroot`.
-4. `UseRouting`.
-5. `DeviceIdMiddleware` — it must run before the rate limiter so the `public-post` policy has an `ic_did` partition key on a first-visit POST.
-6. `UseRateLimiter` with the `public-post` policy: fixed window, 30 POSTs per minute per device.
-7. `UseAuthentication`, then `UseAuthorization`.
-8. Endpoint mapping: area and default controller routes, `MapHub<StatusHub>("/hubs/status")`.
+3. Brotli/Gzip response compression, excluding `/hubs/status`; HTML compression is acceptable because antiforgery request tokens are re-randomized per response.
+4. `UseStaticFiles` for `wwwroot` — versioned assets cache immutably for one year; unversioned assets cache for one week.
+5. `UseRouting`.
+6. `DeviceIdMiddleware` — it must run before the rate limiter so the `public-post` policy has an `ic_did` partition key on a first-visit POST.
+7. `UseRateLimiter` with the `public-post` policy: fixed window, 30 POSTs per minute per device.
+8. `UseAuthentication`, then `UseAuthorization`.
+9. Endpoint mapping: area and default controller routes, `MapHub<StatusHub>("/hubs/status")`.
 
 Startup also runs `Database.MigrateAsync()` and `DbSeeder` in Development before the first request is served.
 
@@ -130,7 +148,7 @@ Startup also runs `Database.MigrateAsync()` and `DbSeeder` in Development before
 
 | Key | Where | Meaning |
 |---|---|---|
-| `ConnectionStrings:DefaultConnection` | `appsettings.Development.json`; overridable in user-secrets | SQL Server connection string; LocalDB by default. |
+| `ConnectionStrings:DefaultConnection` | `appsettings.Development.json`; overridable in user-secrets | SQL Server 2025 Express at `localhost\SQLEXPRESS`, Windows authentication, database `IskoCheck`; local `Encrypt=True;TrustServerCertificate=True` (D2). |
 | `Suspensions:PollMinutes` | `appsettings.json` | Poller interval in minutes; `10`. |
 | `Suspensions:Sources` | `appsettings.json` | Array of `{ Name, SourceKind, Url, Format, ItemSelector, Enabled }`. |
 | `Suspensions:Keywords` | `appsettings.json` | Case-insensitive keyword lists for suspension, area and level terms. |
@@ -152,22 +170,6 @@ Sample `Suspensions` section:
         "Format": "Rss",
         "ItemSelector": null,
         "Enabled": true
-      },
-      {
-        "Name": "DepEd News",
-        "SourceKind": "DepEd",
-        "Url": "https://www.deped.gov.ph/feed/",
-        "Format": "Rss",
-        "ItemSelector": null,
-        "Enabled": true
-      },
-      {
-        "Name": "PCO News Releases",
-        "SourceKind": "Malacanang",
-        "Url": "https://pco.gov.ph/news_releases/",
-        "Format": "Html",
-        "ItemSelector": "article h2 a",
-        "Enabled": true
       }
     ],
     "Keywords": {
@@ -179,8 +181,8 @@ Sample `Suspensions` section:
 }
 ```
 
-PCO returned 403 to scripted requests during verification. The poller logs `Suspension source {Name} failed: {status}` and continues; if the block persists, set that source's `Enabled` to `false` and rely on manual entry at `/Admin/Suspensions/Create`.
+Only PUP is polled. DepEd and Malacañang announcements are entered manually at `/Admin/Suspensions/Create`. See [D5](decisions.md#d5-suspension-auto-poll-every-10-minutes-plus-add-only-manual-entry) for the owner decision and source verification.
 
 ## Deployment scope
 
-Local machines only in this phase; there is no hosting configuration. `docs/setup.md` covers LocalDB and the Docker fallback, and `docs/roadmap.md` sequences the build. Hosting, including the FSD's free-tier risk R-06, is decided separately before any pilot.
+Local-first: building, running and testing use a local SQL Server 2025 instance or container and need no cloud service; there is no hosting configuration. `docs/setup.md` covers SQL Server 2025 Express (`SQLEXPRESS`), the Developer-edition default-instance override and the Docker fallback, and `docs/roadmap.md` sequences the build. Hosting, including the FSD's free-tier risk R-06, is decided separately before any pilot.

@@ -1,0 +1,18 @@
+PUP STA. MESA / CAMPUS PHOTOGRAPHS
+
+Photos by Ralff Nestor Nacor, taken 2 July 2026.
+These cropped WebP versions, like the originals, are licensed under
+Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Adaptations for this board: resized, cropped, converted to lower-quality WebP
+(960px and 480px variants), and displayed at reduced opacity. The photos are not a live campus feed.
+
+entrance.webp - PUP Main Entrance, Santa Mesa, Manila, Jul 2026
+https://commons.wikimedia.org/wiki/File:PUP_Main_Entrance,_Santa_Mesa,_Manila,_Jul_2026.jpg
+
+pylon.webp - PUP Pylon, Santa Mesa, Manila, Jul 2026
+https://commons.wikimedia.org/wiki/File:PUP_Pylon,_Santa_Mesa,_Manila,_Jul_2026.jpg
+
+lagoon-arch.webp - PUP Lagoon & Arch, Santa Mesa, Manila, Jul 2026
+https://commons.wikimedia.org/wiki/File:PUP_Lagoon_%26_Arch,_Santa_Mesa,_Manila,_Jul_2026.jpg

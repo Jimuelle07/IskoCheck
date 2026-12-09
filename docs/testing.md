@@ -7,7 +7,7 @@ How IskoCheck is verified: unit tests for the time and rule logic, integration t
 |Level|What it exercises|Runs against|Used for|
 |---|---|---|---|
 |Unit|`StatusResolver`, `SuspensionClassifier`, `ReliabilityService`, `MetricsService` — pure inputs and outputs|No database, no HTTP; injected `FakeTimeProvider`|Status precedence, staleness, classifier keywords, 15-minute and same-day limits expressed as service logic, reliability arithmetic, metric arithmetic|
-|Integration|Controllers, filters, antiforgery, Identity, EF Core mappings and migrations, JSON endpoints, the poller's single pass|`WebApplicationFactory<Program>` and LocalDB `IskoCheck_Test`|Routes, authorization, persistence, unique indexes, rendered HTML payloads, `/Map/Pins` JSON, poller ingestion|
+|Integration|Controllers, filters, antiforgery, Identity, EF Core mappings and migrations, JSON endpoints, the poller's single pass|`WebApplicationFactory<Program>` and SQL Server 2025 with `Server=localhost\SQLEXPRESS;Database=IskoCheck_Test;Trusted_Connection=True;MultipleActiveResultSets=true;Encrypt=True;TrustServerCertificate=True`|Routes, authorization, persistence, unique indexes, rendered HTML payloads, `/Map/Pins` JSON, poller ingestion|
 |Manual review|What needs eyes: 360 px layout, tap targets, privacy wording, absence of payment fields|A browser at 360 px and a second browser|FR-013, FR-014 and the NFRs listed at the end|
 
 There is no browser automation in this phase. The board's live-refresh path is covered by the manual 60-second check; the server side of it is covered by the resolver and event-emitting save paths.
@@ -15,7 +15,7 @@ There is no browser automation in this phase. The board's live-refresh path is c
 ## Project and folder layout
 
 ```
-tests/IskoCheck.Tests/
+tests/
   Unit/
     StatusResolverTests.cs
     SuspensionClassifierTests.cs
@@ -54,7 +54,7 @@ The web project exposes its entry point to the test project by ending `Program.c
 
 |Setting|Test value|Why|
 |---|---|---|
-|`ConnectionStrings:DefaultConnection`|`Server=(localdb)\\MSSQLLocalDB;Database=IskoCheck_Test;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True`|Separate database, never the developer's `IskoCheck`. Overridable with the environment variable `ConnectionStrings__DefaultConnection` for the Docker alternative.|
+|`ConnectionStrings:DefaultConnection`|`Server=localhost\SQLEXPRESS;Database=IskoCheck_Test;Trusted_Connection=True;MultipleActiveResultSets=true;Encrypt=True;TrustServerCertificate=True`|Separate database, never the developer's `IskoCheck`. The environment variable `ConnectionStrings__DefaultConnection` overrides this default on any machine; CI sets it to the SQL Server 2025 container. `DatabaseFixture` refuses to run (and never drops anything) unless the database name ends in `_Test`, because the same variable also configures the app and could otherwise point at the developer's real `IskoCheck` database.|
 |`Seed:AdminEmail`, `Seed:AdminPassword`|empty strings|`DbSeeder` logs the seed-skip warning and creates nothing, so tests never depend on user-secrets on the machine.|
 |`Device:Salt`|`test-salt`|Deterministic `DeviceHash` values without requiring the developer secret.|
 |`Suspensions:PollMinutes`|`10`|Same as production; the hosted timer is not what the tests rely on.|
@@ -71,7 +71,7 @@ The factory runs the app in the `Testing` environment. It does not run migration
 2. Seed the `Admin` and `OfficeRep` roles.
 3. Expose helpers: `CreateOffice`, `CreateWindow`, `CreateUserAsync` (with role), `AssignWindowAsync`, `Advance(TimeSpan)`, `NewClient()`.
 
-The database is dropped and re-migrated once per run, not once per test. Integration test classes join the `"Integration"` collection, which xUnit runs serially; unit tests stay parallel. Each test makes its own offices, windows and users with a unique suffix, so serial execution needs no truncation between tests. The whole run is therefore reproducible from `dotnet test` with no manual database step beyond having LocalDB available.
+The database is dropped and re-migrated once per run, not once per test. Integration test classes join the `"Integration"` collection, which xUnit runs serially; unit tests stay parallel. Each test makes its own offices, windows and users with a unique suffix, so serial execution needs no truncation between tests. The whole run is therefore reproducible from `dotnet test` with no manual database step beyond having the SQLEXPRESS instance running.
 
 Integration tests that need history (a post from yesterday, five confirmations) insert those rows through the `AppDbContext` resolved from the factory's scope; user-initiated actions go through HTTP so the pipeline under test is real.
 
@@ -106,7 +106,7 @@ The poller uses `IHttpClientFactory` (named client `suspensions`), which is the 
 
 ## Running the tests
 
-Prerequisite: the same LocalDB instance used for development, with `MSSQLLocalDB` created and started (see [setup](setup.md#troubleshooting)).
+Prerequisite: the SQL Server 2025 `SQLEXPRESS` instance used for development is running (see [setup troubleshooting](setup.md#troubleshooting)), or a local SQL Server 2025 Docker container is running with the override below.
 
 ```bash
 dotnet test
@@ -116,14 +116,14 @@ dotnet test --filter "FullyQualifiedName~Unit"
 dotnet test --no-build
 ```
 
-For the Docker database instead of LocalDB, set the override before the run (PowerShell):
+For the Docker database (`mcr.microsoft.com/mssql/server:2025-latest`) instead of the Windows instance, set the override before the run (PowerShell). Use the password configured for the local container; never commit it:
 
 ```powershell
-$env:ConnectionStrings__DefaultConnection = "Server=localhost,1433;Database=IskoCheck_Test;User Id=sa;Password=<StrongPass!1>;TrustServerCertificate=True"
+$env:ConnectionStrings__DefaultConnection = "Server=localhost,1433;Database=IskoCheck_Test;User ID=sa;Password=<StrongPass!1>;Encrypt=True;TrustServerCertificate=True"
 dotnet test
 ```
 
-Each test uses a fresh `HttpClient`, so each gets its own `ic_did` cookie and its own `public-post` partition; the 30-per-minute limit is never tripped by the suite itself. If a previous crashed run left `IskoCheck_Test` in use, drop it with `dotnet ef database drop --force --project src/IskoCheck.Web --connection "<test connection string>"` or restart LocalDB, then rerun.
+Each test uses a fresh `HttpClient`, so each gets its own `ic_did` cookie and its own `public-post` partition; the 30-per-minute limit is never tripped by the suite itself. If a previous crashed run left `IskoCheck_Test` in use, drop it with `dotnet ef database drop --force --project web --connection "<test connection string>" -- --environment Development` or restart the SQLEXPRESS service in elevated PowerShell with `Restart-Service 'MSSQL$SQLEXPRESS'`, then rerun.
 
 ## Named tests
 
@@ -136,8 +136,16 @@ Every test below is the canonical name used in the [features](features.md) trace
 |`Resolve_PostOlderThanThreshold_ReturnsUnconfirmed`|Unit|FR-006|Given threshold 240 min, the clock at 13:00, and an `Open` post at 08:00 with today's service date. When resolved. Then `DisplayState = Unconfirmed`, label `Unconfirmed today`, secondary `Last official post 5 h 0 min ago`, and no `Open` state is exposed — the FSD example of a 4-hour limit and a 5-hour-old post.|
 |`Resolve_PreviousDayPost_ReturnsUnconfirmed`|Unit|FR-006|Given an `Open` post from yesterday 16:00, today 09:00, threshold 240 min. When resolved. Then `Unconfirmed today` with `Last official post yesterday`; the previous state is not shown.|
 |`Resolve_FreshPost_ShowsStateWithRoleLabel`|Unit|FR-006|Given an `Open` post 2 hours ago today, threshold 240 min, snapshot `Registrar window rep`. When resolved. Then `DisplayState = Open`, source `Official office · Registrar window rep`, age `2 h 0 min ago`, note and cut-off badge as posted.|
+|`Resolve_PreviousDayPost_HintsFirstUpdate`|Unit|FR-006|Given an official post from an earlier service day. When resolved. Then the hint is `Waiting for the office’s first update today`.|
+|`Resolve_PreviousDayPost_HintFollowsServiceHours`|Unit|FR-006|Given an earlier-day post. When resolved at 07:30, 09:00, 16:59, 17:00 and 21:00 Manila. Then the hint is `Office updates usually start at 8:00 AM` before opening, the first-update hint during hours, and none from closing.|
+|`Resolve_StaleSameDayPost_HintsFreshUpdate`|Unit|FR-006|Given a same-day official post past the staleness threshold. When resolved. Then the hint is `Waiting for a fresh update from the office`.|
+|`Resolve_NoPost_OrFreshPost_HasNoHint`|Unit|FR-006|Given no official post or a fresh official post. When resolved. Then no waiting hint is shown.|
 |`Resolve_ActiveSuspension_NeverOpenOrLimited`|Unit|FR-008|Given an active `Classes` suspension and a fresh `Open` post. When resolved. Then `Suspended (official)`, source `Official suspension`, age measured from `PublishedAtUtc`, office note and cut-off hidden, source link present; never `Open`/`Limited`.|
-|`Resolve_StudentReport_SeparateFromOfficialState`|Unit|FR-010|Given a fresh official `Closed` and a `Short` report today. When resolved. Then the official block is `Closed` and the separate student block is `Student-reported`, `Short`, with its own age and `1 reports today`; neither replaces the other.|
+|`Resolve_StudentReport_SeparateFromOfficialState`|Unit|FR-010|Given a fresh official `Closed` and a `Short` report today. When resolved. Then the official block is `Closed` and the separate student block is `Student-reported`, `Short`, with its own age and `1 report today`; neither replaces the other.|
+|`Resolve_ReportCount_SingularForOne_PluralOtherwise`|Unit|FR-010|Given a recent student report and today's report count. When resolved. Then one renders `1 report today`; other counts render `{n} reports today`.|
+|`Resolve_ReportAfterClosedPost_FlagsConflict`|Unit|FR-010|Given a recent report newer than a fresh official `Closed` post. When resolved. Then the student block adds `Reported after the office posted Closed` without changing the official state.|
+|`Resolve_ReportBeforeClosedPost_OrOpenPost_NoConflict`|Unit|FR-010|Given a report older than the official `Closed` post, or a fresh official `Open` post. When resolved. Then the student block has no conflict note.|
+|`Resolve_ReportDuringSuspension_FlagsConflict`|Unit|FR-008|Given an active suspension and a recent report after its start. When resolved. Then the student block adds `Reported during the official suspension` and the official state remains suspended.|
 |`Classifier_PupManilaSuspension_Detected`|Unit|FR-007|Given PUP item `PUP Manila suspends classes, work on Oct 30`. When classified. Then it is a suspension, `Type = ClassesAndWork`, `ExternalId` is the SHA-256 of the link, and the window is the Manila day 2026-10-30 (`StartsAtUtc` 2026-10-29T16:00Z, `EndsAtUtc` 2026-10-30T16:00Z).|
 |`Classifier_DepEdWithoutLevelTerm_NotSuspension`|Unit|FR-007|Given a DepEd item with `suspension` and `Manila` but no level term. When classified. Then it is not a suspension (condition c fails for DepEd/Malacanang sources).|
 |`Classifier_TomorrowKeyword_SetsNextServiceDay`|Unit|FR-007|Given a Manila-area item published 2026-10-29 containing `walang pasok tomorrow`. When classified. Then the effective service day is 2026-10-30, not the publish day.|
@@ -159,10 +167,13 @@ Every test below is the canonical name used in the [features](features.md) trace
 |`Board_EveryEntryHasSourceAndAge`|Integration|FR-005|Given a fresh official post, a stale post, a window with no post, and an active suspension. When `/` renders. Then every entry carries one of `Official office · …`, `Student-reported`, `Official suspension` plus an age matching the age format, and the suspension banner has its own source and age.|
 |`Board_ActiveSuspension_ShowsBannerAboveCards`|Integration|FR-008|Given an active DepEd suspension and fresh `Open` posts. When `/` renders. Then the banner `Official suspension · DepEd` with title, age and source link appears before the cards container, and no card shows an office state of Open or Limited.|
 |`Suspensions_NoEditOrDeleteRoutes`|Integration|FR-008|Given an ingested suspension and an admin session. When requesting `/Admin/Suspensions/Edit/{id}` and `/Admin/Suspensions/Delete/{id}` by GET and POST. Then each is 404 or 405, the row is unchanged, and the suspensions index contains no edit or delete links.|
-|`QueueReport_Submitted_ShowsOnWindowWithAge`|Integration|FR-009|Given an anonymous client on `/Window/{id}`. When POSTing `Level=Long` with the form token. Then one `QueueReport` exists with today's service date and a 64-character `DeviceHash`; the refreshed page shows `Student-reported`, `Long`, `just now` and `1 reports today`.|
+|`QueueReport_Submitted_ShowsOnWindowWithAge`|Integration|FR-009|Given an anonymous client on `/Window/{id}`. When POSTing `Level=Long` with the form token. Then one `QueueReport` exists with today's service date and a 64-character `DeviceHash`; the refreshed page shows `Student-reported`, `Long`, `just now` and `1 report today`.|
 |`QueueReport_SecondWithin15Min_Rejected`|Integration|FR-009|Given a device reported at 09:00. When it reports again at 09:14. Then the second report is refused, the row count is still one, and the TempData message is `You already reported this window in the last 15 minutes.`; a report at 09:16 is accepted.|
+|`QueueReport_NoLevelChosen_ShowsHintAndSavesNothing`|Integration|FR-009|Given a report form with no queue level chosen. When submitted. Then no report is saved, the redirect returns to `#report`, and that card shows `Choose how long the queue is, then submit.`|
 |`Confirmation_Stored_AgainstWindowAndServiceDay`|Integration|FR-011|Given an anonymous client. When POSTing `Matched=true` to `/Window/{id}/Confirmation`. Then one `Confirmation` row exists for that window and today's `ServiceDate` with the device hash, and the page's reliability text reflects it.|
 |`Confirmation_SecondSameDay_Rejected`|Integration|FR-011|Given one confirmation today. When the same device posts again. Then the count stays one and TempData says `You already confirmed this window today.`; a second client (new device) succeeds, and the first device succeeds again after the clock advances to the next service day.|
+|`Confirmation_Answered_ShowsChoiceAndDisablesButtons`|Integration|FR-011|Given a device has confirmed today. When it returns to the window. Then its answer is marked, the confirmation buttons are disabled, and `You answered today. You can answer again tomorrow.` is shown.|
+|`Decision_Chosen_IsMarkedOnReturn`|Integration|FR-015|Given a device submits a decision today. When it returns to the window. Then its latest choice is marked and the decision buttons remain enabled.|
 |`PublicPages_NeverContainRepEmailOrName`|Integration|FR-013|Given a rep user with a real name and email who has posted. When an anonymous client GETs `/`, `/Board/Cards`, `/Window/{id}` and `/Map/Pins`. Then none of the name, email or `PostedByUserId` appears in the HTML or JSON, while the role label does.|
 |`Poller_DuplicateItem_InsertedOnce`|Integration|FR-007|Given the PUP fixture RSS with two valid items. When the poller's single pass runs twice. Then exactly two `Suspension` rows exist, keyed by the SHA-256 of their links, and the second pass inserts none.|
 |`Poller_SourceFails_LogsAndContinues`|Integration|FR-007|Given the stub serves the PUP fixture and 403 for PCO. When the single pass runs. Then the PUP suspension is inserted, the run completes without throwing, and the log contains `Suspension source PCO News Releases failed: Forbidden`.|
@@ -181,7 +192,7 @@ Run these at the end of M7, and again before any pilot. Tick every box; a failur
 
 ### FR-013 — no personal names on public pages
 
-- [ ] Search `src/IskoCheck.Web/Views` and `src/IskoCheck.Web/ViewModels` for `UserName`, `Email`, `PostedBy`, `DisplayName`; every hit is either an admin/rep-only view or absent, never a public view model.
+- [ ] Search `web/Views` and `web/ViewModels` for `UserName`, `Email`, `PostedBy`, `DisplayName`; every hit is either an admin/rep-only view or absent, never a public view model.
 - [ ] Open `/`, `/Board/Cards`, `/Window/{id}` and `/Map` as an anonymous browser with devtools open; search the DOM for the seeded rep's name and email — no hits.
 - [ ] Inspect `/Map/Pins` JSON; no user id, name, email or `PostedByUserId` field.
 - [ ] Post a status as a rep, then confirm the public card shows only `Official office · {RoleLabelSnapshot}`.

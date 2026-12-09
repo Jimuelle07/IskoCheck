@@ -1,0 +1,146 @@
+@model IskoCheck.Web.ViewModels.Window.WindowDetailsViewModel
+@using IskoCheck.Web.Controllers
+@{
+    ViewData["Title"] = Model.WindowName;
+    var status = Model.Status;
+    var kicker = string.IsNullOrWhiteSpace(Model.WindowDescription)
+        ? Model.OfficeName
+        : $"{Model.OfficeName} · {Model.WindowDescription}";
+    var confirmed = Model.Matched is not null;
+    var decisionLabels = new (string Value, string Label)[] { ("Went", "Went"), ("DidNotGo", "Did not go"), ("WentLater", "Went later") };
+}
+
+<div class="details-grid">
+    <a class="btn btn-outline-brand back-link" href="/">
+        <partial name="_Icon" model='"arrow-left"' />
+        Back to board
+    </a>
+
+    <section class="ic-card details-status" aria-labelledby="window-heading">
+        <p class="kicker">@kicker</p>
+        <div class="window-card-head mb-2">
+            <h1 id="window-heading" class="window-title fs-1">@Model.WindowName</h1>
+            <partial name="_StatusPill" model="status" />
+        </div>
+        @if (status.Summary is { } summary)
+        {
+            <p class="card-summary"><partial name="_Icon" model='"alert-circle"' /> @summary</p>
+        }
+
+        <h2 id="official-status-heading" class="visually-hidden">Official status</h2>
+        @if (status.SuspensionBanner is { } suspension)
+        {
+            <div class="suspension-banner mb-0" role="status">
+                <strong>@suspension.Title</strong>
+                <div>@status.Label</div>
+                <small>@status.SourceLine · @status.AgeText</small>
+                <a class="d-block mt-2" href="@suspension.SourceUrl" rel="noopener noreferrer" target="_blank">View official announcement</a>
+            </div>
+        }
+        else
+        {
+            @if (!string.IsNullOrWhiteSpace(status.Note))
+            {
+                <p class="window-note mb-2">@status.Note</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(status.Hint))
+            {
+                <p class="window-hint mb-2">@status.Hint</p>
+            }
+            @if (status.CutoffReached)
+            {
+                <p class="cutoff mb-2">@WindowStatusView.CutoffBadgeText</p>
+            }
+            <p class="window-meta">
+                @if (!string.IsNullOrWhiteSpace(status.SourceLine))
+                {
+                    <span>@status.SourceLine · </span>
+                }
+                @status.AgeText
+            </p>
+        }
+
+        <div class="student-block mt-3">
+            <h2 id="student-reports-heading" class="student-label">Student-reported</h2>
+            @if (status.StudentReport.HasRecentReport)
+            {
+                <p class="student-level">@status.StudentReport.LevelText</p>
+                <p class="student-line small text-muted">@status.StudentReport.AgeText · @status.StudentReport.CountText</p>
+                @if (status.StudentReport.ConflictNote is { } conflict)
+                {
+                    <p class="student-conflict"><partial name="_Icon" model='"alert-circle"' />@conflict</p>
+                }
+            }
+            else
+            {
+                <p class="student-empty">@status.StudentReport.Message</p>
+            }
+        </div>
+    </section>
+
+    <section class="ic-card section-anchor" id="@WindowController.ReportSection" aria-labelledby="report-heading">
+        <p class="section-kicker">At the window now</p>
+        <h2 id="report-heading" class="section-title">Report the queue</h2>
+        <partial name="_SectionFlash" model="WindowController.ReportSection" />
+        <form action="/Window/@Model.WindowId/QueueReport" method="post" asp-antiforgery="true">
+            <fieldset>
+                <legend class="visually-hidden">How is the queue?</legend>
+                <div class="choice-grid">
+                    <label class="choice"><input type="radio" asp-for="QueueLevel" value="Short" required />Short</label>
+                    <label class="choice"><input type="radio" asp-for="QueueLevel" value="Moderate" />Moderate</label>
+                    <label class="choice"><input type="radio" asp-for="QueueLevel" value="Long" />Long</label>
+                    <label class="choice"><input type="radio" asp-for="QueueLevel" value="NotMoving" />Not moving</label>
+                </div>
+                <button class="btn btn-brand btn-arrow btn-block" type="submit">
+                    <span>Submit report</span>
+                    <partial name="_Icon" model='"arrow-right"' />
+                </button>
+            </fieldset>
+        </form>
+    </section>
+
+    <section class="ic-card section-anchor" id="@WindowController.ConfirmSection" aria-labelledby="confirm-heading">
+        <p class="section-kicker">After your visit</p>
+        <h2 id="confirm-heading" class="section-title">Was it right?</h2>
+        <partial name="_SectionFlash" model="WindowController.ConfirmSection" />
+        <form action="/Window/@Model.WindowId/Confirmation" method="post" asp-antiforgery="true">
+            <fieldset disabled="@confirmed">
+                <legend class="visually-hidden">Did the status match what you saw?</legend>
+                <div class="choice-grid">
+                    <button class="choice-btn @(Model.Matched == true ? "is-selected" : null)" type="submit" name="Matched" value="true"
+                            aria-pressed="@(confirmed ? (Model.Matched == true ? "true" : "false") : null)" aria-label="Went today: matched"><small>Went today:</small><strong>matched</strong><span class="selection-check"><partial name="_Icon" model='"check"' /></span></button>
+                    <button class="choice-btn @(Model.Matched == false ? "is-selected" : null)" type="submit" name="Matched" value="false"
+                            aria-pressed="@(confirmed ? (Model.Matched == false ? "true" : "false") : null)" aria-label="Went today: didn’t match"><small>Went today:</small><strong>didn’t match</strong><span class="selection-check"><partial name="_Icon" model='"check"' /></span></button>
+                </div>
+            </fieldset>
+        </form>
+        @if (confirmed)
+        {
+            <p class="answered">You answered today. You can answer again tomorrow.</p>
+        }
+        <p class="reliability">@Model.ReliabilityText</p>
+    </section>
+
+    <section class="ic-card section-anchor" id="@WindowController.DecisionSection" aria-labelledby="decision-heading">
+        <p class="section-kicker">After your visit</p>
+        <h2 id="decision-heading" class="section-title">What did you decide?</h2>
+        <partial name="_SectionFlash" model="WindowController.DecisionSection" />
+        <form action="/Window/@Model.WindowId/Decision" method="post" asp-antiforgery="true">
+            <fieldset>
+                <legend class="visually-hidden">What did you decide?</legend>
+                <div class="choice-grid cols-3 mb-0">
+                    @foreach (var (value, label) in decisionLabels)
+                    {
+                        var chosen = Model.Decision == value;
+                        <button class="decision-btn @(chosen ? "is-selected" : null)" type="submit" name="Value" value="@value"
+                                aria-pressed="@(Model.Decision is null ? null : chosen ? "true" : "false")">@label<span class="selection-check"><partial name="_Icon" model='"check"' /></span></button>
+                    }
+                </div>
+            </fieldset>
+        </form>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/window-details.js" asp-append-version="true" defer></script>
+}

@@ -55,3 +55,10 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# LibMan
+**/wwwroot/lib/
+bin/
+obj/
+.vs/
+*.user

@@ -1,0 +1,103 @@
+using IskoCheck.Web.Data;
+using IskoCheck.Web.Models;
+using IskoCheck.Web.Services;
+using IskoCheck.Web.ViewModels.Map;
+using IskoCheck.Web.ViewModels.Shared;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace IskoCheck.Web.Controllers;
+
+[AllowAnonymous]
+public class MapController(
+    AppDbContext db,
+    WindowStatusLoader loader,
+    ClockService clock,
+    TimeProvider time,
+    DeviceHasher deviceHasher) : Controller
+{
+    //logs one MapViewed event per page load
+    [HttpGet]
+    public async Task<IActionResult> Index()
+    {
+        var nowUtc = time.GetUtcNow().UtcDateTime;
+
+        db.UsageEvents.Add(new UsageEvent
+        {
+            Type = UsageEventType.MapViewed,
+            DeviceHash = deviceHasher.Hash(HttpContext),
+            ServiceDate = clock.Today(),
+            CreatedAtUtc = nowUtc
+        });
+
+        await db.SaveChangesAsync();
+        return View();
+
+    }
+
+    // JSON for map.js: one pin per active office. Reads only; never logs usage.
+    [HttpGet]
+    public async Task<IActionResult> Pins()
+    {
+        var offices = await db.Offices.AsNoTracking()
+            .Where(o => o.IsActive)
+            .OrderBy(o => o.SortOrder).ThenBy(o => o.Name)
+            .ToListAsync();
+
+        var snapshot = await loader.LoadAsync();
+        var windowsByOffice = snapshot.Windows.ToLookup(w => w.Window.OfficeId);
+
+        var suspension = snapshot.Banner is null ? null : new MapSuspensionViewModel
+        {
+            Title = snapshot.Banner.Title,
+            Type = snapshot.Banner.Type.ToString(),
+            SourceUrl = snapshot.Banner.SourceUrl,
+            Age = snapshot.Banner.AgeText
+        };
+
+        var pins = offices.Select(o =>
+        {
+            var windows = windowsByOffice[o.Id].ToList();
+            return new MapPinViewModel
+            {
+                OfficeId = o.Id,
+                Name = o.Name,
+                Lat = o.Latitude,
+                Lng = o.Longitude,
+                WorstState = WorstState(windows.Select(w => w.Status.State), suspension is not null).ToString(),
+                Windows = windows.Select(w => ToWindow(w.Status)).ToList(),
+                Suspension = suspension
+            };
+        }).ToList();
+
+        return Json(pins);
+    }
+
+    /// <summary>
+    /// The pin's state: Suspended while a suspension applies, otherwise the most favourable window
+    /// state, Open > Limited > Closed > Unconfirmed. An office with no windows is Unconfirmed.
+    /// </summary>
+    internal static DisplayState WorstState(IEnumerable<DisplayState> states, bool suspended) =>
+        // DisplayState declares Open, Limited, Closed, Unconfirmed in that order, so the lowest is the best.
+        suspended ? DisplayState.Suspended : states.DefaultIfEmpty(DisplayState.Unconfirmed).Min();
+
+    private static MapWindowViewModel ToWindow(WindowStatusView s) => new()
+    {
+        Id = s.WindowId,
+        Name = s.WindowName,
+        DisplayState = s.State.ToString(),
+        Label = s.Label,
+        Source = s.SourceLine,
+        Age = s.AgeText,
+        Cutoff = s.CutoffReached,
+        Note = s.Note,
+        StudentReport = s.StudentReport.HasRecentReport
+            ? string.Join(" · ", new[]
+                {
+                    s.StudentReport.LevelText, s.StudentReport.AgeText,
+                    s.StudentReport.CountText, s.StudentReport.ConflictNote
+                }.Where(p => !string.IsNullOrEmpty(p)))
+            : s.StudentReport.Message ?? StudentReportView.NoRecentReportsText
+    };
+}

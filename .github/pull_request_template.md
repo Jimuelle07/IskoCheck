@@ -15,7 +15,7 @@ Closes #<issue number>
 ## How to test
 
 <!-- Numbered steps a reviewer can follow on their own machine. Example:
-1. Run `dotnet run --project src/IskoCheck.Web`
+1. Run `dotnet run --project web`
 2. Sign in as a rep assigned to the Canteen window
 3. Open /Status, post "Long queue", save
 4. Open / and check the Canteen card says "Long queue"
@@ -27,14 +27,9 @@ Closes #<issue number>
 
 ## Checklist
 
+- [ ] The required `ci / build-test` check is green (merging into `dev` and `main` is blocked while it is red)
 - [ ] `dotnet test` passes locally
 - [ ] Screenshots attached for any UI change, taken at a 360 px wide phone viewport
 - [ ] No secrets committed (passwords, connection strings, keys live in user-secrets or environment variables only)
 - [ ] No payment fields and no staff or student names on public pages (FR-013, FR-014)
-- [ ] AI was used only as allowed by [docs/ai-policy.md](../docs/ai-policy.md), and I describe below what I asked it
 - [ ] Docs updated if names, routes or rules changed (`docs/features.md`, `docs/data-model.md`, `docs/architecture.md`, `docs/testing.md`)
-
-## AI use
-
-<!-- Describe how AI helped: concepts explained, errors debugged, wording checked, or code reviewed.
-Write "None" if you did not use AI. Do not paste AI-written feature code, tests, views or migrations. -->

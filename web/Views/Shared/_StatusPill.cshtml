@@ -1,0 +1,32 @@
+@model WindowStatusView
+@{
+    var css = Model.State switch
+    {
+        DisplayState.Open => "status-open",
+        DisplayState.Limited => "status-limited",
+        DisplayState.Closed => "status-closed",
+        DisplayState.Suspended => "status-suspended",
+        _ => "status-unconfirmed"
+    };
+}
+<span class="status-pill @css">
+    @switch (Model.State)
+    {
+        case DisplayState.Open:
+            <partial name="_Icon" model='"check"' />
+            break;
+        case DisplayState.Limited:
+            <partial name="_Icon" model='"status-limited"' />
+            break;
+        case DisplayState.Closed:
+            <partial name="_Icon" model='"x-circle"' />
+            break;
+        case DisplayState.Unconfirmed:
+            <partial name="_Icon" model='"help-circle"' />
+            break;
+        case DisplayState.Suspended:
+            <partial name="_Icon" model='"alert-triangle"' />
+            break;
+    }
+    @Model.Label
+</span>
