@@ -69,6 +69,7 @@ builder.Services.AddSingleton<ClockService>();
 
 builder.Services.AddSingleton<StatusResolver>();
 builder.Services.AddScoped<WindowStatusLoader>();
+builder.Services.AddScoped<MetricsService>();
 
 builder.Services.AddSingleton<DeviceHasher>();
 
