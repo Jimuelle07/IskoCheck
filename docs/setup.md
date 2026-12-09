@@ -1,6 +1,6 @@
 # Local setup
 
-Everything runs local-first on a developer machine against SQL Server 2025 (17.x); no cloud service is needed to build, run or test. Hosting remains a later decision (see [decisions.md](decisions.md), D2). Follow the first-time scaffold once per repository, then the after-clone steps on every machine.
+Everything runs local-first on a developer machine against PostgreSQL 17; no cloud service is needed to build, run or test. Production uses Railway and Neon (see [decisions.md](decisions.md), D13–D14). Follow the first-time scaffold once per repository, then the after-clone steps on every machine.
 
 For what gets built in which order, see [roadmap.md](roadmap.md). M0 ends when the app runs and the seed admin can log in.
 
@@ -10,32 +10,25 @@ For what gets built in which order, see [roadmap.md](roadmap.md). M0 ends when t
 |---|---|---|
 | .NET SDK 10.0.x | `dotnet --list-sdks` | Must list a `10.0.x` SDK. The projects target `net10.0`. |
 | Git | `git --version` | Clone `Jimuelle07/IskoCheck`. |
-| SQL Server 2025 Express (`SQLEXPRESS`) | `Get-Service 'MSSQL$SQLEXPRESS'` | Install with the SQL Server 2025 Express installer; choose Windows authentication and keep the default instance name `SQLEXPRESS`. |
-| Docker (alternative) | `docker --version` | For macOS/Linux or no Windows installation; use `mcr.microsoft.com/mssql/server:2025-latest`. |
+| Docker | `docker --version` | Runs the local PostgreSQL 17 database with `postgres:17`. |
 | IDE | — | Visual Studio 2026 with the "ASP.NET and web development" workload, or VS Code with the C# Dev Kit extension. |
-| SQL client (optional) | — | SQL Server Management Studio or Azure Data Studio, to inspect the `IskoCheck` database. |
+| SQL client (optional) | — | `psql` or pgAdmin, to inspect the `IskoCheck` database. |
 
 Visual Studio 2022 cannot target `net10.0` (see [dotnet/sdk#51678](https://github.com/dotnet/sdk/issues/51678)); do not use it for this solution.
 
-Check that the SQL Server service is running:
+Start PostgreSQL 17:
 
 ```powershell
-Get-Service 'MSSQL$SQLEXPRESS'
+docker run -d --name iskocheck-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:17
 ```
 
-If it is stopped, open an elevated PowerShell and start it, or start **SQL Server (SQLEXPRESS)** in the Services app or SQL Server Configuration Manager:
+For an existing container, use `docker start iskocheck-pg`. Check readiness with:
 
 ```powershell
-Start-Service 'MSSQL$SQLEXPRESS'
+docker exec iskocheck-pg pg_isready -U postgres
 ```
 
-Verify the engine with `sqlcmd` (install the SQL Server command-line tools if needed):
-
-```powershell
-sqlcmd -S localhost\SQLEXPRESS -E -C -Q "SELECT @@VERSION"
-```
-
-The result must identify SQL Server 2025, version `17.x`. For the full lab walkthrough, see the [SQL Server 2025 guide](guides/ef-core-mvc-sql-server-2025-guide.pdf) and the companion [EF Core MVC slides](guides/ef-core-mvc-slides.pdf). Their `CatalogContext` / `Product` names are demo names; this project keeps `AppDbContext`, `DefaultConnection`, `Data/Migrations` and custom Razor views, without adopting code-generator scaffolding.
+The [EF Core MVC product catalog lab](guides/ef-core-mvc-sql-server-2025-guide.pdf) and companion [EF Core MVC slides](guides/ef-core-mvc-slides.pdf) use demo names `CatalogContext` / `Product`; this project keeps `AppDbContext`, `DefaultConnection`, `Data/Migrations` and custom Razor views, without adopting code-generator scaffolding. Database-specific guidance is superseded by D13.
 
 ## First-time scaffold (one teammate, once)
 
@@ -58,9 +51,10 @@ dotnet add tests reference web
 Web project:
 
 ```powershell
-dotnet add web package Microsoft.EntityFrameworkCore.SqlServer
+dotnet add web package Npgsql.EntityFrameworkCore.PostgreSQL
 dotnet add web package Microsoft.EntityFrameworkCore.Design
 dotnet add web package Microsoft.AspNetCore.Identity.EntityFrameworkCore
+dotnet add web package Microsoft.AspNetCore.DataProtection.EntityFrameworkCore
 dotnet add web package System.ServiceModel.Syndication
 dotnet add web package AngleSharp
 ```
@@ -69,7 +63,7 @@ Test project:
 
 ```powershell
 dotnet add tests package Microsoft.AspNetCore.Mvc.Testing
-dotnet add tests package Microsoft.EntityFrameworkCore.SqlServer
+dotnet add tests package Npgsql.EntityFrameworkCore.PostgreSQL
 dotnet add tests package Microsoft.Extensions.TimeProvider.Testing
 ```
 
@@ -140,7 +134,7 @@ Edit `web/appsettings.Development.json` so it contains:
 ```json
 {
   "ConnectionStrings": {
-    "DefaultConnection": "Server=localhost\\SQLEXPRESS;Database=IskoCheck;Trusted_Connection=True;MultipleActiveResultSets=true;Encrypt=True;TrustServerCertificate=True"
+    "DefaultConnection": "Host=localhost;Port=5432;Database=IskoCheck;Username=postgres;Password=postgres"
   },
   "Logging": {
     "LogLevel": {
@@ -151,7 +145,7 @@ Edit `web/appsettings.Development.json` so it contains:
 }
 ```
 
-This file holds no secrets. Initialize user-secrets once; the generated `UserSecretsId` is stored in the `.csproj` and committed:
+This file holds only local development credentials. Initialize user-secrets once; the generated `UserSecretsId` is stored in the `.csproj` and committed:
 
 ```powershell
 dotnet user-secrets init --project web
@@ -159,7 +153,7 @@ dotnet user-secrets init --project web
 
 `Seed:AdminEmail`, `Seed:AdminPassword` and `Device:Salt` are set per machine in user-secrets only; see [After clone](#after-clone-everyone).
 
-The doubled backslash is JSON escaping for the named instance. `TrustServerCertificate=True` is only for local instances, including the local Docker alternative. Shared or remote servers must use a trusted certificate and `TrustServerCertificate=False`. Never commit passwords; keep SQL logins in user-secrets and use placeholders in shared commands and screenshots.
+The `postgres` password is for the local container only. Never commit shared or production credentials; keep overrides in user-secrets or environment variables and use placeholders in shared commands and screenshots. Neon requires TLS (`SSL Mode=Require`).
 
 ### Commit
 
@@ -197,7 +191,7 @@ If either seed secret is missing, the app still starts and logs `Seed admin skip
 
 ### Database
 
-The default is SQL Server 2025 Express, named instance `SQLEXPRESS`, with Windows authentication and the connection string above. No manual database creation is needed: in Development the app runs `Database.MigrateAsync()` and then `DbSeeder` at startup.
+The default is PostgreSQL 17 on `localhost:5432`, with the connection string above. No manual database creation is needed: in Development the app runs `Database.MigrateAsync()` and then `DbSeeder` at startup.
 
 Start the app:
 
@@ -207,7 +201,7 @@ dotnet run --project web
 
 Open the URL printed in the console, then log in at `/Account/Login` with the seed admin email and password. The database `IskoCheck` is created on first run.
 
-Verify persisted data in SQL Server Management Studio: connect to `localhost\SQLEXPRESS` with Windows authentication, select the `IskoCheck` database, and run `SELECT * FROM dbo.Offices;`. Confirm the seeded offices appear; after saving an office in the admin screen, run the query again to confirm the saved row. For an override, connect to the same server and database that the app uses.
+Verify persisted data with `docker exec iskocheck-pg psql -U postgres -d IskoCheck -c 'SELECT * FROM "Offices";'`, or connect pgAdmin to `localhost:5432` as `postgres`, database `IskoCheck`. Confirm the seeded offices appear; after saving an office in the admin screen, run the query again to confirm the saved row. For an override, connect to the same server and database that the app uses.
 
 To apply migrations without starting the app:
 
@@ -217,29 +211,15 @@ dotnet ef database update --project web -- --environment Development
 
 Pass `-- --environment Development` to EF commands so they load Development configuration and user-secrets. Inspect each migration's `Up` and `Down` methods before applying it; the model snapshot in `web/Data/Migrations` is the baseline.
 
-### Developer-edition default instance
+### Connection override
 
-If SQL Server 2025 Developer edition is installed as the default instance, override the server through user-secrets:
-
-```powershell
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=IskoCheck;Trusted_Connection=True;MultipleActiveResultSets=true;Encrypt=True;TrustServerCertificate=True" --project web
-```
-
-### Docker alternative
-
-For macOS, Linux, or a machine without a Windows SQL Server installation, start SQL Server 2025 in a local container:
+For a different local PostgreSQL installation, override the connection through user-secrets:
 
 ```powershell
-docker run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=<StrongPass!1>" -p 1433:1433 --name iskocheck-sql -d mcr.microsoft.com/mssql/server:2025-latest
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=IskoCheck;Username=postgres;Password=<local-password>" --project web
 ```
 
-Point the app at it through user-secrets, which override `appsettings.Development.json`:
-
-```powershell
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost,1433;Database=IskoCheck;User ID=sa;Password=<StrongPass!1>;Encrypt=True;TrustServerCertificate=True" --project web
-```
-
-`<StrongPass!1>` must satisfy SQL Server's password complexity rules and match in both commands. The container's SA password is a local development secret; never put it in `appsettings.json`.
+User-secrets override `appsettings.Development.json`. Use the host, port and credentials of your local PostgreSQL instance.
 
 ### Testing on a phone
 
@@ -263,16 +243,16 @@ Find your PC's LAN address with `ipconfig` (Windows) or `ip addr` / `ifconfig` (
 | Restore client libraries | `libman restore` (from `web`) |
 | Rebuild after a model change | add a migration, then run the app or `dotnet ef database update --project web -- --environment Development` |
 
-Integration tests use a separate database named `IskoCheck_Test` on the same SQL Server 2025 `SQLEXPRESS` instance; they drop and re-migrate it themselves. See [testing.md](testing.md).
+Integration tests use a separate database named `IskoCheck_Test` on the same PostgreSQL instance; they drop and re-migrate it themselves. See [testing.md](testing.md).
 
 ## Troubleshooting
 
 | Symptom | Check / fix |
 |---|---|
-| Connection timeout / instance stopped or not found | Check `Get-Service 'MSSQL$SQLEXPRESS'`. Start it with `Start-Service 'MSSQL$SQLEXPRESS'` in elevated PowerShell, or use the Services app. Verify `localhost\SQLEXPRESS` with the `sqlcmd` command above; for Docker, check the container is running and the mapped host/port matches the connection string. |
-| Login failed | The default uses Windows authentication: confirm the current Windows account can connect and access `IskoCheck`. For Docker, use SQL authentication and verify the login/password in user-secrets matches the container. |
-| SQL certificate trust error | For a local instance only, use `Encrypt=True;TrustServerCertificate=True`. For shared or remote servers, install a trusted certificate and use `TrustServerCertificate=False`. |
-| `Invalid object name` | Confirm the app and SQL client target the same `IskoCheck` database; apply migrations with `dotnet ef database update --project web -- --environment Development`. |
+| Connection timeout / database unavailable | Check `docker ps` and `docker exec iskocheck-pg pg_isready -U postgres`. Start the container with `docker start iskocheck-pg`; verify the mapped host/port matches the connection string. |
+| Password authentication failed | Verify the username/password in the connection string matches the PostgreSQL instance. User-secrets override the Development default. |
+| TLS connection error | For Neon, use `SSL Mode=Require` and the pooled connection string; the local container does not require TLS. |
+| `relation does not exist` | Confirm the app and SQL client target the same `IskoCheck` database; apply migrations with `dotnet ef database update --project web -- --environment Development`. |
 | EF tool or scaffolding error | Run `dotnet tool restore`, then `dotnet build`; check the .NET SDK, EF Core packages and `dotnet-ef` are compatible `10.0.x` versions. The guide's scaffolding is a demo, not this project's custom-view workflow. |
 
 **Port already in use.** Pick another URL, for example `dotnet run --project web --urls http://localhost:5081`. To find the holder on Windows, run `netstat -ano | findstr :5080` and then `taskkill /PID <pid> /F`; on macOS or Linux use `lsof -i :5080`.

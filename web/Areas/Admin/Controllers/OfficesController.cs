@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using IskoCheck.Web.Data;
+using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.ViewModels;
 using IskoCheck.Web.ViewModels.Admin;
@@ -20,10 +20,12 @@ public class OfficesController : Controller
     private const string ReactivatedMessage = "{0} has been reactivated.";
 
     private readonly AppDbContext _db;
+    private readonly BroadcastCoalescer _broadcast;
 
-    public OfficesController(AppDbContext db)
+    public OfficesController(AppDbContext db, BroadcastCoalescer broadcast)
     {
         _db = db;
+        _broadcast = broadcast;
     }
 
     [HttpGet]
@@ -148,6 +150,7 @@ public class OfficesController : Controller
         office.Latitude = model.Latitude;
         office.Longitude = model.Longitude;
         await _db.SaveChangesAsync();
+        await _broadcast.InvalidateBoardAsync();
 
         TempData["StatusMessage"] = string.Format(UpdatedMessage, office.Name);
         return RedirectToAction(nameof(Index));
@@ -169,6 +172,7 @@ public class OfficesController : Controller
 
         office.IsActive = isActive;
         await _db.SaveChangesAsync();
+        await _broadcast.InvalidateBoardAsync();
 
         TempData["StatusMessage"] = string.Format(messageFormat, office.Name);
         return RedirectToAction(nameof(Index));
@@ -186,9 +190,10 @@ public class OfficesController : Controller
         try
         {
             await _db.SaveChangesAsync();
+            await _broadcast.InvalidateBoardAsync();
             return true;
         }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+        catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
         {
             ModelState.AddModelError(nameof(OfficeFormViewModel.Name), DuplicateNameMessage);
             return false;

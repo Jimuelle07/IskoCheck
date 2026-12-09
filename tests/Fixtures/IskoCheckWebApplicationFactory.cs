@@ -9,11 +9,10 @@ using Microsoft.Extensions.Time.Testing;
 
 public class IskoCheckWebApplicationFactory : WebApplicationFactory<Program>
 {
-    // SQL Server 2025 Express (SQLEXPRESS) by default; ConnectionStrings__DefaultConnection
-    // overrides it on any machine (CI points it at the 2025 container).
+    // Default is local PostgreSQL; CI points ConnectionStrings__DefaultConnection at its postgres:17 service.
     public static readonly string TestConnection =
         Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
-        ?? "Server=localhost\\SQLEXPRESS;Database=IskoCheck_Test;Trusted_Connection=True;MultipleActiveResultSets=true;Encrypt=True;TrustServerCertificate=True";
+        ?? "Host=localhost;Port=5432;Database=IskoCheck_Test;Username=postgres;Password=postgres";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

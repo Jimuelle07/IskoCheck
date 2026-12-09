@@ -6,7 +6,6 @@ using IskoCheck.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using IskoCheck.Web.ViewModels.Window;
 
@@ -48,7 +47,7 @@ public class WindowController : Controller
     private readonly ClockService _clock;
     private readonly TimeProvider _time;
     private readonly DeviceHasher _deviceHasher;
-    private readonly IHubContext<StatusHub> _hub;
+    private readonly BroadcastCoalescer _broadcast;
     private readonly ILogger<WindowController> _logger;
 
     public WindowController(
@@ -57,7 +56,7 @@ public class WindowController : Controller
         ClockService clock,
         TimeProvider time,
         DeviceHasher deviceHasher,
-        IHubContext<StatusHub> hub,
+        BroadcastCoalescer broadcast,
         ILogger<WindowController> logger)
     {
         _db = db;
@@ -65,7 +64,7 @@ public class WindowController : Controller
         _clock = clock;
         _time = time;
         _deviceHasher = deviceHasher;
-        _hub = hub;
+        _broadcast = broadcast;
         _logger = logger;
     }
 
@@ -116,7 +115,7 @@ public class WindowController : Controller
         // Same pattern as StatusController: broadcast only after the save, and never fail the post over it.
         try
         {
-            await _hub.Clients.All.SendAsync(StatusHub.WindowUpdated, id);
+            await _broadcast.WindowUpdatedAsync(id);
         }
         catch (Exception ex)
         {
@@ -293,7 +292,7 @@ public class WindowController : Controller
         {
             await _db.SaveChangesAsync();
         }
-        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+        catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
         {
             return BackTo(id, ConfirmSection, AlreadyConfirmedMessage, success: false);
         }
@@ -306,8 +305,4 @@ public class WindowController : Controller
         TempData[FlashKey(section)] = message;
         TempData[FlashKindKey(section)] = success ? "success" : "warning";
         return RedirectToAction(nameof(Details), null, new { id }, section);
-    }
-
-    private static bool IsUniqueViolation(DbUpdateException ex) =>
-        ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 };
-}
+    }}

@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.SignalR;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Models;
@@ -21,7 +20,7 @@ public class StatusController : Controller
     private readonly AppDbContext _db;
     private readonly TimeProvider _timeProvider;
     private readonly ClockService _clock;
-    private readonly IHubContext<StatusHub> _hub;
+    private readonly BroadcastCoalescer _broadcast;
     private readonly ILogger<StatusController> _logger;
 
     public StatusController(
@@ -29,14 +28,14 @@ public class StatusController : Controller
         AppDbContext db,
         TimeProvider timeProvider,
         ClockService clock,
-        IHubContext<StatusHub> hub,
+        BroadcastCoalescer broadcast,
         ILogger<StatusController> logger)
     {
         _userManager = userManager;
         _db = db;
         _timeProvider = timeProvider;
         _clock = clock;
-        _hub = hub;
+        _broadcast = broadcast;
         _logger = logger;
     }
 
@@ -123,7 +122,7 @@ public class StatusController : Controller
         // than shown to the rep; board.js's 60-second refresh covers the missed event.
         try
         {
-            await _hub.Clients.All.SendAsync(StatusHub.WindowUpdated, window.Id);
+            await _broadcast.WindowUpdatedAsync(window.Id);
         }
         catch (Exception ex)
         {

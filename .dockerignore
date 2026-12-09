@@ -1,0 +1,10 @@
+**/bin
+**/obj
+**/TestResults
+designs
+.git
+tests
+docs
+.github
+**/.vs
+*.user

@@ -18,7 +18,7 @@ flowchart LR
 
 ## M0 Scaffold
 
-**Scope.** Create `IskoCheck.sln` and the two projects exactly as [setup](setup.md#first-time-scaffold-one-teammate-once) describes; add the packages, the tool manifest and `libman.json`. Wire ASP.NET Core Identity with `ApplicationUser`, the two roles, the custom account views (`/Account/Login`, `/Account/Logout`, `/Account/ChangePassword`, `/Account/AccessDenied`), the mobile-first Bootstrap layout and the `public partial class Program { }` entry-point shim. Configure the SQL Server 2025 SQLEXPRESS instance and generate the first migration so the seed admin from user-secrets can sign in. `DeviceIdMiddleware` and the `public-post` limiter are registered in the documented pipeline order, even though no anonymous POST exists yet.
+**Scope.** Create `IskoCheck.sln` and the two projects exactly as [setup](setup.md#first-time-scaffold-one-teammate-once) describes; add the packages, the tool manifest and `libman.json`. Wire ASP.NET Core Identity with `ApplicationUser`, the two roles, the custom account views (`/Account/Login`, `/Account/Logout`, `/Account/ChangePassword`, `/Account/AccessDenied`), the mobile-first Bootstrap layout and the `public partial class Program { }` entry-point shim. Configure the PostgreSQL 17 instance and generate the first migration so the seed admin from user-secrets can sign in. `DeviceIdMiddleware` and the `public-post` limiter are registered in the documented pipeline order, even though no anonymous POST exists yet.
 
 **FRs closed.** None directly. This milestone installs the auth and runtime foundation FR-003 and every admin screen depend on.
 

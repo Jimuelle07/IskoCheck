@@ -3,7 +3,7 @@ IskoCheck is a real-time campus status board that lets PUP Sta. Mesa students ch
 
 ## Docs
 
-Technical docs (ASP.NET Core MVC, .NET 10, SQL Server 2025; local-first) start at [docs/README.md](docs/README.md):
+Technical docs (ASP.NET Core MVC, .NET 10, PostgreSQL 17; Railway and Neon hosting) start at [docs/README.md](docs/README.md):
 
 - [Decisions](docs/decisions.md)
 - [Architecture](docs/architecture.md)
@@ -16,11 +16,11 @@ Technical docs (ASP.NET Core MVC, .NET 10, SQL Server 2025; local-first) start a
 - [AI policy](docs/ai-policy.md)
 - [Contributing](CONTRIBUTING.md)
 
-Reference guides: [EF Core MVC with SQL Server 2025](docs/guides/ef-core-mvc-sql-server-2025-guide.pdf) and [EF Core MVC slides](docs/guides/ef-core-mvc-slides.pdf).
+Reference guides: [EF Core MVC product catalog lab](docs/guides/ef-core-mvc-sql-server-2025-guide.pdf) and [EF Core MVC slides](docs/guides/ef-core-mvc-slides.pdf). Database-specific guidance is superseded by D13.
 
 ## Quick start
 
-With the prerequisites from [docs/setup.md](docs/setup.md) installed (.NET 10 SDK and SQL Server 2025 Express, instance `SQLEXPRESS`):
+With the prerequisites from [docs/setup.md](docs/setup.md) installed (.NET 10 SDK and Docker for PostgreSQL 17):
 
 ```
 git clone https://github.com/Jimuelle07/IskoCheck.git && cd IskoCheck
@@ -31,11 +31,13 @@ dotnet user-secrets set "Seed:AdminPassword" "IskoCheck-Demo1!" --project web
 dotnet user-secrets set "Device:Salt" "<random-32-char-string>" --project web
 ```
 
-Before running the app, start SQL Server in an elevated PowerShell:
+Before running the app, start PostgreSQL:
 
 ```powershell
-Start-Service 'MSSQL$SQLEXPRESS'
+docker run -d --name iskocheck-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:17
 ```
+
+The default local connection string is `Host=localhost;Port=5432;Database=IskoCheck;Username=postgres;Password=postgres`.
 
 Then run the app from the repository root:
 
@@ -45,7 +47,7 @@ dotnet run --project web
 
 Run the tests with `dotnet test`. Integration tests use the `IskoCheck_Test` database on the same instance.
 
-Migrations and seed data apply automatically in Development. The Docker and Developer-edition alternatives and troubleshooting are in [docs/setup.md](docs/setup.md).
+Migrations and seed data apply automatically in Development. Database configuration and troubleshooting are in [docs/setup.md](docs/setup.md).
 
 ### Demo admin login (local only)
 

@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using IskoCheck.Web.Data;
+using IskoCheck.Web.Hubs;
+using Microsoft.AspNetCore.OutputCaching;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
 using IskoCheck.Web.ViewModels;
@@ -52,6 +54,7 @@ public class BoardController : Controller
 
     // Fragment for the live refresh: no layout, and never logs usage (it runs every 60 s).
     [HttpGet]
+    [OutputCache(PolicyName = BroadcastCoalescer.BoardPolicy)]
     public async Task<IActionResult> Cards() => PartialView("_Cards", await LoadBoardAsync());
 
     private async Task<BoardViewModel> LoadBoardAsync()

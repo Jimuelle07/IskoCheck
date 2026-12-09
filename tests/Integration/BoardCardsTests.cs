@@ -13,6 +13,7 @@ public class BoardCardsTests(DatabaseFixture db)
     {
         var windowName = await CreateWindowAsync();
 
+        await db.ResetBoardCacheAsync();
         var response = await NewClient().GetAsync("/Board/Cards");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -35,6 +36,7 @@ public class BoardCardsTests(DatabaseFixture db)
         {
             foreach (var url in new[] { "/", "/Board/Cards" })
             {
+                await db.ResetBoardCacheAsync();
                 var html = await (await NewClient().GetAsync(url)).Content.ReadAsStringAsync();
                 var bannerAt = html.IndexOf("Official suspension · Pup", StringComparison.Ordinal);
                 Assert.True(bannerAt >= 0, $"No banner on {url}");
@@ -56,6 +58,7 @@ public class BoardCardsTests(DatabaseFixture db)
         var id = await CreateSuspensionAsync($"Advisory {Guid.NewGuid():N}", "javascript:alert(1)");
         try
         {
+            await db.ResetBoardCacheAsync();
             var html = await (await NewClient().GetAsync("/Board/Cards")).Content.ReadAsStringAsync();
             Assert.Contains("Official suspension", html);
             Assert.DoesNotContain("javascript:", html);
@@ -75,6 +78,51 @@ public class BoardCardsTests(DatabaseFixture db)
 
         Assert.DoesNotContain("Official suspension", html);
     }
+
+    [Fact]
+    public async Task Board_cards_are_served_from_cache_until_a_report_evicts_them()
+    {
+        db.AdvanceToNextServiceDay(new TimeOnly(9, 0));
+        var windowName = await CreateWindowAsync();
+        int windowId;
+        using (var scope = db.Factory.Services.CreateScope())
+        {
+            var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            windowId = await ctx.ServiceWindows.Where(w => w.Name == windowName).Select(w => w.Id).SingleAsync();
+        }
+        using var client = NewClient();
+        var (token, _) = await OpenDetailsAsync(client, windowId);
+        await db.ResetBoardCacheAsync();
+        var before = await client.GetStringAsync("/Board/Cards");
+        var cached = await client.GetStringAsync("/Board/Cards");
+        Assert.Equal(before, cached);
+
+        using var response = await PostReportAsync(client, windowId, token, "Long");
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+        var after = await client.GetStringAsync("/Board/Cards");
+        Assert.NotEqual(before, after);
+        var cardStart = after.IndexOf($"data-window-id=\"{windowId}\"", StringComparison.Ordinal);
+        Assert.True(cardStart >= 0, $"Missing data-window-id={windowId}");
+        var cardEnd = after.IndexOf("</article>", cardStart, StringComparison.Ordinal);
+        Assert.Contains("Long", after[cardStart..cardEnd]);
+    }
+
+    // GETs the details page: it issues the ic_did cookie and renders the antiforgery token.
+    private static async Task<(string token, string deviceId)> OpenDetailsAsync(HttpClient client, int windowId)
+    {
+        var response = await client.GetAsync($"/Window/{windowId}");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+        return (AntiforgeryHelper.ExtractToken(html, $"/Window/{windowId}"), DeviceCookie.From(response));
+    }
+
+    private static Task<HttpResponseMessage> PostReportAsync(HttpClient client, int windowId, string token, string level) =>
+        client.PostAsync($"/Window/{windowId}/QueueReport", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["QueueLevel"] = level,
+            [AntiforgeryHelper.FieldName] = token
+        }));
 
     private HttpClient NewClient() =>
         db.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });

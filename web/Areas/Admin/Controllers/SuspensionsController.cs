@@ -2,14 +2,12 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using IskoCheck.Web.Data;
-using Microsoft.AspNetCore.SignalR;
 using IskoCheck.Web.Hubs;
 using IskoCheck.Web.ViewModels;
 using IskoCheck.Web.Services;
 using System.Security.Cryptography;
 using System.Text;
 using IskoCheck.Web.Models;
-using Microsoft.Data.SqlClient;
 using IskoCheck.Web.ViewModels.Admin;
 
 
@@ -30,12 +28,12 @@ namespace IskoCheck.Web.Areas.Admin.Controllers
 
         private readonly ClockService _clockService;
 
-        private readonly IHubContext<StatusHub> _statusHub;
-        public SuspensionsController(AppDbContext db, TimeProvider timeProvider, ClockService clockService, IHubContext<StatusHub> statusHub)
+        private readonly BroadcastCoalescer _broadcast;
+        public SuspensionsController(AppDbContext db, TimeProvider timeProvider, ClockService clockService, BroadcastCoalescer broadcast)
         {
             _db = db;
             _timeProvider = timeProvider;
-            _statusHub = statusHub;
+            _broadcast = broadcast;
             _clockService = clockService;
         }
 
@@ -121,7 +119,7 @@ namespace IskoCheck.Web.Areas.Admin.Controllers
                 return View(model);
             }
 
-            await _statusHub.Clients.All.SendAsync("suspensionChanged");
+            await _broadcast.SuspensionChangedAsync();
             TempData["StatusMessage"] = string.Format(CreatedMessage, suspension.Title);        
             return RedirectToAction(nameof(Index));
 
@@ -134,7 +132,7 @@ namespace IskoCheck.Web.Areas.Admin.Controllers
                 await _db.SaveChangesAsync();
                 return true;
             }
-            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+            catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
             {
                 ModelState.AddModelError(nameof(SuspensionCreateViewModel.SourceUrl), DuplicateUrlMessage);
                 return false;
