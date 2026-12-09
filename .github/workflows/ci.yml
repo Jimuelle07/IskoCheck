@@ -19,19 +19,17 @@ jobs:
     runs-on: ubuntu-latest
 
     services:
-      sqlserver:
-        image: mcr.microsoft.com/mssql/server:2025-latest
+      postgres:
+        image: postgres:17
         env:
-          ACCEPT_EULA: "Y"
-          MSSQL_SA_PASSWORD: "IskoCheck_CiOnly_2026"
+          POSTGRES_PASSWORD: postgres
         ports:
-          - 1433:1433
+          - 5432:5432
         options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P IskoCheck_CiOnly_2026 -C -Q 'SELECT 1'"
+          --health-cmd "pg_isready -U postgres"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 12
-          --health-start-period 20s
 
     steps:
       - name: Check out the repository
@@ -81,5 +79,5 @@ jobs:
       - name: Test
         if: steps.check.outputs.has_sln == 'true'
         env:
-          ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=IskoCheck_Test;User Id=sa;Password=IskoCheck_CiOnly_2026;TrustServerCertificate=True"
+          ConnectionStrings__DefaultConnection: "Host=localhost;Port=5432;Database=IskoCheck_Test;Username=postgres;Password=postgres"
         run: dotnet test IskoCheck.sln --no-build -c Release

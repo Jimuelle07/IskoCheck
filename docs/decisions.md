@@ -14,6 +14,8 @@ Rejected: Razor Pages (page-centric model fits poorly with the shared `StatusRes
 
 ## D2 SQL Server 2025, local-first
 
+Superseded by D13.
+
 **Context.** The FSD targets a free hosting tier (R-06), but the app is local-first: developers build, run and test on their own machines without a cloud service. The team runs SQL Server 2025 Express locally, and the course references, [EF Core in ASP.NET Core MVC: Product Catalog lab with SQL Server 2025](guides/ef-core-mvc-sql-server-2025-guide.pdf) and [Entity Framework Core in ASP.NET Core MVC slides](guides/ef-core-mvc-slides.pdf), target SQL Server 2025.
 
 **Decision.** Microsoft SQL Server 2025 (17.x) for all environments in this phase. Default is SQL Server 2025 Express, named instance `SQLEXPRESS`, Windows authentication, database `IskoCheck`. `ConnectionStrings:DefaultConnection` in `web/appsettings.Development.json` is `Server=localhost\SQLEXPRESS;Database=IskoCheck;Trusted_Connection=True;MultipleActiveResultSets=true;Encrypt=True;TrustServerCertificate=True` (escape the instance backslash as `localhost\\SQLEXPRESS` in JSON). SQL Server 2025 Developer edition installed as the default instance uses a user-secrets override with `Server=localhost` and the remaining settings unchanged. LocalDB is removed because the team's installation uses the SQL Server 2019 engine, not 2025.
@@ -74,7 +76,7 @@ A normal Edge visit also returned 403 with an access challenge instead of the ar
 
 **Context.** "Today" for a PUP student is a Manila calendar day, while servers and databases are best kept in UTC. The staleness rules and the 15-minute limits are time-sensitive.
 
-**Decision.** Every timestamp is a UTC `DateTime` stored as `datetime2`. The service day is the Manila calendar date, stored as `DateOnly ServiceDate` (`date`) and computed when the row is written. `Services/ClockService.cs` exposes `DateOnly Today()` and `DateTime ToManila(DateTime utc)`; `TimeProvider` is injected everywhere and `DateTime.Now` is never called directly.
+**Decision.** Every timestamp is a UTC `DateTime` stored as `timestamptz` (D13). The service day is the Manila calendar date, stored as `DateOnly ServiceDate` (`date`) and computed when the row is written. `Services/ClockService.cs` exposes `DateOnly Today()` and `DateTime ToManila(DateTime utc)`; `TimeProvider` is injected everywhere and `DateTime.Now` is never called directly.
 
 **Consequence.** No timezone arithmetic at read time and no locale-dependent behaviour. Tests can move the clock with `FakeTimeProvider`, which is the only way the threshold and "yesterday" cases are testable.
 
@@ -119,6 +121,26 @@ A normal Edge visit also returned 403 with an access challenge instead of the ar
 **Consequence.** No Node toolchain and no lockfile drift. A library upgrade is a version bump in `libman.json` plus a restore. No vendor file is committed.
 
 Rejected: npm install of any client package (adds a Node toolchain and a second lockfile to a .NET-only repo).
+
+## D13 Database on PostgreSQL (Neon)
+
+**Context.** Production needs a free-tier database on Neon. Local development and CI must use the same engine as production. This supersedes D2.
+
+**Decision.** PostgreSQL 17 locally and in CI (`postgres` service container), and Neon PostgreSQL in production. Start the local database with:
+
+```powershell
+docker run -d --name iskocheck-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:17
+```
+
+**Consequence.** Use the Npgsql EF Core provider. Office and window names use `citext` for case-insensitive uniqueness; timestamps use `timestamptz` (UTC). Data Protection keys persist in the Postgres table `DataProtectionKeys` across app restarts. Migrations are regenerated from scratch as a single `InitialCreate`.
+
+## D14 Free-tier hosting on Railway and Neon
+
+**Context.** M0–M7 are merged into `main`; deployment starts now. This supersedes D2's "no hosting" consequence.
+
+**Decision.** One Railway service runs the ASP.NET Core app from the repository's Dockerfile, backed by one Neon database. Railway auto-deploys from `main` after CI `build-test` passes.
+
+**Consequence.** Railway's `preDeployCommand` runs an EF migrations bundle before rollout; production migrations do not run at app startup. Production infrastructure and secrets are configured once by the user; see [deployment §7](deployment.md#7-user-setup-for-production-run-once). No deploy secrets are stored in GitHub.
 
 ## FSD discrepancies
 

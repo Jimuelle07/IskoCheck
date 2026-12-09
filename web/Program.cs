@@ -12,12 +12,26 @@ using System.Text.Unicode;
 using IskoCheck.Web.Middleware;
 using IskoCheck.Web.Services.Suspensions;
 using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.OutputCaching;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Railway terminates TLS in front of the single instance.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR();
+builder.Services.AddOutputCache(options => options.AddPolicy(BroadcastCoalescer.BoardPolicy,
+    p => p.Expire(TimeSpan.FromSeconds(60)).Tag(BroadcastCoalescer.BoardTag)));
+builder.Services.AddSingleton<BroadcastCoalescer>();
 builder.Services.AddResponseCompression(options =>
 {
     options.EnableForHttps = true;
@@ -35,7 +49,10 @@ var connectionString =
         + "'DefaultConnection' not found.");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    options.UseNpgsql(connectionString));
+builder.Services.AddDataProtection()
+    .PersistKeysToDbContext<AppDbContext>()
+    .SetApplicationName("IskoCheck");
     
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
     .AddEntityFrameworkStores<AppDbContext>();
@@ -82,14 +99,32 @@ builder.Services.AddSingleton(sp =>
     new SuspensionClassifier(sp.GetRequiredService<IOptions<SuspensionsOptions>>().Value.Keywords));
 builder.Services.AddHostedService<SuspensionPollingService>();
 
+// Railway injects PORT.
+var port = Environment.GetEnvironmentVariable("PORT");
+if (!builder.Environment.IsDevelopment() && port is not null)
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+
 var app = builder.Build();
+app.UseForwardedHeaders();
+// Health probe: no DB access; must bypass the HTTPS redirect.
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path == "/healthz")
+    {
+        context.Response.StatusCode = StatusCodes.Status200OK;
+        await context.Response.WriteAsync("ok");
+        return;
+    }
+    await next();
+});
 _ = app.Services.GetRequiredService<DeviceHasher>();
 
-// Local-only phase: bring the schema up to date and seed before serving requests.
-if (app.Environment.IsDevelopment())
+// Migrations run as the release step in production (Railway preDeployCommand); the test host seeds through its fixture.
+if (!app.Environment.IsEnvironment("Testing"))
 {
     using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    if (app.Environment.IsDevelopment())
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
     await DbSeeder.SeedAsync(scope.ServiceProvider);
 }
 
@@ -118,6 +153,7 @@ app.UseStaticFiles(new StaticFileOptions
     }
 });
 app.UseRouting();
+app.UseOutputCache();
 
 app.UseMiddleware<DeviceIdMiddleware>();
 

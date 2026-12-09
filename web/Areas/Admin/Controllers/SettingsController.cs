@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using IskoCheck.Web.Data;
+using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.ViewModels;
 using IskoCheck.Web.ViewModels.Admin;
@@ -16,10 +17,12 @@ public class SettingsController : Controller
     private const string SavedMessage = "Settings saved.";
 
     private readonly AppDbContext _db;
+    private readonly BroadcastCoalescer _broadcast;
 
-    public SettingsController(AppDbContext db)
+    public SettingsController(AppDbContext db, BroadcastCoalescer broadcast)
     {
         _db = db;
+        _broadcast = broadcast;
     }
 
     [HttpGet]
@@ -55,6 +58,7 @@ public class SettingsController : Controller
         settings.ServiceHoursEnd = model.ServiceHoursEnd;
 
         await _db.SaveChangesAsync();
+        await _broadcast.InvalidateBoardAsync();
 
         TempData["StatusMessage"] = SavedMessage;
         return RedirectToAction(nameof(Index));

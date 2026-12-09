@@ -3,7 +3,6 @@ namespace IskoCheck.Web.Services.Suspensions;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Models;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -18,9 +17,14 @@ public class SuspensionPollingService(
     SuspensionClassifier classifier,
     IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider,
-    IHubContext<StatusHub> hub,
+    BroadcastCoalescer broadcast,
     ILogger<SuspensionPollingService> logger) : BackgroundService
 {
+    private readonly object _seenGate = new();
+    private readonly HashSet<string> _seenExternalIds = new(StringComparer.Ordinal);
+    private readonly SemaphoreSlim _seenLoadGate = new(1, 1);
+    private bool _seenLoaded;
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         try
@@ -69,7 +73,7 @@ public class SuspensionPollingService(
         }
 
         if (inserted > 0)
-            await hub.Clients.All.SendAsync(StatusHub.SuspensionChanged, ct);
+            await broadcast.SuspensionChangedAsync(ct);
 
         return inserted;
     }
@@ -83,11 +87,32 @@ public class SuspensionPollingService(
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var inserted = 0;
 
+        await _seenLoadGate.WaitAsync(ct);
+        try
+        {
+            if (!_seenLoaded)
+            {
+                var externalIds = await db.Suspensions.Select(s => s.ExternalId).ToListAsync(ct);
+                lock (_seenGate)
+                    _seenExternalIds.UnionWith(externalIds);
+                _seenLoaded = true;
+            }
+        }
+        finally
+        {
+            _seenLoadGate.Release();
+        }
+
         foreach (var item in items)
         {
             var result = classifier.Classify(item.Title, item.Link, item.PublishedAtUtc, source.SourceKind);
-            if (!result.IsSuspension || await db.Suspensions.AnyAsync(s => s.ExternalId == result.ExternalId, ct))
+            if (!result.IsSuspension)
                 continue;
+            lock (_seenGate)
+            {
+                if (_seenExternalIds.Contains(result.ExternalId))
+                    continue;
+            }
 
             var row = new Suspension
             {
@@ -108,13 +133,17 @@ public class SuspensionPollingService(
             try
             {
                 await db.SaveChangesAsync(ct);
+                lock (_seenGate)
+                    _seenExternalIds.Add(row.ExternalId);
                 inserted++;
             }
-            catch (DbUpdateException)
+            catch (DbUpdateException ex)
             {
                 db.Entry(row).State = EntityState.Detached;
-                if (!await db.Suspensions.AnyAsync(s => s.ExternalId == row.ExternalId, ct))
+                if (!DbErrors.IsUniqueViolation(ex))
                     throw; // not a duplicate: let the source's error boundary log it
+                lock (_seenGate)
+                    _seenExternalIds.Add(row.ExternalId);
             }
         }
 

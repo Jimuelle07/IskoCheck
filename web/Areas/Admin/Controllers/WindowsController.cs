@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using IskoCheck.Web.Data;
+using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.ViewModels.Admin;
 using IskoCheck.Web.Services;
@@ -18,11 +18,13 @@ public class WindowsController : Controller
 
     private readonly AppDbContext _db;
     private readonly WindowStatusLoader _statuses;
+    private readonly BroadcastCoalescer _broadcast;
 
-    public WindowsController(AppDbContext db, WindowStatusLoader statuses)
+    public WindowsController(AppDbContext db, WindowStatusLoader statuses, BroadcastCoalescer broadcast)
     {
         _db = db;
         _statuses = statuses;
+        _broadcast = broadcast;
     }
 
     [HttpGet]
@@ -185,6 +187,7 @@ public class WindowsController : Controller
 
         window.IsActive = isActive;
         await _db.SaveChangesAsync();
+        await _broadcast.InvalidateBoardAsync();
 
         return RedirectToAction(nameof(Index));
     }
@@ -201,9 +204,10 @@ public class WindowsController : Controller
         try
         {
             await _db.SaveChangesAsync();
+            await _broadcast.InvalidateBoardAsync();
             return true;
         }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+        catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
         {
             ModelState.AddModelError(nameof(WindowFormViewModel.Name), DuplicateNameMessage);
             return false;

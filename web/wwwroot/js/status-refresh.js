@@ -1,5 +1,5 @@
 // Board and admin pages: coalesces live status events and periodic refreshes.
-window.iskoStatusRefresh = function (update) {
+window.iskoStatusRefresh = function (update, eventDelay = () => 1000) {
   let debounceTimer = null;
   let inFlight = false;
   let pending = false;
@@ -26,7 +26,7 @@ window.iskoStatusRefresh = function (update) {
 
   function scheduleRefresh() {
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(refresh, 1000);
+    debounceTimer = setTimeout(refresh, eventDelay());
   }
 
   setInterval(refresh, 60000);

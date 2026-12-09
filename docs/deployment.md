@@ -1,12 +1,12 @@
 # Deployment plan
 
-Status: **plan only.** Nothing in this document is built, configured or deployed yet. The app stays local-first ([D2](decisions.md#d2-sql-server-2025-local-first)) while the remaining milestones are built. Deployment starts only after **every milestone in [roadmap.md](roadmap.md) (M0–M7) is complete**, and then the whole site is deployed at once, not feature by feature.
+Status: **In effect (D13, D14).** Production steps still to be performed by the user are in §7.
 
-When that time comes, the plan proposes to supersede one existing decision and add one. Neither takes effect until a new decision record is merged into [decisions.md](decisions.md) **before** any code change:
+M0–M7 are merged into `main`; deployment starts now under these decisions in [decisions.md](decisions.md):
 
-| Proposed record | Supersedes | Change |
+| Record | Supersedes | Change |
 |---|---|---|
-| D13 Database on PostgreSQL (Neon) | [D2](decisions.md#d2-sql-server-2025-local-first) | SQL Server 2025 → PostgreSQL, locally, in CI and in production |
+| D13 Database on PostgreSQL (Neon) | [D2](decisions.md#d2-sql-server-2025-local-first) | PostgreSQL 17 locally and in CI; Neon in production |
 | D14 Free-tier hosting on Railway and Neon | the "no hosting" consequence of D2 and [architecture: deployment scope](architecture.md#deployment-scope) | One Railway service plus one Neon database, as below |
 
 [D3](decisions.md#d3-signalr-with-a-60-second-refresh-fallback) (SignalR with a 60-second fallback poll) and [D4](decisions.md#d4-identity-with-admin-created-accounts) (ASP.NET Core Identity with admin-created accounts) **stay as they are**. Identity's tables move to PostgreSQL with D13.
@@ -70,7 +70,7 @@ Other app settings:
 - Data Protection keys persisted to Postgres, so a redeploy or restart invalidates neither antiforgery tokens nor staff login cookies.
 - Forwarded headers configured, because Railway terminates HTTPS in front of the app.
 - Migrations run as a release step (`dotnet ef migrations bundle`), never at startup.
-- Trimmed, ReadyToRun build to keep memory and the monthly credit down.
+- ReadyToRun build to keep memory and the monthly credit down; trimming is not used because EF Core, Razor and Identity are not trim-safe.
 - Response compression and long `Cache-Control` on `wwwroot` files (already versioned with `asp-append-version`).
 
 ### 3.2 Board refresh and caching (D3 kept)
@@ -83,9 +83,9 @@ Other app settings:
 ### 3.3 Database: Neon PostgreSQL (D13)
 
 - Npgsql EF Core provider; regenerate migrations, including the Identity tables.
-- Local development and CI on a `postgres` container instead of SQL Server 2025; update [setup.md](setup.md) and the CI workflow.
-- Postgres compares text **case-sensitively**: the unique office and window name indexes need `citext` or a case-insensitive collation to keep today's behaviour.
-- Re-map `datetime2`, `char(64)` device hashes and `date` service days in [data-model.md](data-model.md).
+- Local development and CI use a `postgres:17` container; see [setup.md](setup.md) and the CI workflow.
+- Unique office and window names use `citext` for case-insensitive comparisons.
+- Timestamps use `timestamptz` (UTC), device hashes use `character(64)` and service days use `date`; see [data-model.md](data-model.md).
 - Neon's pooled connection string with small EF pool sizes.
 
 ### 3.4 Railway sleeps when idle
@@ -105,10 +105,12 @@ With one host there is nothing in front of Railway to show a fallback page. Inst
 
 ## 5. Release runbook
 
+Railway deploys automatically from `main` after CI `build-test` passes; no deploy secrets are stored in GitHub.
+
 1. CI `build-test` green on `main`.
-2. `dotnet publish -c Release` and `dotnet ef migrations bundle`.
+2. Railway builds the Dockerfile, which runs `dotnet publish -c Release` and `dotnet ef migrations bundle`.
 3. Neon: branch production as the pre-release backup.
-4. Run the migrations bundle against production.
+4. Railway's `preDeployCommand` runs the migrations bundle against production.
 5. Deploy the app to Railway.
 6. Smoke check: `/`, a window details page, staff sign-in at `/Account/Login`, a SignalR connection, a queue report POST.
 7. Roll back: redeploy the previous Railway build; restore the Neon branch if a migration was destructive.
@@ -118,3 +120,48 @@ Secrets live only in Railway environment variables: the Neon connection string, 
 ## 6. Load test before launch
 
 k6, run from outside Railway, against a staging copy (a separate Neon branch and Railway environment) so production quotas are not spent. Script: 1,500 virtual users holding SignalR and polling every 60 s, 5,000 first loads over the hour, 3 writes/s. Pass: p95 under 1 s, no 5xx, a posted status visible in a second browser within 60 s, and measured Railway and Neon usage extrapolated to a month stays inside §2.
+
+## 7. User setup for production (run once)
+
+1. Authenticate to Neon and create the project:
+
+   ```sh
+   neonctl auth
+   neonctl projects create --name iskocheck --region-id aws-ap-southeast-1
+   ```
+
+   Copy the **pooled** connection string and convert it to Npgsql form:
+
+   ```text
+   Host=<pooler-host>;Database=neondb;Username=<u>;Password=<p>;SSL Mode=Require;Maximum Pool Size=5;Timeout=15;Command Timeout=30
+   ```
+
+2. Initialize Railway:
+
+   ```sh
+   railway init -n iskocheck
+   ```
+
+   In the Railway dashboard add a service from GitHub repo `Jimuelle07/IskoCheck`, branch `main`, enable **Wait for CI**, and generate a `*.up.railway.app` domain.
+
+3. Set Railway variables:
+
+   ```text
+   ConnectionStrings__DefaultConnection=<connection string from step 1>
+   Device__Salt=<generated salt>
+   Seed__AdminEmail=<admin email>
+   Seed__AdminPassword=<strong password, not the README demo one>
+   ASPNETCORE_ENVIRONMENT=Production
+   ```
+
+   Generate `Device__Salt` with:
+
+   ```sh
+   openssl rand -hex 24
+   ```
+
+   Remove both `Seed__*` variables after the first admin sign-in.
+
+4. Trigger or confirm the deploy; redeploy in Railway if the `main` merge happened before setup. Run the smoke check: `/` returns 200, a window details page returns 200, `/Account/Login` signs in with the seed admin, `/hubs/status` upgrades the WebSocket with 101, and a queue report POST redirects with a success flash.
+
+5. Still open, not done by the implementation: GitHub Pages status page and 70% usage alerts (§4); k6 load test on staging (§6).
