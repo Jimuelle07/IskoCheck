@@ -439,7 +439,7 @@ It is recomputed on every request; there is no cache. Confirmations are stored p
 | `GET /Map/Pins` | `MapController.Pins` | Public | JSON payload for all pins |
 | `GET/POST /Admin/Offices/{id}/Pin` | `Admin/OfficesController.Pin` | `Admin` | Draggable marker; saves `Latitude`/`Longitude` |
 
-Views: `Views/Map/Index.cshtml`; client: `wwwroot/js/map.js` with Leaflet from `wwwroot/lib/leaflet/`. Tiles are `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with attribution `© OpenStreetMap contributors`. The initial view is centre `[14.5979, 121.0108]` at zoom 17; the centre and the seeded office coordinates are **unverified** and must be confirmed on the real map, then corrected with the admin pin tool.
+Views: `Views/Map/Index.cshtml`; client: `wwwroot/js/map.js` with Leaflet from `wwwroot/lib/leaflet/`. Tiles are `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with attribution `© OpenStreetMap contributors`. The initial view fits the whole Main Campus, bounds `[[14.5959, 121.0040], [14.5999, 121.0130]]`, so Leaflet picks the zoom that fits the screen. The seeded office coordinates are **unverified** and must be confirmed on the real map, then corrected with the admin pin tool.
 
 ### `/Map/Pins` payload
 

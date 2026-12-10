@@ -16,8 +16,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const map = L.map(mapContainer);
 
-    // Centre is provisional until M6-05 confirms it.
-    map.setView([14.5979, 121.0108], 17);
+    // Whole Main Campus: the OSM campus outline (way 131706188) plus the west compound
+    // (Engineering, Architecture, Communication, Institute of Technology). Leaflet picks the zoom that fits the screen.
+    map.fitBounds([[14.5959, 121.0040], [14.5999, 121.0130]]);
 
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: "© OpenStreetMap contributors",
