@@ -173,8 +173,8 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Board}/{action=Index}/{id?}");
 
-// Long polls end well under the Vercel proxy timeout; WebSockets do not pass the rewrite.
-app.MapHub<StatusHub>("/hubs/status", o => o.LongPolling.PollTimeout = TimeSpan.FromSeconds(25));
+// Long polls end under the 100 s Render edge / 120 s Vercel proxied-request timeout.
+app.MapHub<StatusHub>("/hubs/status", o => o.LongPolling.PollTimeout = TimeSpan.FromSeconds(80));
 
 
 app.Run();

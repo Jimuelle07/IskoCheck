@@ -150,7 +150,7 @@ docker run -d --name iskocheck-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 pos
 
 **Decision.** One Render free Docker web service, configured by `render.yaml`, auto-deploys from `main` only after GitHub checks (CI `build-test`) pass. The Vercel Hobby project in `vercel/` rewrites every path to Render.
 
-**Consequence.** Migrations run in the container entrypoint because Render Free has no pre-deploy command; failure aborts startup. App redirects are relative to retain the public host. SignalR allows WebSockets | LongPolling, with a 25 s long-poll timeout and the existing 60 s refresh backstop; WebSockets do not pass the rewrite. Render sleeps after 15 min idle, with a roughly one-minute cold start.
+**Consequence.** Migrations run in the container entrypoint because Render Free has no pre-deploy command; failure aborts startup. App redirects are relative to retain the public host. SignalR uses long polling only on the `*.vercel.app` host, where WebSockets do not pass the rewrite; elsewhere it allows WebSockets | LongPolling, with an 80 s long-poll timeout and the existing 60 s refresh backstop. Vercel Hobby's 1M monthly CDN-request cap does not fit the agreed worst case; `https://iskocheck.onrender.com` is the fallback. Render sleeps after 15 min idle, with a roughly one-minute cold start.
 
 Rejected: Railway Free ($1 monthly credit is insufficient), Vercel redirect (exposes the onrender URL).
 
