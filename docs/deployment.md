@@ -1,13 +1,13 @@
 # Deployment plan
 
-Status: **In effect (D13, D14).** Production steps still to be performed by the user are in §7.
+Status: **In effect (D13, D15).** Production steps still to be performed by the user are in §7.
 
 M0–M7 are merged into `main`; deployment starts now under these decisions in [decisions.md](decisions.md):
 
 | Record | Supersedes | Change |
 |---|---|---|
 | D13 Database on PostgreSQL (Neon) | [D2](decisions.md#d2-sql-server-2025-local-first) | PostgreSQL 17 locally and in CI; Neon in production |
-| D14 Free-tier hosting on Railway and Neon | the "no hosting" consequence of D2 and [architecture: deployment scope](architecture.md#deployment-scope) | One Railway service plus one Neon database, as below |
+| [D15 Free-tier hosting on Render behind a Vercel rewrite](decisions.md#d15-free-tier-hosting-on-render-behind-a-vercel-rewrite) | D14's hosting decision | One Render service behind Vercel plus one Neon database, as below |
 
 [D3](decisions.md#d3-signalr-with-a-60-second-refresh-fallback) (SignalR with a 60-second fallback poll) and [D4](decisions.md#d4-identity-with-admin-created-accounts) (ASP.NET Core Identity with admin-created accounts) **stay as they are**. Identity's tables move to PostgreSQL with D13.
 
@@ -17,20 +17,24 @@ Goal: run IskoCheck at **₱0** (BR-07, R-06), sized for the agreed worst case.
 
 | Layer | Where it runs | Free plan |
 |---|---|---|
-| Pages, static files, SignalR hub, suspension poller, staff login | One ASP.NET Core MVC app on **Railway** | Free |
+| Pages, static files, SignalR hub, suspension poller, staff login | One ASP.NET Core MVC app on a **Render free web service**, Docker, Singapore | Free |
+| Public URL and rewrite proxy | **Vercel** project in `vercel/`, rewriting every path to Render; `https://iskocheck.vercel.app` | Hobby |
 | Database | **Neon** (PostgreSQL) | Free |
 
-There is no separate frontend. The app renders every page from its Razor views and serves `wwwroot` (CSS, JS, images) itself, exactly as `dotnet run` does locally. Pages, cookies, POSTs and the SignalR connection all share one origin, so the `ic_did` device cookie, antiforgery tokens and the staff login cookie are first-party with no CORS or proxy setup.
+There is no separate frontend. The app renders every page from its Razor views and serves `wwwroot` (CSS, JS, images) itself, exactly as `dotnet run` does locally. Pages, cookies, POSTs and SignalR share the public Vercel origin, so the device cookie, antiforgery tokens and staff login cookie remain first-party.
+
+Vercel external rewrites forward with the Render host. The app emits only relative redirects so navigation stays on `iskocheck.vercel.app`; `Program.cs` makes cookie login and access-denied redirects relative. WebSockets do not pass the rewrite and SSE is buffered, so SignalR falls back to long polling with a 25 s poll timeout. The existing 60 s refresh poll remains the correctness backstop.
 
 ```mermaid
 flowchart LR
-  P[Student or staff phone] -->|pages, wwwroot, POSTs, SignalR| R[Railway: ASP.NET Core MVC app]
+  P[Student or staff phone] -->|pages, wwwroot, POSTs, long polling| V[Vercel rewrite]
+  V --> R[Render: ASP.NET Core MVC app]
   R -->|in-process output cache| R
   R -->|writes and cache misses| N[(Neon Postgres)]
   R -->|every 10 min| F[Official suspension feeds]
 ```
 
-Free-plan limits were read from each vendor's own pages on 2026-12-05. Vendors change them often; re-check all of them before launch.
+Vendors change free-plan limits often; re-check the linked plans before launch.
 
 ## 1. Worst case
 
@@ -41,6 +45,7 @@ Agreed: a **typhoon morning** with **5,000 visitors in one hour** and **1,500 us
 | First page loads | 5,000 / 3,600 s × 3 burst factor | ~4/s |
 | First-visit download | 1 page + Bootstrap, jQuery, SignalR, site CSS and JS, compressed | ~150 KB, ~0.75 GB per storm morning |
 | Open board tabs and SignalR connections | agreed concurrency | 1,500 |
+| SignalR long polling when idle | 1,500 ÷ 25 s, excluding negotiation and reconnects | ~60 req/s |
 | 60 s fallback poll (D3) | 1,500 ÷ 60 s | 25 req/s |
 | Refresh after one write (current code) | all tabs refetch `/Board/Cards` ~1 s after `windowUpdated` | 1,500 requests in ~2 s |
 | Writes | reports, confirmations, decisions | 1–3/s at peak |
@@ -49,14 +54,17 @@ Agreed: a **typhoon morning** with **5,000 visitors in one hour** and **1,500 us
 
 | Service | Free limit | Worst-case use | Verdict | At the limit |
 |---|---|---|---|---|
-| **Railway Free** | $5 of usage per month per the [Free plan page](https://docs.railway.com/pricing/free-plan) (some summaries quote $1; confirm); 1 project, 3 services, ≤1 vCPU and 0.5 GB RAM each; egress $0.05/GB from the same credit; sleeps after 5–10 min without outbound traffic; no custom domain | ~250 MB RAM ≈ $2.50/month if awake around the clock, less with overnight sleep; egress ~0.75 GB per storm morning ≈ $0.04 | Fits at $5; **does not fit at $1** | Service stops until the next billing cycle |
+| **Render Free** | [750 instance-hours/month](https://render.com/docs/free), 512 MB RAM, 0.1 CPU; sleeps after 15 min without inbound traffic; ~1 min cold start | One always-on instance uses ≤744 h/month; long polling adds ~60 req/s before refreshes | Instance-hours fit; peak CPU/RAM require §6 | Free services suspend when the workspace exhausts its hours |
+| **Vercel Hobby** | [Free, non-commercial use](https://vercel.com/docs/plans/hobby); rewrite proxy; 100 GB fast data transfer/month | ~0.75 GB per storm morning, plus refreshes and long polling | Measure total transfer in §6 | Usage limits apply; monitor the dashboard |
 | **Neon Free** | 100 CU-hours, 1 GB storage, 5 GB egress per month; scales to zero after 5 min idle | Uncached, the 60 s poll keeps it awake all service hours: 0.25 CU × 16 h × 30 days ≈ **120 CU-hours, over the limit**. With the output cache (§3.2) it wakes only for writes and cache misses: ≈ 0.25 × 10 h × 22 days ≈ **55 CU-hours** | Fits **only with the cache** | Compute suspended until the next billing cycle |
+
+Rejected option: Railway Free's $1 monthly credit is too small for an app using ~250 MB RAM around the clock (~$2.50/month before egress).
 
 ## 3. Design
 
-### 3.1 One Railway instance
+### 3.1 One Render instance
 
-Railway Free cannot scale out, so the app runs as one instance. These hold only with one instance; with two or more they would have to change:
+Render Free runs this app as one instance. These hold only with one instance; with two or more they would have to change:
 
 | With one instance | With two or more |
 |---|---|
@@ -68,9 +76,9 @@ Railway Free cannot scale out, so the app runs as one instance. These hold only 
 Other app settings:
 
 - Data Protection keys persisted to Postgres, so a redeploy or restart invalidates neither antiforgery tokens nor staff login cookies.
-- Forwarded headers configured, because Railway terminates HTTPS in front of the app.
-- Migrations run as a release step (`dotnet ef migrations bundle`), never at startup.
-- ReadyToRun build to keep memory and the monthly credit down; trimming is not used because EF Core, Razor and Identity are not trim-safe.
+- Forwarded headers configured, because Render terminates TLS in front of the app behind the Vercel rewrite.
+- Migrations run at container start via `start.sh`: the EF bundle uses `MIGRATIONS_CONNECTION`. Failure aborts startup so Render keeps the previous deploy. Render Free has no pre-deploy command.
+- ReadyToRun build to reduce startup work; trimming is not used because EF Core, Razor and Identity are not trim-safe.
 - Response compression and long `Cache-Control` on `wwwroot` files (already versioned with `asp-append-version`).
 
 ### 3.2 Board refresh and caching (D3 kept)
@@ -88,9 +96,9 @@ Other app settings:
 - Timestamps use `timestamptz` (UTC), device hashes use `character(64)` and service days use `date`; see [data-model.md](data-model.md).
 - Neon's pooled connection string with small EF pool sizes.
 
-### 3.4 Railway sleeps when idle
+### 3.4 Render sleeps when idle
 
-Overnight, with no open connections, the service sleeps and the suspension poller (F-004, FR-007) stops. The first visitor wakes it with a cold start of a few seconds; the poller runs once at startup, so a suspension published overnight appears seconds after that first visit, pushed by `suspensionChanged`.
+Render sleeps after 15 min without inbound traffic. While asleep, the suspension poller (F-004, FR-007) stops. The first visitor wakes the service with a roughly one-minute cold start; the poller runs once at startup and pushes newly found suspensions through `suspensionChanged`. Active long-polling clients count as inbound traffic and keep the service awake.
 
 ### 3.5 Map tiles
 
@@ -98,28 +106,30 @@ The campus map (F-007) uses OpenStreetMap tiles ([D6](decisions.md#d6-leaflet-wi
 
 ## 4. When a quota runs out
 
-With one host there is nothing in front of Railway to show a fallback page. Instead:
+Vercel forwards requests to Render; it does not provide an app fallback when Render or Neon is unavailable.
 
 - A static status page on **GitHub Pages** ("IskoCheck is over capacity or down. Check official PUP channels for suspensions."), linked from the QR tarpaulins, the student council page and the app footer.
-- Usage alerts at 70% of the Railway credit and Neon CU-hours go to the team, who post on the status page.
+- Monitor Render instance-hours, Vercel transfer and Neon CU-hours; alerts at 70% go to the team, who post on the status page.
 
 ## 5. Release runbook
 
-Railway deploys automatically from `main` after CI `build-test` passes; no deploy secrets are stored in GitHub.
+Render auto-deploys `main` on push. Confirm CI `build-test` is green before release; no deploy secrets are stored in GitHub.
 
-1. CI `build-test` green on `main`.
-2. Railway builds the Dockerfile, which runs `dotnet publish -c Release` and `dotnet ef migrations bundle`.
-3. Neon: branch production as the pre-release backup.
-4. Railway's `preDeployCommand` runs the migrations bundle against production.
-5. Deploy the app to Railway.
-6. Smoke check: `/`, a window details page, staff sign-in at `/Account/Login`, a SignalR connection, a queue report POST.
-7. Roll back: redeploy the previous Railway build; restore the Neon branch if a migration was destructive.
+1. Before pushing a release, branch Neon production as the pre-release backup.
+2. Push the release to `main` and confirm CI `build-test` is green.
+3. Render builds the Dockerfile, which runs `dotnet publish -c Release` and `dotnet ef migrations bundle`.
+4. The container entrypoint runs the migrations bundle against production, then starts the app. Migration failure aborts startup.
+5. Confirm Render's `/healthz` returns `ok`.
+6. Smoke check through `https://iskocheck.vercel.app`: `/`, a window details page, staff sign-in at `/Account/Login` without leaving the Vercel host, `/hubs/status` long-polling requests returning 200, and a queue report POST with a success flash. A status posted in another browser must appear within 60 s.
+7. Roll back: redeploy the previous Render deploy in the dashboard; restore the Neon branch if a migration was destructive. Check schema compatibility before rollback.
 
-Secrets live only in Railway environment variables: the Neon connection string, `Device__Salt`, and `Seed__AdminEmail` / `Seed__AdminPassword` for the first production admin (a strong password, never the README demo one; removed after the first sign-in).
+Secrets live only in Render environment variables: the pooled Neon runtime connection string, direct migration connection string, `Device__Salt`, and `Seed__AdminEmail` / `Seed__AdminPassword` for the first production admin (a strong password, never the README demo one; removed after the first sign-in).
+
+For proxy configuration changes, deploy the Vercel project from `vercel/` with `npx vercel --prod`.
 
 ## 6. Load test before launch
 
-k6, run from outside Railway, against a staging copy (a separate Neon branch and Railway environment) so production quotas are not spent. Script: 1,500 virtual users holding SignalR and polling every 60 s, 5,000 first loads over the hour, 3 writes/s. Pass: p95 under 1 s, no 5xx, a posted status visible in a second browser within 60 s, and measured Railway and Neon usage extrapolated to a month stays inside §2.
+k6, run from outside Render/Vercel, against a staging copy (a separate Neon branch, Render service and Vercel project) so production quotas are not spent. Script: 1,500 virtual users holding SignalR long polls and refreshing every 60 s, 5,000 first loads over the hour, 3 writes/s. Pass: p95 under 1 s while awake, no 5xx, a posted status visible in a second browser within 60 s, and measured Render, Vercel and Neon usage extrapolated to a month stays inside §2. Measure the accepted cold start separately.
 
 ## 7. User setup for production (run once)
 
@@ -144,7 +154,7 @@ k6, run from outside Railway, against a staging copy (a separate Neon branch and
    neonctl connection-string --project-id solitary-firefly-16745827 --org-id org-silent-thunder-68009723 --database-name neondb --role-name neondb_owner
    ```
 
-   Do not add `--pooled`. Convert it to Npgsql form for Railway variable `MIGRATIONS_CONNECTION`:
+   Do not add `--pooled`. Convert it to Npgsql form for Render variable `MIGRATIONS_CONNECTION`:
 
    ```text
    Host=<direct-host>;Database=neondb;Username=neondb_owner;Password=<p>;SSL Mode=Require;Channel Binding=Require
@@ -152,33 +162,45 @@ k6, run from outside Railway, against a staging copy (a separate Neon branch and
 
    Neon's pooler uses transaction-mode PgBouncer; use the direct connection for schema migrations. The migration was applied to Neon once over the direct connection; rerunning reported `No migrations were applied`.
 
-3. Initialize Railway:
-
-   ```sh
-   railway init -n iskocheck
-   ```
-
-   In the Railway dashboard add a service from GitHub repo `Jimuelle07/IskoCheck`, branch `main`, enable **Wait for CI**, and generate a `*.up.railway.app` domain.
-
-4. Set Railway variables:
+3. In the Render dashboard, choose **New → Blueprint**, connect repo `Jimuelle07/IskoCheck`, and use the root `render.yaml`. Fill the `sync: false` environment variables:
 
    ```text
-   ConnectionStrings__DefaultConnection=<pooled connection string from step 1, runtime only>
+   ConnectionStrings__DefaultConnection=<pooled Npgsql connection string from step 1>
    MIGRATIONS_CONNECTION=<direct Npgsql connection string from step 2>
    Device__Salt=<generated salt>
    Seed__AdminEmail=<admin email>
    Seed__AdminPassword=<strong password, not the README demo one>
-   ASPNETCORE_ENVIRONMENT=Production
    ```
 
-   Generate `Device__Salt` with:
+   The blueprint sets `ASPNETCORE_ENVIRONMENT=Production`. Generate `Device__Salt` with:
 
    ```sh
    openssl rand -hex 24
    ```
 
-   Remove both `Seed__*` variables after the first admin sign-in.
+4. Wait for `https://iskocheck.onrender.com/healthz` to return `ok`. If the service name is taken, Render assigns `iskocheck-xxxx.onrender.com`; put that exact host in the rewrite destination in `vercel/vercel.json` before the next step.
 
-5. Trigger or confirm the deploy; redeploy in Railway if the `main` merge happened before setup. Run the smoke check: `/` returns 200, a window details page returns 200, `/Account/Login` signs in with the seed admin, `/hubs/status` upgrades the WebSocket with 101, and a queue report POST redirects with a success flash.
+5. Link and deploy the Vercel project:
 
-6. Still open, not done by the implementation: GitHub Pages status page and 70% usage alerts (§4); k6 load test on staging (§6).
+   ```sh
+   cd vercel && npx vercel link
+   npx vercel --prod
+   ```
+
+   Choose project name `iskocheck` and confirm `iskocheck.vercel.app` in project domain settings. If unavailable, use the assigned `*.vercel.app` URL and report it to the team; do not claim the requested domain is configured.
+
+6. Smoke check `https://iskocheck.vercel.app`: `/` and a window details page return 200; `/Account/Login` signs in with the seed admin and lands on `/Admin/Offices` on the Vercel host; `/hubs/status` long-polling requests return 200 in browser devtools; a queue report POST redirects with a success flash. Post a status in another browser and confirm it appears within 60 s. Then remove both `Seed__*` variables from Render.
+
+   If the rewrite breaks POSTs or cookies, replace `vercel/vercel.json` with a non-permanent redirect to the actual Render URL and redeploy Vercel; tell users that this fallback exposes the Render host:
+
+   ```json
+   {
+     "$schema": "https://openapi.vercel.sh/vercel.json",
+     "framework": null,
+     "buildCommand": "",
+     "outputDirectory": "public",
+     "redirects": [{ "source": "/(.*)", "destination": "https://iskocheck.onrender.com/$1", "permanent": false }]
+   }
+   ```
+
+7. Still open, not done by the implementation: GitHub Pages status page and 70% usage alerts (§4); k6 load test on staging (§6).

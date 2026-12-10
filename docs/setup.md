@@ -1,6 +1,6 @@
 # Local setup
 
-Everything runs local-first on a developer machine against PostgreSQL 17; no cloud service is needed to build, run or test. Production uses Railway and Neon (see [decisions.md](decisions.md), D13–D14). Follow the first-time scaffold once per repository, then the after-clone steps on every machine.
+Everything runs local-first on a developer machine against PostgreSQL 17; no cloud service is needed to build, run or test. Production uses Render, Vercel and Neon (see [D13](decisions.md#d13-database-on-postgresql-neon) and [D15](decisions.md#d15-free-tier-hosting-on-render-behind-a-vercel-rewrite)). Follow the first-time scaffold once per repository, then the after-clone steps on every machine.
 
 For what gets built in which order, see [roadmap.md](roadmap.md). M0 ends when the app runs and the seed admin can log in.
 

@@ -278,7 +278,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const connection = new signalR.HubConnectionBuilder()
-        .withUrl("/hubs/status")
+        // No SSE: the Vercel rewrite buffers it; WebSockets do not pass the rewrite, so long polling is the fallback.
+        .withUrl("/hubs/status", { transport: signalR.HttpTransportType.WebSockets | signalR.HttpTransportType.LongPolling })
         .withAutomaticReconnect()
         .configureLogging(signalR.LogLevel.Warning)
         .build();

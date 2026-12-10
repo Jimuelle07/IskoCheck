@@ -185,4 +185,4 @@ Only PUP is polled. DepEd and Malacañang announcements are entered manually at 
 
 ## Deployment scope
 
-Building, running and testing use PostgreSQL 17 locally without a cloud service; see [setup.md](setup.md). Production uses one Railway app service and one Neon database under [D14](decisions.md#d14-free-tier-hosting-on-railway-and-neon), with automatic deployment from `main` after CI passes. See [deployment.md](deployment.md) for the release runbook and one-time production setup.
+Building, running and testing use PostgreSQL 17 locally without a cloud service; see [setup.md](setup.md). Production uses one Render app service behind a Vercel rewrite and one Neon database under [D15](decisions.md#d15-free-tier-hosting-on-render-behind-a-vercel-rewrite), with automatic deployment from `main`. See [deployment.md](deployment.md) for the release runbook and one-time production setup.
