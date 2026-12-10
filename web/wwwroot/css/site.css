@@ -2774,7 +2774,9 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
 }
 
 .map-popup {
-    max-width: min(260px, 68vw);
+    /* Phones: what is left of the map after the page gutters, the popup frame and the
+       60 px of auto-pan padding in map.js, so Leaflet can pan the whole popup into view. */
+    max-width: min(260px, calc(100vw - 150px));
     max-height: min(250px, 42vh);
     overflow-y: auto;
     overscroll-behavior: contain;

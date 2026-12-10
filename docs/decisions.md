@@ -68,7 +68,7 @@ A normal Edge visit also returned 403 with an access challenge instead of the ar
 
 **Context.** FR-016 to FR-019 need a campus map with one pin per office, state colouring, and an admin drag-to-place tool.
 
-**Decision.** Leaflet 1.9.4 from `wwwroot/lib/leaflet/`, OpenStreetMap tiles at `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with attribution `© OpenStreetMap contributors`. Initial view centres on `[14.5979, 121.0108]` (PUP Sta. Mesa, unverified), zoom 17. Pin colour comes from `worstState` resolved server-side in `GET /Map/Pins`.
+**Decision.** Leaflet 1.9.4 from `wwwroot/lib/leaflet/`, OpenStreetMap tiles at `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with attribution `© OpenStreetMap contributors`. The initial view fits the whole Main Campus, bounds `[[14.5959, 121.0040], [14.5999, 121.0130]]` (the OpenStreetMap campus outline plus the west compound), so Leaflet picks the zoom that fits the screen. Pin colour comes from `worstState` resolved server-side in `GET /Map/Pins`.
 
 **Consequence.** No API key and no vendor account. The tile usage policy is fine for a campus-scale pilot but not for heavy traffic, so a tile provider review is part of any hosting decision (see D2). The seeded coordinates are unverified until the admin pin tool is used.
 
@@ -136,11 +136,23 @@ docker run -d --name iskocheck-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 pos
 
 ## D14 Free-tier hosting on Railway and Neon
 
+**Superseded** by D15 for hosting.
+
 **Context.** M0–M7 are merged into `main`; deployment starts now. This supersedes D2's "no hosting" consequence.
 
 **Decision.** One Railway service runs the ASP.NET Core app from the repository's Dockerfile, backed by one Neon database. Railway auto-deploys from `main` after CI `build-test` passes.
 
 **Consequence.** Railway's `preDeployCommand` runs an EF migrations bundle before rollout; production migrations do not run at app startup. Production infrastructure and secrets are configured once by the user; see [deployment §7](deployment.md#7-user-setup-for-production-run-once). No deploy secrets are stored in GitHub.
+
+## D15 Free-tier hosting on Render behind a Vercel rewrite
+
+**Context.** Railway's free plan credit is too small ([deployment §2](deployment.md#2-free-limits-against-the-worst-case)). Hosting must cost $0 and keep the public URL `https://iskocheck.vercel.app`; Vercel cannot run .NET. This supersedes D14's Railway hosting; Neon is unchanged.
+
+**Decision.** One Render free Docker web service, configured by `render.yaml`, auto-deploys from `main`. The Vercel Hobby project in `vercel/` rewrites every path to Render.
+
+**Consequence.** Migrations run in the container entrypoint because Render Free has no pre-deploy command; failure aborts startup. App redirects are relative to retain the public host. SignalR allows WebSockets | LongPolling, with a 25 s long-poll timeout and the existing 60 s refresh backstop; WebSockets do not pass the rewrite. Render sleeps after 15 min idle, with a roughly one-minute cold start.
+
+Rejected: Railway Free ($1 monthly credit is insufficient), Vercel redirect (exposes the onrender URL).
 
 ## FSD discrepancies
 

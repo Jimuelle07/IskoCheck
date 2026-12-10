@@ -18,7 +18,7 @@ using Microsoft.AspNetCore.OutputCaching;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Railway terminates TLS in front of the single instance.
+// Render (behind the Vercel rewrite) terminates TLS in front of the single instance.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
@@ -62,6 +62,9 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
     options.LoginPath = "/Account/Login";
     options.LogoutPath = "/Account/Logout";
+    // The Vercel rewrite forwards with the Render host; relative redirects keep users on the public host.
+    options.Events.OnRedirectToLogin = ctx => { ctx.Response.Redirect(RelativeUri(ctx.RedirectUri)); return Task.CompletedTask; };
+    options.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.Redirect(RelativeUri(ctx.RedirectUri)); return Task.CompletedTask; };
 });
 
 builder.Services.AddRateLimiter(options =>
@@ -99,7 +102,7 @@ builder.Services.AddSingleton(sp =>
     new SuspensionClassifier(sp.GetRequiredService<IOptions<SuspensionsOptions>>().Value.Keywords));
 builder.Services.AddHostedService<SuspensionPollingService>();
 
-// Railway injects PORT.
+// Render injects PORT.
 var port = Environment.GetEnvironmentVariable("PORT");
 if (!builder.Environment.IsDevelopment() && port is not null)
     builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
@@ -119,7 +122,7 @@ app.Use(async (context, next) =>
 });
 _ = app.Services.GetRequiredService<DeviceHasher>();
 
-// Migrations run as the release step in production (Railway preDeployCommand); the test host seeds through its fixture.
+// Migrations run in the container entrypoint in production (start.sh runs the EF bundle); the test host seeds through its fixture.
 if (!app.Environment.IsEnvironment("Testing"))
 {
     using var scope = app.Services.CreateScope();
@@ -170,10 +173,13 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Board}/{action=Index}/{id?}");
 
-app.MapHub<StatusHub>("/hubs/status");
+// Long polls end well under the Vercel proxy timeout; WebSockets do not pass the rewrite.
+app.MapHub<StatusHub>("/hubs/status", o => o.LongPolling.PollTimeout = TimeSpan.FromSeconds(25));
 
 
 app.Run();
+
+static string RelativeUri(string uri) => Uri.TryCreate(uri, UriKind.Absolute, out var u) ? u.PathAndQuery : uri;
 
 public static class Roles {
     public const string Admin = "Admin";
