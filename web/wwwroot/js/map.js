@@ -277,9 +277,12 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
+    // The Vercel rewrite strips WebSocket upgrades, so skip the doomed attempt there; no SSE (buffered by proxies).
+    const transport = location.hostname.endsWith(".vercel.app")
+        ? signalR.HttpTransportType.LongPolling
+        : signalR.HttpTransportType.WebSockets | signalR.HttpTransportType.LongPolling;
     const connection = new signalR.HubConnectionBuilder()
-        // No SSE: the Vercel rewrite buffers it; WebSockets do not pass the rewrite, so long polling is the fallback.
-        .withUrl("/hubs/status", { transport: signalR.HttpTransportType.WebSockets | signalR.HttpTransportType.LongPolling })
+        .withUrl("/hubs/status", { transport })
         .withAutomaticReconnect()
         .configureLogging(signalR.LogLevel.Warning)
         .build();

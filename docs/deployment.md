@@ -11,7 +11,7 @@ M0–M7 are merged into `main`; deployment starts now under these decisions in [
 
 [D3](decisions.md#d3-signalr-with-a-60-second-refresh-fallback) (SignalR with a 60-second fallback poll) and [D4](decisions.md#d4-identity-with-admin-created-accounts) (ASP.NET Core Identity with admin-created accounts) **stay as they are**. Identity's tables move to PostgreSQL with D13.
 
-Goal: run IskoCheck at **₱0** (BR-07, R-06), sized for the agreed worst case.
+Goal: run IskoCheck at **₱0** (BR-07, R-06), sized for the agreed worst case. Open gap: Vercel Hobby's CDN-request cap does not fit that worst case (§2); fallback: the direct Render URL (§4).
 
 ## Stack
 
@@ -23,7 +23,7 @@ Goal: run IskoCheck at **₱0** (BR-07, R-06), sized for the agreed worst case.
 
 There is no separate frontend. The app renders every page from its Razor views and serves `wwwroot` (CSS, JS, images) itself, exactly as `dotnet run` does locally. Pages, cookies, POSTs and SignalR share the public Vercel origin, so the device cookie, antiforgery tokens and staff login cookie remain first-party.
 
-Vercel external rewrites forward with the Render host. The app emits only relative redirects so navigation stays on `iskocheck.vercel.app`; `Program.cs` makes cookie login and access-denied redirects relative. WebSockets do not pass the rewrite and SSE is buffered, so SignalR falls back to long polling with a 25 s poll timeout. The existing 60 s refresh poll remains the correctness backstop.
+Vercel external rewrites forward with the Render host. The app emits only relative redirects so navigation stays on `iskocheck.vercel.app`; `Program.cs` makes cookie login and access-denied redirects relative. WebSockets do not pass the rewrite and SSE is buffered, so SignalR uses long polling only on the `*.vercel.app` host; localhost and direct Render access allow WebSockets | LongPolling. The 80 s long-poll timeout ends under the 100 s Render edge / 120 s Vercel proxied-request timeout. The existing 60 s refresh poll remains the correctness backstop.
 
 ```mermaid
 flowchart LR
@@ -45,7 +45,7 @@ Agreed: a **typhoon morning** with **5,000 visitors in one hour** and **1,500 us
 | First page loads | 5,000 / 3,600 s × 3 burst factor | ~4/s |
 | First-visit download | 1 page + Bootstrap, jQuery, SignalR, site CSS and JS, compressed | ~150 KB, ~0.75 GB per storm morning |
 | Open board tabs and SignalR connections | agreed concurrency | 1,500 |
-| SignalR long polling when idle | 1,500 ÷ 25 s, excluding negotiation and reconnects | ~60 req/s |
+| SignalR long polling when idle | 1,500 ÷ 80 s, excluding negotiation and reconnects | ~19 req/s, ~68k/h |
 | 60 s fallback poll (D3) | 1,500 ÷ 60 s | 25 req/s |
 | Refresh after one write (current code) | all tabs refetch `/Board/Cards` ~1 s after `windowUpdated` | 1,500 requests in ~2 s |
 | Writes | reports, confirmations, decisions | 1–3/s at peak |
@@ -54,8 +54,8 @@ Agreed: a **typhoon morning** with **5,000 visitors in one hour** and **1,500 us
 
 | Service | Free limit | Worst-case use | Verdict | At the limit |
 |---|---|---|---|---|
-| **Render Free** | [750 instance-hours/month](https://render.com/docs/free), 512 MB RAM, 0.1 CPU; sleeps after 15 min without inbound traffic; ~1 min cold start | One always-on instance uses ≤744 h/month; long polling adds ~60 req/s before refreshes | Instance-hours fit; peak CPU/RAM require §6 | Free services suspend when the workspace exhausts its hours |
-| **Vercel Hobby** | [Free, non-commercial use](https://vercel.com/docs/plans/hobby); rewrite proxy; 100 GB fast data transfer/month | ~0.75 GB per storm morning, plus refreshes and long polling | Measure total transfer in §6 | Usage limits apply; monitor the dashboard |
+| **Render Free** | [750 instance-hours/month](https://render.com/docs/free), 512 MB RAM, 0.1 CPU; sleeps after 15 min without inbound traffic; ~1 min cold start | One always-on instance uses ≤744 h/month; long polling adds ~19 req/s before refreshes | Instance-hours fit; peak CPU/RAM require §6 | Free services suspend when the workspace exhausts its hours |
+| **Vercel Hobby** | [Free, non-commercial use](https://vercel.com/docs/plans/hobby); [CDN Requests 1,000,000/month, Fast Origin Transfer 10 GB/month, Fast Data Transfer 100 GB/month](https://vercel.com/docs/limits); every proxied request/response counts | 80 s long polls: 1,500 open tabs ≈ 19 req/s ≈ 68k/h; 60 s refresh: 90k/h; 5,000 first loads × ~12 requests: ~60k; plus ~3,000 requests per broadcast → roughly 220k+ per storm hour, so ~4 storm hours exhaust the month | Fits normal low traffic; **does not fit the agreed worst case** | The vercel.app URL stops for up to 30 days; bypass Vercel using the direct Render URL (§4) |
 | **Neon Free** | 100 CU-hours, 1 GB storage, 5 GB egress per month; scales to zero after 5 min idle | Uncached, the 60 s poll keeps it awake all service hours: 0.25 CU × 16 h × 30 days ≈ **120 CU-hours, over the limit**. With the output cache (§3.2) it wakes only for writes and cache misses: ≈ 0.25 × 10 h × 22 days ≈ **55 CU-hours** | Fits **only with the cache** | Compute suspended until the next billing cycle |
 
 Rejected option: Railway Free's $1 monthly credit is too small for an app using ~250 MB RAM around the clock (~$2.50/month before egress).
@@ -77,7 +77,7 @@ Other app settings:
 
 - Data Protection keys persisted to Postgres, so a redeploy or restart invalidates neither antiforgery tokens nor staff login cookies.
 - Forwarded headers configured, because Render terminates TLS in front of the app behind the Vercel rewrite.
-- Migrations run at container start via `start.sh`: the EF bundle uses `MIGRATIONS_CONNECTION`. Failure aborts startup so Render keeps the previous deploy. Render Free has no pre-deploy command.
+- Migrations run at container start via `start.sh`: the EF bundle uses `MIGRATIONS_CONNECTION`. Render Free has no pre-deploy command, and every wake from sleep is a container start, so the bundle runs on each wake too (a no-op when up to date, adding a few seconds to the cold start). Failure aborts startup: Render keeps the previous deploy live only during deploys; a failure on wake leaves the service down until fixed.
 - ReadyToRun build to reduce startup work; trimming is not used because EF Core, Razor and Identity are not trim-safe.
 - Response compression and long `Cache-Control` on `wwwroot` files (already versioned with `asp-append-version`).
 
@@ -108,8 +108,8 @@ The campus map (F-007) uses OpenStreetMap tiles ([D6](decisions.md#d6-leaflet-wi
 
 Vercel forwards requests to Render; it does not provide an app fallback when Render or Neon is unavailable.
 
-- A static status page on **GitHub Pages** ("IskoCheck is over capacity or down. Check official PUP channels for suspensions."), linked from the QR tarpaulins, the student council page and the app footer.
-- Monitor Render instance-hours, Vercel transfer and Neon CU-hours; alerts at 70% go to the team, who post on the status page.
+- A static status page on **GitHub Pages** ("IskoCheck is over capacity or down. Check official PUP channels for suspensions."), linked from the QR tarpaulins, the student council page and the app footer. Publish the direct **https://iskocheck.onrender.com** URL there so users can bypass Vercel when its quota is exhausted; this cannot bypass a Render or Neon outage.
+- Monitor Render instance-hours, Vercel CDN Requests and transfer, and Neon CU-hours; alerts at 70% go to the team, who post on the status page. Set a Vercel CDN Requests usage alert at 70% of the monthly 1,000,000 cap.
 
 ## 5. Release runbook
 
@@ -118,10 +118,11 @@ Render auto-deploys from `main` only after GitHub checks (CI `build-test`) pass;
 1. Before pushing a release, branch Neon production as the pre-release backup.
 2. Push the release to `main` and confirm CI `build-test` is green.
 3. Render builds the Dockerfile, which runs `dotnet publish -c Release` and `dotnet ef migrations bundle`.
-4. The container entrypoint runs the migrations bundle against production, then starts the app. Migration failure aborts startup.
+4. The container entrypoint runs the migrations bundle against production, then starts the app. It also runs on every wake from sleep (a no-op when up to date, adding a few seconds). Migration failure aborts startup; the previous deploy stays live only during deploys, while a failure on wake leaves the service down until fixed.
 5. Confirm Render's `/healthz` returns `ok`.
 6. Smoke check through `https://iskocheck.vercel.app`: `/`, a window details page, staff sign-in at `/Account/Login` without leaving the Vercel host, `/hubs/status` long-polling requests returning 200, and a queue report POST with a success flash. A status posted in another browser must appear within 60 s.
 7. Roll back: redeploy the previous Render deploy in the dashboard; restore the Neon branch if a migration was destructive. Check schema compatibility before rollback.
+8. Confirm the GitHub Pages status page publishes **https://iskocheck.onrender.com** and the Vercel CDN Requests alert is set at 70%. If Vercel reaches its quota, direct users to this URL to bypass the proxy; check Render's `/healthz` first.
 
 Secrets live only in Render environment variables: the pooled Neon runtime connection string, direct migration connection string, `Device__Salt`, and `Seed__AdminEmail` / `Seed__AdminPassword` for the first production admin (a strong password, never the README demo one; removed after the first sign-in).
 
@@ -203,4 +204,4 @@ k6, run from outside Render/Vercel, against a staging copy (a separate Neon bran
    }
    ```
 
-7. Still open, not done by the implementation: GitHub Pages status page and 70% usage alerts (§4); k6 load test on staging (§6).
+7. Still open, not done by the implementation: GitHub Pages status page publishing **https://iskocheck.onrender.com** as the Vercel-quota fallback, and 70% usage alerts including Vercel CDN Requests (§4); k6 load test on staging (§6).
