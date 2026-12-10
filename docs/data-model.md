@@ -300,7 +300,7 @@ Identity also creates `AspNetRoles` and `AspNetUserRoles`; role names are exactl
 `DbSeeder` runs after `Database.MigrateAsync()` in Development.
 
 - **Admin.** If no user holds the `Admin` role, one is created from user-secrets `Seed:AdminEmail` and `Seed:AdminPassword`. If either secret is missing, seeding is skipped and the app logs the warning `Seed admin skipped: Seed:AdminEmail/Seed:AdminPassword not set` and continues.
-- **Offices (Development only, when none exist).** Coordinates are near PUP Sta. Mesa (lat `14.5979`, lng `121.0108`) and are **unverified**; the team must move them with the admin pin tool (FR-019).
+- **Offices (Development only, when none exist).** The Registrar sits at the Main Building South Wing (lat `14.596599`, lng `121.010660`, from OpenStreetMap); the Cashier is still a placeholder near PUP Sta. Mesa. Both are **unverified**; the team must move them with the admin pin tool (FR-019).
   - `Office of the University Registrar`, `OfficeKind.Registrar`, windows `Window 1 – Records Request` and `Window 2 – Certification & Dry Seal`, RoleLabel `Registrar window rep`.
   - `Office of the University Cashier`, `OfficeKind.Cashier`, windows `Window 1 – Payments Assessment` and `Window 2 – Clearance`, RoleLabel `Cashier window rep`.
 - **Settings.** The single `SystemSettings` row described above.

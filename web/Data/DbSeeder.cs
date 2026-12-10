@@ -40,8 +40,10 @@ public static class DbSeeder
             await db.SaveChangesAsync();
         }
 
-        // Coordinates near PUP Sta. Mesa are UNVERIFIED placeholders; an admin
-        // corrects them with the pin tool in M6 (FR-019).
+        // Coordinates are UNVERIFIED until checked on campus (#59); an admin corrects them with the
+        // pin tool (FR-019). Registrar: Main Building South Wing, ground floor (pup.edu.ph registrar
+        // contact page), at the wing's OpenStreetMap centroid (relation 6752506). Cashier: no source
+        // gives its location yet (data/pup-main-offices.json), so its value is still a placeholder.
         if (env.IsDevelopment() && !await db.Offices.AnyAsync())
         {
             db.Offices.AddRange(
@@ -50,8 +52,8 @@ public static class DbSeeder
                     Name = "Office of the University Registrar",
                     Kind = OfficeKind.Registrar,
                     Building = "PUP Main Building",
-                    Latitude = 14.597900m,
-                    Longitude = 121.010800m,
+                    Latitude = 14.596599m,
+                    Longitude = 121.010660m,
                     IsActive = true,
                     SortOrder = 1,
                     Windows =
