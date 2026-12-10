@@ -113,7 +113,7 @@ Vercel forwards requests to Render; it does not provide an app fallback when Ren
 
 ## 5. Release runbook
 
-Render auto-deploys `main` on push. Confirm CI `build-test` is green before release; no deploy secrets are stored in GitHub.
+Render auto-deploys from `main` only after GitHub checks (CI `build-test`) pass; no deploy secrets are stored in GitHub.
 
 1. Before pushing a release, branch Neon production as the pre-release backup.
 2. Push the release to `main` and confirm CI `build-test` is green.
