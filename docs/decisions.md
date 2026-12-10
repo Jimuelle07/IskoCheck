@@ -136,11 +136,23 @@ docker run -d --name iskocheck-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 pos
 
 ## D14 Free-tier hosting on Railway and Neon
 
+**Superseded** by D15 for hosting.
+
 **Context.** M0–M7 are merged into `main`; deployment starts now. This supersedes D2's "no hosting" consequence.
 
 **Decision.** One Railway service runs the ASP.NET Core app from the repository's Dockerfile, backed by one Neon database. Railway auto-deploys from `main` after CI `build-test` passes.
 
 **Consequence.** Railway's `preDeployCommand` runs an EF migrations bundle before rollout; production migrations do not run at app startup. Production infrastructure and secrets are configured once by the user; see [deployment §7](deployment.md#7-user-setup-for-production-run-once). No deploy secrets are stored in GitHub.
+
+## D15 Free-tier hosting on Render behind a Vercel rewrite
+
+**Context.** Railway's free plan credit is too small ([deployment §2](deployment.md#2-free-limits-against-the-worst-case)). Hosting must cost $0 and keep the public URL `https://iskocheck.vercel.app`; Vercel cannot run .NET. This supersedes D14's Railway hosting; Neon is unchanged.
+
+**Decision.** One Render free Docker web service, configured by `render.yaml`, auto-deploys from `main`. The Vercel Hobby project in `vercel/` rewrites every path to Render.
+
+**Consequence.** Migrations run in the container entrypoint because Render Free has no pre-deploy command; failure aborts startup. App redirects are relative to retain the public host. SignalR allows WebSockets | LongPolling, with a 25 s long-poll timeout and the existing 60 s refresh backstop; WebSockets do not pass the rewrite. Render sleeps after 15 min idle, with a roughly one-minute cold start.
+
+Rejected: Railway Free ($1 monthly credit is insufficient), Vercel redirect (exposes the onrender URL).
 
 ## FSD discrepancies
 
