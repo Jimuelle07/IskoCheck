@@ -5,6 +5,7 @@ public class MapPinViewModel
 {
     public int OfficeId { get; init; }
     public string Name { get; init; } = string.Empty;
+    public string? Building { get; init; }
     public decimal Lat { get; init; }
     public decimal Lng { get; init; }
 

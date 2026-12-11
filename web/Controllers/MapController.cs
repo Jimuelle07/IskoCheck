@@ -41,7 +41,7 @@ public class MapController(
     public async Task<IActionResult> Pins()
     {
         var offices = await db.Offices.AsNoTracking()
-            .Where(o => o.IsActive &&
+            .Where(o => o.IsActive && o.Latitude.HasValue && o.Longitude.HasValue &&
                 o.Latitude >= CampusBounds.South && o.Latitude <= CampusBounds.North &&
                 o.Longitude >= CampusBounds.West && o.Longitude <= CampusBounds.East)
             .OrderBy(o => o.SortOrder).ThenBy(o => o.Name)
@@ -65,8 +65,10 @@ public class MapController(
             {
                 OfficeId = o.Id,
                 Name = o.Name,
-                Lat = o.Latitude,
-                Lng = o.Longitude,
+                Building = o.Building,
+                // The query excludes offices without both coordinates.
+                Lat = o.Latitude.GetValueOrDefault(),
+                Lng = o.Longitude.GetValueOrDefault(),
                 WorstState = WorstState(windows.Select(w => w.Status.State), suspension is not null).ToString(),
                 Windows = windows.Select(w => ToWindow(w.Status)).ToList(),
                 Suspension = suspension

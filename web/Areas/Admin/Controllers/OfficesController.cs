@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Models;
+using IskoCheck.Web.Services;
 using IskoCheck.Web.ViewModels;
 using IskoCheck.Web.ViewModels.Admin;
 
@@ -126,8 +127,8 @@ public class OfficesController : Controller
         {
             OfficeId = office.Id,
             OfficeName = office.Name,
-            Latitude = office.Latitude,
-            Longitude = office.Longitude
+            Latitude = office.Latitude ?? CampusBounds.CenterLat,
+            Longitude = office.Longitude ?? CampusBounds.CenterLng
         });
     }
 
@@ -144,9 +145,9 @@ public class OfficesController : Controller
         model.OfficeName = office.Name;
         if (!ModelState.IsValid)
         {
-            // Keep the map at the saved pin; inputs retain attempted values through ModelState.
-            model.Latitude = office.Latitude;
-            model.Longitude = office.Longitude;
+            // Keep the map at the saved pin or campus centre; inputs retain attempted values through ModelState.
+            model.Latitude = office.Latitude ?? CampusBounds.CenterLat;
+            model.Longitude = office.Longitude ?? CampusBounds.CenterLng;
             return View(model);
         }
 

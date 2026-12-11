@@ -12,16 +12,16 @@ public class OfficeFormViewModel : IValidatableObject
     [Required, EnumDataType(typeof(OfficeKind)), Display(Name = "Kind")]
     public OfficeKind? Kind { get; set; }
 
-    [Required, StringLength(120), Display(Name = "Building")]
-    public string Building { get; set; } = string.Empty;
+    [StringLength(120), Display(Name = "Building")]
+    public string? Building { get; set; }
 
-    [Required, Range(-90.0, 90.0, ErrorMessage = "Latitude must be between -90 and 90.")]
+    [Range(-90.0, 90.0, ErrorMessage = "Latitude must be between -90 and 90.")]
     [Display(Name = "Latitude")]
-    public decimal? Latitude { get; set; } = CampusBounds.CenterLat;
+    public decimal? Latitude { get; set; }
 
-    [Required, Range(-180.0, 180.0, ErrorMessage = "Longitude must be between -180 and 180.")]
+    [Range(-180.0, 180.0, ErrorMessage = "Longitude must be between -180 and 180.")]
     [Display(Name = "Longitude")]
-    public decimal? Longitude { get; set; } = CampusBounds.CenterLng;
+    public decimal? Longitude { get; set; }
 
     [Range(0, int.MaxValue, ErrorMessage = "Sort order cannot be negative.")]
     [Display(Name = "Sort order")]
@@ -29,6 +29,11 @@ public class OfficeFormViewModel : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        if (Latitude.HasValue != Longitude.HasValue)
+            yield return new ValidationResult(
+                "Enter both latitude and longitude, or leave both empty.",
+                [nameof(Latitude), nameof(Longitude)]);
+
         if (Latitude is { } lat && Longitude is { } lng && !CampusBounds.Contains(lat, lng))
             yield return new ValidationResult("Pick a location inside the PUP Main Campus.", [nameof(Latitude)]);
     }
@@ -47,9 +52,9 @@ public class OfficeFormViewModel : IValidatableObject
     {
         o.Name = Name.Trim();
         o.Kind = Kind!.Value;
-        o.Building = Building.Trim();
-        o.Latitude = Latitude!.Value;
-        o.Longitude = Longitude!.Value;
+        o.Building = string.IsNullOrWhiteSpace(Building) ? null : Building.Trim();
+        o.Latitude = Latitude;
+        o.Longitude = Longitude;
         o.SortOrder = SortOrder;
     }
 }

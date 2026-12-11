@@ -43,7 +43,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
         builder.Entity<Office>(e =>
         {
             e.Property(x => x.Name).HasColumnType("citext").HasMaxLength(120).IsRequired();
-            e.Property(x => x.Building).HasMaxLength(120).IsRequired();
+            e.Property(x => x.Building).HasMaxLength(120);
             e.Property(x => x.Latitude).HasPrecision(9, 6);
             e.Property(x => x.Longitude).HasPrecision(9, 6);
             e.HasIndex(x => x.Name).IsUnique();

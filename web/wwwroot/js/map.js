@@ -42,7 +42,9 @@ document.addEventListener("DOMContentLoaded", () => {
         Suspended: "suspended"
     };
 
-    const markersByOfficeId = new Map();
+    const markers = L.layerGroup().addTo(map);
+    // Match MapController.WorstState: suspension overrides the most favourable state.
+    const statePriority = { Suspended: 0, Open: 1, Limited: 2, Closed: 3, Unconfirmed: 4 };
 
     function createPinIcon(worstState) {
         const stateClass = pinClassByState[worstState] ?? "map-pin--unconfirmed";
@@ -52,14 +54,37 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    function buildPopupContent(pin) {
+    function buildPopupContent(group, building) {
         const container = document.createElement("div");
         container.className = "map-popup";
 
-        const heading = document.createElement("h2");
+        if (building) {
+            const heading = document.createElement("h2");
+            heading.className = "map-popup__building";
+            heading.textContent = building;
+            container.appendChild(heading);
+        }
+
+        group.offices.forEach((pin) => {
+            container.appendChild(buildOfficePopupContent(pin, building ? "h3" : "h2"));
+        });
+        return container;
+    }
+
+    function buildOfficePopupContent(pin, headingTag) {
+        const container = document.createElement("section");
+        container.className = "map-popup__office-group";
+
+        const heading = document.createElement(headingTag);
         heading.className = "map-popup__office";
         heading.textContent = pin.name ?? "";
         container.appendChild(heading);
+
+        const stateBadge = document.createElement("span");
+        const suffix = stateClassSuffix[pin.worstState] ?? "unconfirmed";
+        stateBadge.className = `map-popup__state map-popup__state--${suffix}`;
+        stateBadge.textContent = pin.worstState || "Unconfirmed";
+        container.appendChild(stateBadge);
 
         const windows = Array.isArray(pin.windows) ? pin.windows : [];
         windows.forEach((w) => {
@@ -196,44 +221,47 @@ document.addEventListener("DOMContentLoaded", () => {
 
         updateSuspensionBanner(pins);
 
-        const seenIds = new Set();
-
+        const groups = new Map();
         pins.forEach((pin) => {
             if (typeof pin.lat !== "number" || typeof pin.lng !== "number" || pin.officeId == null) {
                 return;
             }
 
-            seenIds.add(pin.officeId);
-            const icon = createPinIcon(pin.worstState);
-            const popupContent = buildPopupContent(pin);
-            const existing = markersByOfficeId.get(pin.officeId);
-
-            if (existing) {
-                existing.setLatLng([pin.lat, pin.lng]);
-                existing.setIcon(icon);
-                existing.setPopupContent(popupContent);
-            } else {
-                const marker = L.marker([pin.lat, pin.lng], {
-                    icon,
-                    title: pin.name ?? ""
-                })
-                    .addTo(map)
-                    .bindPopup(popupContent, {
-                        maxWidth: 270,
-                        minWidth: 210,
-                        autoPanPaddingTopLeft: L.point(48, 12),
-                        autoPanPaddingBottomRight: L.point(12, 12)
-                    });
-                markersByOfficeId.set(pin.officeId, marker);
+            const key = `${pin.lat},${pin.lng}`;
+            let group = groups.get(key);
+            if (!group) {
+                group = { lat: pin.lat, lng: pin.lng, offices: [], state: "Unconfirmed" };
+                groups.set(key, group);
+            }
+            group.offices.push(pin);
+            if ((statePriority[pin.worstState] ?? statePriority.Unconfirmed) < statePriority[group.state]) {
+                group.state = pin.worstState;
             }
         });
 
-        for (const [officeId, marker] of markersByOfficeId.entries()) {
-            if (!seenIds.has(officeId)) {
-                marker.remove();
-                markersByOfficeId.delete(officeId);
-            }
-        }
+        markers.clearLayers();
+        groups.forEach((group) => {
+            const first = group.offices[0];
+            const building = typeof first.building === "string" && first.building.trim().length > 0
+                && group.offices.every((pin) => pin.building === first.building)
+                ? first.building
+                : null;
+            const count = group.offices.length;
+            const label = `${building || first.name || ""} (${count} ${count === 1 ? "office" : "offices"})`;
+
+            L.marker([group.lat, group.lng], {
+                icon: createPinIcon(group.state),
+                title: label,
+                alt: label
+            })
+                .addTo(markers)
+                .bindPopup(buildPopupContent(group, building), {
+                    maxWidth: 270,
+                    minWidth: 210,
+                    autoPanPaddingTopLeft: L.point(48, 12),
+                    autoPanPaddingBottomRight: L.point(12, 12)
+                });
+        });
     }
 
     let debounceTimer = null;
