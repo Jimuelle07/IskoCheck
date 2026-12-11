@@ -20,7 +20,7 @@ Goal: run IskoCheck at **₱0** (BR-07, R-06), sized for the agreed worst case. 
 |---|---|---|
 | Pages, static files, SignalR hub, suspension poller, staff login | One ASP.NET Core MVC app on a **Render free web service**, Docker, Singapore | Free |
 | Published URL and printed QR destination | Phone → **Render** directly; `https://iskocheck.onrender.com/` | Free; bypasses Vercel's quota |
-| Informal sharing URL and rewrite proxy | **Vercel** project in `vercel/`, rewriting every path to Render; `https://iskocheck.vercel.app` | Hobby |
+| Informal sharing URL and rewrite proxy | **Vercel** project `iskocheck` (config kept only in Vercel; no folder in the repo), rewriting every path to Render; `https://iskocheck.vercel.app` | Hobby |
 | Database | **Neon** (PostgreSQL) | Free |
 
 There is no separate frontend. The app renders every page from its Razor views and serves `wwwroot` (CSS, JS, images) itself, exactly as `dotnet run` does locally. Printed QR codes and every published/permanent link take phones directly to Render; informal Vercel links pass through the rewrite. On either path, pages, cookies, POSTs and SignalR share that path's origin, so the device cookie, antiforgery tokens and staff login cookie remain first-party; cookies do not carry between the two hosts.
@@ -155,7 +155,7 @@ Render auto-deploys from `main` only after GitHub checks (CI `build-test`) pass;
 
 Runtime secrets live only in Render environment variables: the pooled Neon connection string, direct migration connection string and `Device__Salt`. `Seed__AdminEmail` / `Seed__AdminPassword` are bootstrap-only (a strong password, never a demo password); remove both after the first admin can sign in. They are not needed for later deploys or wakes.
 
-For proxy configuration changes, deploy the Vercel project from `vercel/` with `npx vercel --prod`.
+The Vercel proxy has no configuration in the repository and no push-triggered deploys; `iskocheck.vercel.app` keeps serving its last deployment. To change or redeploy it, recreate a folder with the `vercel.json` in §7 step 5 and run `npx vercel --prod` from it.
 
 ## 6. Load test before launch
 
@@ -210,12 +210,22 @@ Keep any run through a staging Vercel project small: projects in the same Hobby 
    openssl rand -hex 24
    ```
 
-4. Wait for `https://iskocheck.onrender.com/healthz` to return `ok`. If the service name is taken, Render assigns `iskocheck-xxxx.onrender.com`; put that exact host in the rewrite destination in `vercel/vercel.json`, regenerate both QR codes with the new host using §4's snippet, and update every published link (status page, student council page, social posts, README) to the new onrender host before the next step. Update the printed URL and reprint any existing materials before distributing.
+4. Wait for `https://iskocheck.onrender.com/healthz` to return `ok`. If the service name is taken, Render assigns `iskocheck-xxxx.onrender.com`; use that exact host as the Vercel rewrite destination (step 5), regenerate both QR codes with the new host using §4's snippet, and update every published link (status page, student council page, social posts, README) to the new onrender host before the next step. Update the printed URL and reprint any existing materials before distributing.
 
-5. Link and deploy the Vercel project:
+5. Optional informal proxy. In a scratch folder outside the repository, create `vercel.json` and an empty `public/` directory, then link and deploy:
+
+   ```json
+   {
+     "$schema": "https://openapi.vercel.sh/vercel.json",
+     "framework": null,
+     "buildCommand": "",
+     "outputDirectory": "public",
+     "rewrites": [{ "source": "/(.*)", "destination": "https://iskocheck.onrender.com/$1" }]
+   }
+   ```
 
    ```sh
-   cd vercel && npx vercel link
+   npx vercel link
    npx vercel --prod
    ```
 
@@ -223,7 +233,7 @@ Keep any run through a staging Vercel project small: projects in the same Hobby 
 
 6. Smoke check directly on the actual Render host (`https://iskocheck.onrender.com` unless step 4 assigned another): `/` returns 200 with collapsed office headers; expanding an office loads its window fragment; `/hubs/status` connects via WebSockets (101) with long-polling fallback; `/Account/Login` signs in as admin and lands on `/Admin/Status` on the onrender host; a queue-report POST redirects with a success flash. Also smoke check the informal-sharing proxy at `https://iskocheck.vercel.app`: `/` and a window details page return 200; admin sign-in lands on `/Admin/Status` without leaving the Vercel host; `/hubs/status` long-polling requests return 200 in browser devtools; a queue-report POST redirects with a success flash. On each host, post a status in another browser and confirm it appears within 60 s. Remove both bootstrap `Seed__*` variables if present.
 
-   If the rewrite breaks POSTs or cookies, replace `vercel/vercel.json` with a non-permanent redirect to the actual Render URL and redeploy Vercel; tell users that this fallback exposes the Render host:
+   If the rewrite breaks POSTs or cookies, replace the rewrite in that `vercel.json` with a non-permanent redirect to the actual Render URL and redeploy Vercel; tell users that this fallback exposes the Render host:
 
    ```json
    {
