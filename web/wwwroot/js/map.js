@@ -16,10 +16,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const [south, west, north, east] = mapContainer.dataset.bounds.split(",").map(Number);
     const bounds = L.latLngBounds([south, west], [north, east]);
-    const map = L.map(mapContainer, { maxBounds: bounds.pad(0.1), maxBoundsViscosity: 1.0, maxZoom: 19 });
+    const map = L.map(mapContainer, { maxBoundsViscosity: 1.0, maxZoom: 19 });
+    // Panning stays within half a screen of the campus view at the minimum zoom. The slack is sized from the
+    // screen, not the campus box, so a tall popup at an edge pin can still auto-pan into view on narrow phones.
+    function lockToCampus() {
+        const zoom = map.getBoundsZoom(bounds);
+        map.setMinZoom(zoom);
+        const centre = map.project(bounds.getCenter(), zoom);
+        const size = map.getSize();
+        map.setMaxBounds(L.latLngBounds(
+            map.unproject(centre.add([-size.x, size.y]), zoom),
+            map.unproject(centre.add([size.x, -size.y]), zoom)));
+    }
     map.fitBounds(bounds);
-    map.setMinZoom(map.getBoundsZoom(bounds));
-    map.on("resize", () => map.setMinZoom(map.getBoundsZoom(bounds)));
+    lockToCampus();
+    map.on("resize", lockToCampus);
 
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: "© OpenStreetMap contributors",
