@@ -70,7 +70,7 @@ public class AdminWindowsTests(DatabaseFixture db)
         Assert.Contains($"/Admin/Windows/Deactivate/{posted.Id}", html);
         Assert.Contains(AntiforgeryHelper.FieldName, html);
         await db.ResetBoardCacheAsync();
-        var board = await db.NewClient().GetStringAsync("/Board/Cards");
+        var board = await db.NewClient().GetStringAsync($"/Board/Office/{office.Id}");
         var adminBlock = Region(html, posted.Id);
         var boardBlock = Card(board, posted.Id);
         foreach (var text in new[] { "Closed", "Counter closed", "Queue cut-off reached", "10 min ago",
@@ -95,7 +95,7 @@ public class AdminWindowsTests(DatabaseFixture db)
         db.Advance(TimeSpan.FromHours(5));
         fragment = await client.GetStringAsync(fragmentUrl);
         await db.ResetBoardCacheAsync();
-        board = await db.NewClient().GetStringAsync("/Board/Cards");
+        board = await db.NewClient().GetStringAsync($"/Board/Office/{office.Id}");
         Assert.Contains("Unconfirmed today", Region(fragment, posted.Id));
         Assert.Contains("Unconfirmed today", Card(board, posted.Id));
         Assert.DoesNotContain("status-closed", Region(fragment, posted.Id));
@@ -121,7 +121,7 @@ public class AdminWindowsTests(DatabaseFixture db)
         {
             fragment = await client.GetStringAsync(fragmentUrl);
             await db.ResetBoardCacheAsync();
-            board = await db.NewClient().GetStringAsync("/Board/Cards");
+            board = await db.NewClient().GetStringAsync($"/Board/Office/{office.Id}");
             Assert.Contains("Suspended (official)", Region(fragment, posted.Id));
             Assert.Contains("Suspended (official)", Card(board, posted.Id));
             Assert.DoesNotContain("Counter closed", Region(fragment, posted.Id));
@@ -152,7 +152,10 @@ public class AdminWindowsTests(DatabaseFixture db)
             await ctx.SaveChangesAsync();
         }
         var page = await client.GetStringAsync("/Admin/Windows");
-        var board = await db.NewClient().GetStringAsync("/Board/Cards");
+        var board = await db.NewClient().GetStringAsync($"/Board/Office/{activeOffice.Id}");
+        Assert.Contains($"data-window-id=\"{visible.Id}\"", board);
+        using var hiddenOffice = await db.NewClient().GetAsync($"/Board/Office/{hiddenParent.OfficeId}");
+        Assert.Equal(HttpStatusCode.NotFound, hiddenOffice.StatusCode);
         foreach (var window in new[] { inactive, hiddenParent })
         {
             Assert.Contains("Not on public board", Region(page, window.Id));

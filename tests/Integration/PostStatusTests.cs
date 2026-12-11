@@ -41,7 +41,7 @@ public class PostStatusTests(DatabaseFixture db)
         Assert.Null(row.Note);
         Assert.False(row.CutoffReached);
 
-        var board = await BoardHtmlAsync();
+        var board = await BoardHtmlAsync(windowA);
         var card = CardHtml(board, windowA);
         Assert.Contains("Open", card);
         Assert.Contains($"Official office · {RoleLabel}", card);
@@ -73,7 +73,7 @@ public class PostStatusTests(DatabaseFixture db)
         Assert.Equal("System down, back at 2 PM", row.Note);
         Assert.True(row.CutoffReached);
 
-        var card = CardHtml(await BoardHtmlAsync(), windowA);
+        var card = CardHtml(await BoardHtmlAsync(windowA), windowA);
         Assert.Contains("System down, back at 2 PM", card);
         Assert.Contains("Queue cut-off reached", card);
 
@@ -86,7 +86,7 @@ public class PostStatusTests(DatabaseFixture db)
         Assert.Equal(HttpStatusCode.Redirect, second.StatusCode);
         Assert.Equal(2, (await StatusesForAsync(windowA)).Count);
 
-        card = CardHtml(await BoardHtmlAsync(), windowA);
+        card = CardHtml(await BoardHtmlAsync(windowA), windowA);
         Assert.Contains("Closed", card);
         Assert.DoesNotContain("Queue cut-off reached", card);
         Assert.Contains("&lt;b&gt;x&lt;/b&gt;", card);
@@ -206,7 +206,7 @@ public class PostStatusTests(DatabaseFixture db)
         var row = Assert.Single(await StatusesForAsync(windowA));
         Assert.Equal(RoleLabel, row.RoleLabelSnapshot);
 
-        var card = CardHtml(await BoardHtmlAsync(), windowA);
+        var card = CardHtml(await BoardHtmlAsync(windowA), windowA);
         Assert.Contains($"Official office · {RoleLabel}", card);
         Assert.DoesNotContain("Renamed label", card);
     }
@@ -309,9 +309,12 @@ public class PostStatusTests(DatabaseFixture db)
             .ServiceWindows.Where(w => w.Id == windowId).Select(w => w.Name).SingleAsync();
     }
 
-    private async Task<string> BoardHtmlAsync()
+    private async Task<string> BoardHtmlAsync(int windowId)
     {
-        var response = await NewClient().GetAsync("/");
+        using var scope = db.Factory.Services.CreateScope();
+        var officeId = await scope.ServiceProvider.GetRequiredService<AppDbContext>()
+            .ServiceWindows.Where(w => w.Id == windowId).Select(w => w.OfficeId).SingleAsync();
+        var response = await NewClient().GetAsync($"/Board/Office/{officeId}");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return await response.Content.ReadAsStringAsync();
     }

@@ -19,6 +19,7 @@ public class PrivacyTests(DatabaseFixture db)
         var email = $"{localPart}@pup.edu.ph";
 
         int windowId;
+        int officeId;
         string userId;
 
         using (var scope = db.Factory.Services.CreateScope())
@@ -43,6 +44,7 @@ public class PrivacyTests(DatabaseFixture db)
             ctx.ServiceWindows.Add(window);
             await ctx.SaveChangesAsync();
             windowId = window.Id;
+            officeId = office.Id;
 
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var user = new ApplicationUser
@@ -91,6 +93,7 @@ public class PrivacyTests(DatabaseFixture db)
         {
             "/",
             "/Board/Cards",
+            $"/Board/Office/{officeId}",
             $"/Window/{windowId}",
             "/Map",
             "/Map/Pins"
@@ -111,8 +114,7 @@ public class PrivacyTests(DatabaseFixture db)
         }
 
         var expectedSource = $"Official office · {RoleLabel}";
-        Assert.Contains(expectedSource, payloads["/"]);
-        Assert.Contains(expectedSource, payloads["/Board/Cards"]);
+        Assert.Contains(expectedSource, payloads[$"/Board/Office/{officeId}"]);
         Assert.Contains(expectedSource, payloads[$"/Window/{windowId}"]);
 
         using var doc = JsonDocument.Parse(payloads["/Map/Pins"]);

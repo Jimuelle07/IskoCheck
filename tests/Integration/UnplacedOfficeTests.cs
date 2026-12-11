@@ -32,7 +32,7 @@ public class UnplacedOfficeTests(DatabaseFixture db)
             Assert.True(office.IsActive);
             var board = await anonymous.GetStringAsync("/Board/Cards");
             Assert.Contains($"data-office=\"{name}\"", board);
-            Assert.Contains("No service windows listed yet.", board);
+            Assert.Contains("No service windows listed yet.", await anonymous.GetStringAsync($"/Board/Office/{office.Id}"));
             using (var pins = JsonDocument.Parse(await anonymous.GetStringAsync("/Map/Pins")))
                 Assert.DoesNotContain(pins.RootElement.EnumerateArray(), p => p.GetProperty("officeId").GetInt32() == office.Id);
 

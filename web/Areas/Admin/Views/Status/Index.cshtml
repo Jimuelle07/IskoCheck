@@ -1,0 +1,40 @@
+@model List<OfficeStatusViewModel>
+@{
+    ViewData["Title"] = "Update status";
+}
+
+<h1 class="h2 fw-bold mb-3">Update status</h1>
+<p>Select an office to update all its windows or set an individual window’s status.</p>
+<div class="mb-3">
+    <label for="office-search" class="form-label">Search offices</label>
+    <input id="office-search" type="search" class="form-control" placeholder="Office name or building" autocomplete="off" />
+</div>
+<div class="ic-card p-0 table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th scope="col">Office</th><th scope="col">Active windows</th><th scope="col">Current status</th></tr></thead>
+        <tbody>
+        @foreach (var item in Model)
+        {
+            <tr data-office-search="@item.Office.Name @item.Office.Building">
+                <td><a asp-action="Office" asp-route-officeId="@item.Office.Id">@item.Office.Name</a><div class="small text-body-secondary">@item.Office.Building</div></td>
+                <td>@item.Windows.Count</td>
+                <td>
+                    @if (item.Windows.Count == 0)
+                    {
+                        <span class="text-body-secondary">No active windows</span>
+                    }
+                    @foreach (var group in item.Windows.GroupBy(w => w.Status.State).OrderBy(g => g.Key))
+                    {
+                        <span class="d-inline-block me-3">@group.Count() @group.Key</span>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<p id="office-empty" class="text-body-secondary mt-3" role="status" hidden="@(Model.Count != 0)">No matching active offices.</p>
+
+@section Scripts {
+    <script src="~/js/admin-status.js" asp-append-version="true" defer></script>
+}

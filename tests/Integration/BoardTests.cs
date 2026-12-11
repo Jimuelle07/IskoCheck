@@ -58,7 +58,7 @@ public partial class BoardTests(DatabaseFixture db)
         await AddPostAsync(stale, WindowState.Closed, now.AddHours(-5), today);
         await AddReportAsync(student, now.AddMinutes(-5), today);
 
-        var (status, html, _) = await GetBoardAsync();
+        var (status, html, _) = await GetBoardAsync(office.Id);
         Assert.Equal(HttpStatusCode.OK, status);
         AssertEveryCardHasSourceAndAge(html);
 
@@ -87,15 +87,16 @@ public partial class BoardTests(DatabaseFixture db)
         var suspensionId = await AddSuspensionAsync(title, now);
         try
         {
-            (status, html, _) = await GetBoardAsync();
+            (status, html, _) = await GetBoardAsync(office.Id);
             Assert.Equal(HttpStatusCode.OK, status);
             AssertEveryCardHasSourceAndAge(html);
 
-            var bannerAt = html.IndexOf("Official suspension · Pup", StringComparison.Ordinal);
-            var cardsAt = html.IndexOf("data-window-id", StringComparison.Ordinal);
+            var (_, headers, _) = await GetBoardAsync();
+            var bannerAt = headers.IndexOf("Official suspension · Pup", StringComparison.Ordinal);
+            var officesAt = headers.IndexOf("class=\"office-group\"", StringComparison.Ordinal);
             Assert.True(bannerAt >= 0, "No suspension banner");
-            Assert.True(bannerAt < cardsAt, "Banner is not before the cards region");
-            var banner = html[bannerAt..cardsAt];
+            Assert.True(bannerAt < officesAt, "Banner is not before the office headers");
+            var banner = headers[bannerAt..officesAt];
             Assert.Contains(title, banner);
             Assert.Contains("5 min ago", banner);
 
@@ -129,10 +130,11 @@ public partial class BoardTests(DatabaseFixture db)
         }
     }
 
-    private async Task<(HttpStatusCode status, string html, Uri? location)> GetBoardAsync()
+    private async Task<(HttpStatusCode status, string html, Uri? location)> GetBoardAsync(int? officeId = null)
     {
-        var client = db.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        var response = await client.GetAsync("/");
+        using var client = db.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        if (officeId.HasValue) await db.ResetBoardCacheAsync();
+        var response = await client.GetAsync(officeId.HasValue ? $"/Board/Office/{officeId}" : "/");
         return (response.StatusCode, await response.Content.ReadAsStringAsync(), response.Headers.Location);
     }
 

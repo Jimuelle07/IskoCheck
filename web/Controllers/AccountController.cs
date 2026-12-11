@@ -114,7 +114,7 @@ public class AccountController : Controller
             return LocalRedirect(returnUrl!);
 
         if (await _userManager.IsInRoleAsync(user, Roles.Admin))
-            return LocalRedirect("/Admin/Offices");
+            return LocalRedirect("/Admin/Status");
 
         if (await _userManager.IsInRoleAsync(user, Roles.OfficeRep))
             return LocalRedirect("/Rep");

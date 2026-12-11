@@ -123,7 +123,8 @@ public class AdminOfficesTests(DatabaseFixture db)
         var end = after.IndexOf("</section>", start, StringComparison.Ordinal);
         var group = after[start..end];
         Assert.Contains("0 windows", group);
-        Assert.Contains("No service windows listed yet.", group);
+        var office = (await FindOfficeByNameAsync(name))!;
+        Assert.Contains("No service windows listed yet.", await anonymous.GetStringAsync($"/Board/Office/{office.Id}"));
         Assert.DoesNotContain("window-card", group);
         Assert.DoesNotContain("No offices are on the board yet.", after);
     }

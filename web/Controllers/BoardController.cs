@@ -60,6 +60,30 @@ public class BoardController : Controller
     public async Task<IActionResult> Cards() =>
         new EtagFragmentResult(PartialView("_Cards", await LoadBoardAsync()));
 
+    [HttpGet("/Board/Office/{id:int}")]
+    [OutputCache(PolicyName = BroadcastCoalescer.BoardPolicy)]
+    public async Task<IActionResult> Office(int id)
+    {
+        var office = await _db.Offices.AsNoTracking()
+            .SingleOrDefaultAsync(o => o.Id == id && o.IsActive);
+        if (office is null) return NotFound();
+
+        var windows = await _db.ServiceWindows.AsNoTracking()
+            .Where(w => w.OfficeId == id && w.IsActive)
+            .OrderBy(w => w.SortOrder).ThenBy(w => w.Name)
+            .ToListAsync();
+        var snapshot = await _loader.LoadAsync(windows);
+        var cards = snapshot.Windows.Select(w => new BoardCardViewModel
+        {
+            WindowId = w.Window.Id,
+            OfficeName = office.Name,
+            WindowName = w.Window.Name,
+            WindowDescription = w.Window.Description,
+            Status = w.Status
+        }).ToList();
+        return new EtagFragmentResult(PartialView("_OfficeWindows", cards));
+    }
+
     private sealed class EtagFragmentResult(IActionResult fragment) : IActionResult
     {
         public async Task ExecuteResultAsync(ActionContext context)
@@ -108,7 +132,7 @@ public class BoardController : Controller
                     WindowName = w.Window.Name,
                     WindowDescription = w.Window.Description,
                     Status = w.Status
-                }).ToList())).ToList()
+                }).ToList()) { Id = office.Id }).ToList()
         };
     }
 }

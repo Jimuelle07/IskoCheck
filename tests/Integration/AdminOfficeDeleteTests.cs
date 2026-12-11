@@ -59,6 +59,7 @@ public class AdminOfficeDeleteTests(DatabaseFixture db)
         using var anonymous = db.NewClient();
         await db.ResetBoardCacheAsync();
         Assert.Contains(office.Name, await anonymous.GetStringAsync("/Board/Cards"));
+        Assert.Contains($"data-window-id=\"{window.Id}\"", await anonymous.GetStringAsync($"/Board/Office/{office.Id}"));
         Assert.Contains(office.Name, await anonymous.GetStringAsync("/Map/Pins"));
         var deleteUrl = $"/Admin/Offices/Delete/{office.Id}";
         var listing = await client.GetStringAsync("/Admin/Offices");
@@ -85,6 +86,8 @@ public class AdminOfficeDeleteTests(DatabaseFixture db)
         }
         Assert.Contains($"{office.Name} has been deleted.", await client.GetStringAsync("/Admin/Offices"));
         Assert.DoesNotContain(office.Name, await anonymous.GetStringAsync("/Board/Cards"));
+        using var deletedOffice = await anonymous.GetAsync($"/Board/Office/{office.Id}");
+        Assert.Equal(HttpStatusCode.NotFound, deletedOffice.StatusCode);
         Assert.DoesNotContain(office.Name, await anonymous.GetStringAsync("/Map/Pins"));
     }
 
