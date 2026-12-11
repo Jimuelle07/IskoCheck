@@ -1,6 +1,6 @@
 # Deployment plan
 
-Status: **In effect (D13, D15).** Production steps still to be performed by the user are in §7.
+Status: **In effect (D13, D15, D16).** Production steps still to be performed by the user are in §7.
 
 M0–M7 are merged into `main`; deployment starts now under these decisions in [decisions.md](decisions.md):
 
@@ -8,26 +8,29 @@ M0–M7 are merged into `main`; deployment starts now under these decisions in [
 |---|---|---|
 | D13 Database on PostgreSQL (Neon) | [D2](decisions.md#d2-sql-server-2025-local-first) | PostgreSQL 17 locally and in CI; Neon in production |
 | [D15 Free-tier hosting on Render behind a Vercel rewrite](decisions.md#d15-free-tier-hosting-on-render-behind-a-vercel-rewrite) | D14's hosting decision | One Render service behind Vercel plus one Neon database, as below |
+| [D16 Printed QR codes point to Render, not the Vercel proxy](decisions.md#d16-printed-qr-codes-point-to-render-not-the-vercel-proxy) | D15's printed entry path | QR codes go directly to Render; Vercel stays for normal sharing/links |
 
 [D3](decisions.md#d3-signalr-with-a-60-second-refresh-fallback) keeps its fallback poll: every 5 minutes while SignalR is connected, every 60 seconds otherwise. [D4](decisions.md#d4-identity-with-admin-created-accounts) (ASP.NET Core Identity with admin-created accounts) stays unchanged. Identity's tables move to PostgreSQL with D13.
 
-Goal: run IskoCheck at **₱0** (BR-07, R-06), sized for the agreed worst case. Open gap: Vercel Hobby's CDN-request cap does not fit that worst case (§2); fallback: the direct Render URL (§4).
+Goal: run IskoCheck at **₱0** (BR-07, R-06), sized for the agreed worst case. Open gap: Vercel Hobby does not fit the worst case (§2); printed QR codes go to Render directly (§4), but vercel.app links shared during a storm can still exhaust it.
 
 ## Stack
 
 | Layer | Where it runs | Free plan |
 |---|---|---|
 | Pages, static files, SignalR hub, suspension poller, staff login | One ASP.NET Core MVC app on a **Render free web service**, Docker, Singapore | Free |
+| Printed QR destination | Phone → **Render** directly; `https://iskocheck.onrender.com/` | Free; bypasses Vercel's quota |
 | Public URL and rewrite proxy | **Vercel** project in `vercel/`, rewriting every path to Render; `https://iskocheck.vercel.app` | Hobby |
 | Database | **Neon** (PostgreSQL) | Free |
 
-There is no separate frontend. The app renders every page from its Razor views and serves `wwwroot` (CSS, JS, images) itself, exactly as `dotnet run` does locally. Pages, cookies, POSTs and SignalR share the public Vercel origin, so the device cookie, antiforgery tokens and staff login cookie remain first-party.
+There is no separate frontend. The app renders every page from its Razor views and serves `wwwroot` (CSS, JS, images) itself, exactly as `dotnet run` does locally. Printed QR codes take phones directly to Render; normal Vercel links pass through the rewrite. On either path, pages, cookies, POSTs and SignalR share that path's origin, so the device cookie, antiforgery tokens and staff login cookie remain first-party; cookies do not carry between the two hosts.
 
 Vercel external rewrites forward with the Render host. The app emits only relative redirects so navigation stays on `iskocheck.vercel.app`; `Program.cs` makes cookie login and access-denied redirects relative. WebSockets do not pass the rewrite and SSE is buffered, so SignalR uses long polling only on the `*.vercel.app` host; localhost and direct Render access allow WebSockets | LongPolling. The 80 s timeout applies to every long poll on all hosts, ending under the SignalR JS client's 100 s poll timeout and Vercel's 120 s proxied-request timeout. The refresh backstop runs every 5 minutes while connected, or every 60 seconds while disconnected/reconnecting or without SignalR.
 
 ```mermaid
 flowchart LR
-  P[Student or staff phone] -->|pages, wwwroot, POSTs, long polling| V[Vercel rewrite]
+  P[Student or staff phone] -->|shared Vercel links: pages, wwwroot, POSTs, long polling| V[Vercel rewrite]
+  P -->|printed QR: pages, wwwroot, POSTs, WebSockets or long polling| R[Render: ASP.NET Core MVC app]
   V --> R[Render: ASP.NET Core MVC app]
   R -->|in-process output cache| R
   R -->|writes and cache misses| N[(Neon Postgres)]
@@ -57,7 +60,7 @@ First visits and `/Board/Cards` refreshes render **office headers only**, includ
 | Service | Free limit | Worst-case use | Verdict | At the limit |
 |---|---|---|---|---|
 | **Render Free** | [750 instance-hours/month](https://render.com/docs/free), 512 MB RAM, 0.1 CPU; sleeps after 15 min without inbound traffic; ~1 min cold start | One always-on instance uses ≤744 h/month; long polling adds ~19 req/s before refreshes | Instance-hours fit; peak CPU/RAM require §6 | Free services suspend when the workspace exhausts its hours |
-| **Vercel Hobby** | [Free, non-commercial use](https://vercel.com/docs/plans/hobby); [CDN Requests 1,000,000/month, Fast Origin Transfer 10 GB/month, Fast Data Transfer 100 GB/month](https://vercel.com/docs/limits) | Baseline excludes on-demand office requests: ≈186k requests/h before broadcasts (67.5k polls + 18k header refreshes + historical 100k first-load asset requests). Expanded offices add fragment loads and revalidations. Unchanged fragments are bodyless 304s but still count as requests; re-measure downloads before launch | Idle connected traffic alone fits only up to ~24 tabs open around the clock (~80 tabs over 10 h service days, 22 days/month), before first loads, office loads and broadcasts; **does not fit the agreed worst case**. Whether rewrites count toward Fast Origin Transfer is unconfirmed | The whole Hobby team pauses for at least 30 days and [must be restored manually](https://vercel.com/kb/guide/why-is-my-account-deployment-blocked); bypass Vercel using the direct Render URL (§4) |
+| **Vercel Hobby** | [Free, non-commercial use](https://vercel.com/docs/plans/hobby); [CDN Requests 1,000,000/month, Fast Origin Transfer 10 GB/month, Fast Data Transfer 100 GB/month](https://vercel.com/docs/limits) | Baseline excludes on-demand office requests: ≈186k requests/h before broadcasts (67.5k polls + 18k header refreshes + historical 100k first-load asset requests). Expanded offices add fragment loads and revalidations. Unchanged fragments are bodyless 304s but still count as requests; re-measure downloads before launch | **Normal sharing/links only; not the printed QR destination (D16).** Idle connected traffic alone fits only up to ~24 tabs open around the clock (~80 tabs over 10 h service days, 22 days/month), before first loads, office loads and broadcasts; **does not fit the agreed worst case**. Whether rewrites count toward Fast Origin Transfer is unconfirmed | The whole Hobby account pauses, including its other projects, for at least 30 days and [must be restored manually](https://vercel.com/kb/guide/why-is-my-account-deployment-blocked). Printed QR codes already bypass Vercel via Render (§4); do not rely on a late fallback announcement |
 | **Neon Free** | 100 CU-hours, 1 GB storage, 5 GB egress per month; scales to zero after 5 min idle | Uncached, disconnected tabs' 60 s polls keep it awake all service hours: 0.25 CU × 16 h × 30 days ≈ **120 CU-hours, over the limit**. With the output cache (§3.2) it wakes only for writes and cache misses: ≈ 0.25 × 10 h × 22 days ≈ **55 CU-hours** | Fits **only with the cache** | Compute suspended until the next billing cycle |
 
 Rejected option: Railway Free's $1 monthly credit is too small for an app using ~250 MB RAM around the clock (~$2.50/month before egress).
@@ -110,9 +113,33 @@ The campus map (F-007) uses OpenStreetMap tiles ([D6](decisions.md#d6-leaflet-wi
 
 Vercel forwards requests to Render; it does not provide an app fallback when Render or Neon is unavailable.
 
-- A static status page on **GitHub Pages** ("IskoCheck is over capacity or down. Check official PUP channels for suspensions."), linked from the QR tarpaulins, the student council page and the app footer. Publish the direct **https://iskocheck.onrender.com** URL there **before a storm**, not after a usage alert, so users can bypass Vercel when its quota is exhausted; this cannot bypass a Render or Neon outage. Cookies are host-scoped: users on the fallback get a new device id and staff must sign in again.
+- A static status page on **GitHub Pages** ("IskoCheck is over capacity or down. Check official PUP channels for suspensions."), linked from printed materials, the student council page and the app footer. Publish **https://iskocheck.onrender.com/** there as the primary printed destination, matching the QR codes below, not only a pre-storm fallback. Direct access bypasses Vercel but cannot bypass a Render or Neon outage. Cookies are host-scoped: the device id and staff login on `iskocheck.vercel.app` do not carry over to `iskocheck.onrender.com`; users get a separate device id and staff must sign in again.
 - Monitor Render instance-hours, Vercel CDN Requests and transfer, and Neon CU-hours; alerts at 70% go to the team, who post on the status page. Set a Vercel CDN Requests usage alert at 70% of the monthly 1,000,000 cap; it can fire within minutes of a write storm.
-- After the pause, [request restoration from Vercel](https://vercel.com/kb/guide/why-is-my-account-deployment-blocked): the whole Hobby team must wait at least 30 days and does not resume on its own.
+- After the pause, [request restoration from Vercel](https://vercel.com/kb/guide/why-is-my-account-deployment-blocked): the whole Hobby account must wait at least 30 days and does not resume on its own.
+
+### QR codes
+
+Printed QR codes on tarpaulins, posters and the student council page encode exactly **https://iskocheck.onrender.com/** ([D16](decisions.md#d16-printed-qr-codes-point-to-render-not-the-vercel-proxy)), so storm traffic bypasses the Vercel proxy and its quota from the start. **iskocheck.vercel.app is for normal sharing/links only**, not printed QR codes.
+
+Use [the SVG](assets/qr/iskocheck-onrender.svg) in `docs/assets/qr/` for large-format printing (black on white, including the quiet zone), or [the PNG](assets/qr/iskocheck-onrender.png) (1025 × 1025 px, 1-bit black on white). Both use error correction H and a four-module quiet border; preserve that border when laying out print materials. If the Render service name changes, regenerate and reprint before distributing.
+
+Regenerate from the repository root with Python `qrcode` and Pillow installed. Automatic sizing selects version 4 (33 × 33 modules); `box_size=25` gives a 1025 px PNG including the border:
+
+```sh
+python - <<'PY'
+from pathlib import Path
+import qrcode
+from qrcode.image.svg import SvgPathFillImage
+
+output = Path('docs/assets/qr')
+output.mkdir(parents=True, exist_ok=True)
+qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_H, box_size=25, border=4)
+qr.add_data('https://iskocheck.onrender.com/')
+qr.make(fit=True)
+qr.make_image(image_factory=SvgPathFillImage).save(output / 'iskocheck-onrender.svg')
+qr.make_image(fill_color='black', back_color='white').save(output / 'iskocheck-onrender.png')
+PY
+```
 
 ## 5. Release runbook
 
@@ -125,7 +152,7 @@ Render auto-deploys from `main` only after GitHub checks (CI `build-test`) pass;
 5. Confirm Render's `/healthz` returns `ok`.
 6. Smoke check through `https://iskocheck.vercel.app`: `/`, a window details page, staff sign-in at `/Account/Login` without leaving the Vercel host, `/hubs/status` long-polling requests returning 200, and a queue report POST with a success flash. A status posted in another browser must appear within 60 s.
 7. Roll back: redeploy the previous Render deploy in the dashboard; restore the Neon branch if a migration was destructive. Check schema compatibility before rollback.
-8. Before a storm, confirm the GitHub Pages status page publishes **https://iskocheck.onrender.com** and the Vercel CDN Requests alert is set at 70%; the alert can fire within minutes of a write storm. If Vercel reaches its quota, check Render's `/healthz`, then direct users to this URL; users get a new device id and staff must sign in again. After the pause of at least 30 days, [request restoration from Vercel](https://vercel.com/kb/guide/why-is-my-account-deployment-blocked); the team does not resume on its own.
+8. Print and distribute the QR codes from `docs/assets/qr/`, with **https://iskocheck.onrender.com/** as the primary printed URL from the start; reserve `iskocheck.vercel.app` for normal sharing/links. Confirm Render's `/healthz`, the GitHub Pages status-page link and the Vercel CDN Requests alert at 70%; an alert can fire within minutes of a write storm. If Vercel reaches its quota, direct remaining Vercel-link users to Render. Cookies are host-scoped: their Vercel device id and staff login do not carry over; users get a separate device id and staff must sign in again. After the pause of at least 30 days, [request restoration from Vercel](https://vercel.com/kb/guide/why-is-my-account-deployment-blocked); the account does not resume on its own.
 
 Secrets live only in Render environment variables: the pooled Neon runtime connection string, direct migration connection string, `Device__Salt`, and `Seed__AdminEmail` / `Seed__AdminPassword` for the first production admin (a strong password, never the README demo one; removed after the first sign-in).
 
@@ -133,7 +160,9 @@ For proxy configuration changes, deploy the Vercel project from `vercel/` with `
 
 ## 6. Load test before launch
 
-k6, run from outside Render/Vercel, against a staging copy (a separate Neon branch, Render service and Vercel project) so production quotas are not spent. Script: 1,500 virtual users holding SignalR long polls and conditionally refreshing every 5 minutes while connected (60 s when disconnected), 5,000 first loads over the hour, 3 writes/s. Pass: p95 under 1 s while awake, no 5xx, a posted status visible in a second browser within 60 s, and measured Render, Vercel and Neon usage extrapolated to a month stays inside §2. Check unchanged refreshes return 304 and changed fragments return 200 with a new ETag; time-only staleness changes appear by the next connected backstop plus up to 60 s of output-cache lifetime. Measure the accepted cold start separately.
+k6, run from outside Render/Vercel, against the **staging Render host directly** (a separate Neon branch and Render service). Script: 1,500 virtual users holding SignalR WebSockets with long-polling fallback, as QR users get, and conditionally refreshing every 5 minutes while connected (60 s when disconnected), 5,000 first loads over the hour, 3 writes/s. Pass: p95 under 1 s while awake, no 5xx, a posted status visible in a second browser within 60 s, and measured Render and Neon usage extrapolated to a month stays inside §2. Check unchanged refreshes return 304 and changed fragments return 200 with a new ETag; time-only staleness changes appear by the next connected backstop plus up to 60 s of output-cache lifetime. Measure the accepted cold start separately.
+
+Keep any run through a staging Vercel project small: projects in the same Hobby account spend the same monthly 1M CDN-request cap, so staging does not isolate that quota. Use only a small proxy smoke check to verify long polling, relative redirects, cookies and POSTs; do not run the worst-case load through Vercel.
 
 ## 7. User setup for production (run once)
 
@@ -182,7 +211,7 @@ k6, run from outside Render/Vercel, against a staging copy (a separate Neon bran
    openssl rand -hex 24
    ```
 
-4. Wait for `https://iskocheck.onrender.com/healthz` to return `ok`. If the service name is taken, Render assigns `iskocheck-xxxx.onrender.com`; put that exact host in the rewrite destination in `vercel/vercel.json` before the next step.
+4. Wait for `https://iskocheck.onrender.com/healthz` to return `ok`. If the service name is taken, Render assigns `iskocheck-xxxx.onrender.com`; put that exact host in the rewrite destination in `vercel/vercel.json` and regenerate both QR codes with the new host using §4's snippet before the next step. Update the printed URL and reprint any existing materials before distributing.
 
 5. Link and deploy the Vercel project:
 
@@ -207,4 +236,4 @@ k6, run from outside Render/Vercel, against a staging copy (a separate Neon bran
    }
    ```
 
-7. Still open, not done by the implementation: GitHub Pages status page publishing **https://iskocheck.onrender.com** as the Vercel-quota fallback, and 70% usage alerts including Vercel CDN Requests (§4); k6 load test on staging (§6).
+7. Still open, not done by the implementation: print and distribute the QR codes from `docs/assets/qr/` pointing to **https://iskocheck.onrender.com/**; publish that primary printed URL on the GitHub Pages status page; set 70% usage alerts including Vercel CDN Requests (§4); run the k6 load test on staging (§6).
