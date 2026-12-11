@@ -2786,11 +2786,18 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
     overflow-wrap: anywhere;
 }
 
+.map-popup__building,
 .map-popup__office {
     font-size: 0.9rem;
     font-weight: 700;
     margin: 0 0 0.35rem;
     padding-right: 1rem;
+}
+
+.map-popup__office-group + .map-popup__office-group {
+    margin-top: 0.65rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid rgba(0, 0, 0, 0.2);
 }
 
 .map-popup__window {

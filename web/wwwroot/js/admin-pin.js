@@ -10,7 +10,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const longitude = document.getElementById("Longitude");
     const [south, west, north, east] = mapContainer.dataset.bounds.split(",").map(Number);
     const bounds = L.latLngBounds([south, west], [north, east]);
-    const officePosition = L.latLng(Number(mapContainer.dataset.lat), Number(mapContainer.dataset.lng));
+    const initialLat = mapContainer.dataset.lat?.trim();
+    const initialLng = mapContainer.dataset.lng?.trim();
+    const hasInitialPosition = initialLat && initialLng &&
+        Number.isFinite(Number(initialLat)) && Number.isFinite(Number(initialLng));
+    const officePosition = hasInitialPosition
+        ? L.latLng(Number(initialLat), Number(initialLng))
+        : bounds.getCenter();
     let position = bounds.contains(officePosition) ? officePosition : bounds.getCenter();
     const map = L.map(mapContainer, { maxBounds: bounds.pad(0.1), maxBoundsViscosity: 1.0, maxZoom: 19 });
     map.fitBounds(bounds);
