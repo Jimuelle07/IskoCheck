@@ -372,12 +372,20 @@
     jump.value = '';
   }
 
+  let cardsEtag = null;
+
   async function refreshCards() {
-    const response = await fetch(container.dataset.cardsUrl, { cache: 'no-store' });
+    const response = await fetch(container.dataset.cardsUrl, {
+      cache: 'no-store',
+      headers: cardsEtag ? { 'If-None-Match': cardsEtag } : {}
+    });
+    if (response.status === 304) return;
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const etag = response.headers.get('ETag');
     container.innerHTML = await response.text();
     indexCards();
     applyFilters();
+    cardsEtag = etag;
   }
 
   for (const input of [search, sidebarSearch].filter(Boolean)) {

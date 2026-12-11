@@ -9,7 +9,7 @@ M0–M7 are merged into `main`; deployment starts now under these decisions in [
 | D13 Database on PostgreSQL (Neon) | [D2](decisions.md#d2-sql-server-2025-local-first) | PostgreSQL 17 locally and in CI; Neon in production |
 | [D15 Free-tier hosting on Render behind a Vercel rewrite](decisions.md#d15-free-tier-hosting-on-render-behind-a-vercel-rewrite) | D14's hosting decision | One Render service behind Vercel plus one Neon database, as below |
 
-[D3](decisions.md#d3-signalr-with-a-60-second-refresh-fallback) (SignalR with a 60-second fallback poll) and [D4](decisions.md#d4-identity-with-admin-created-accounts) (ASP.NET Core Identity with admin-created accounts) **stay as they are**. Identity's tables move to PostgreSQL with D13.
+[D3](decisions.md#d3-signalr-with-a-60-second-refresh-fallback) keeps its fallback poll: every 5 minutes while SignalR is connected, every 60 seconds otherwise. [D4](decisions.md#d4-identity-with-admin-created-accounts) (ASP.NET Core Identity with admin-created accounts) stays unchanged. Identity's tables move to PostgreSQL with D13.
 
 Goal: run IskoCheck at **₱0** (BR-07, R-06), sized for the agreed worst case. Open gap: Vercel Hobby's CDN-request cap does not fit that worst case (§2); fallback: the direct Render URL (§4).
 
@@ -23,7 +23,7 @@ Goal: run IskoCheck at **₱0** (BR-07, R-06), sized for the agreed worst case. 
 
 There is no separate frontend. The app renders every page from its Razor views and serves `wwwroot` (CSS, JS, images) itself, exactly as `dotnet run` does locally. Pages, cookies, POSTs and SignalR share the public Vercel origin, so the device cookie, antiforgery tokens and staff login cookie remain first-party.
 
-Vercel external rewrites forward with the Render host. The app emits only relative redirects so navigation stays on `iskocheck.vercel.app`; `Program.cs` makes cookie login and access-denied redirects relative. WebSockets do not pass the rewrite and SSE is buffered, so SignalR uses long polling only on the `*.vercel.app` host; localhost and direct Render access allow WebSockets | LongPolling. The 80 s timeout applies to every long poll on all hosts, ending under the SignalR JS client's 100 s poll timeout and Vercel's 120 s proxied-request timeout. The existing 60 s refresh poll remains the correctness backstop.
+Vercel external rewrites forward with the Render host. The app emits only relative redirects so navigation stays on `iskocheck.vercel.app`; `Program.cs` makes cookie login and access-denied redirects relative. WebSockets do not pass the rewrite and SSE is buffered, so SignalR uses long polling only on the `*.vercel.app` host; localhost and direct Render access allow WebSockets | LongPolling. The 80 s timeout applies to every long poll on all hosts, ending under the SignalR JS client's 100 s poll timeout and Vercel's 120 s proxied-request timeout. The refresh backstop runs every 5 minutes while connected, or every 60 seconds while disconnected/reconnecting or without SignalR.
 
 ```mermaid
 flowchart LR
@@ -46,17 +46,19 @@ Agreed: a **typhoon morning** with **5,000 visitors in one hour** and **1,500 us
 | First-visit download | Measured on `/`: ~20 requests, ~325 KB | ~100k requests, ~1.6 GB per 5,000 visitors |
 | Open board tabs and SignalR connections | agreed concurrency | 1,500 |
 | SignalR long polling when idle | 1,500 ÷ 80 s, excluding negotiation and reconnects | ~19 req/s, ~68k/h |
-| 60 s fallback poll (D3) | 1,500 ÷ 60 s | 25 req/s |
+| Connected backstop refresh (D3) | 1,500 ÷ 300 s | 5 req/s, ~18k/h; disconnected tabs use 60 s (~90k/h at 1,500 tabs) |
 | Requests per write broadcast | 1,500 poll restarts + up to 1,500 `/Board/Cards` refetches; at most one broadcast per window per 5 s | ≈3,000 |
 | Writes | reports, confirmations, decisions | 1–3/s at peak |
+
+Measured on **2026-12-11**, `/Board/Cards` with **79 offices / 360 windows** is **73.6 KB compressed / ~900 KB raw**. First visits still render every card inline (~74 KB compressed for the cards alone); the first-visit download above includes the rest of the page and assets. Unchanged conditional refreshes return **304 Not Modified**, no body and only a few hundred bytes of headers: ~18k connected backstop requests/h therefore transfer only a few MB/h rather than ~1.3 GB/h of repeated fragments. A broadcast that changes the rendered board misses the ETag: **1,500 × 73.6 KB ≈ 110 MB per broadcast**, in addition to SignalR traffic.
 
 ## 2. Free limits against the worst case
 
 | Service | Free limit | Worst-case use | Verdict | At the limit |
 |---|---|---|---|---|
 | **Render Free** | [750 instance-hours/month](https://render.com/docs/free), 512 MB RAM, 0.1 CPU; sleeps after 15 min without inbound traffic; ~1 min cold start | One always-on instance uses ≤744 h/month; long polling adds ~19 req/s before refreshes | Instance-hours fit; peak CPU/RAM require §6 | Free services suspend when the workspace exhausts its hours |
-| **Vercel Hobby** | [Free, non-commercial use](https://vercel.com/docs/plans/hobby); [CDN Requests 1,000,000/month, Fast Origin Transfer 10 GB/month, Fast Data Transfer 100 GB/month](https://vercel.com/docs/limits) | ≈260k requests/h before broadcasts (67.5k polls + 90k refresh + 100k first loads), plus 3,000 × broadcasts/h. Runway: 1M ÷ (260k + 3,000 × broadcasts per hour) ≈3.8 h with no writes, ~2.3 h at one broadcast/min, ~25 min with one window broadcasting every 5 s | Normal traffic fits only up to ~13 tabs open around the clock (~43 tabs over 10 h service days, 22 days/month); **does not fit the agreed worst case**. CDN Requests is the binding limit: static files are edge-cached; whether rewrites count toward Fast Origin Transfer is unconfirmed | The whole Hobby team (every project) pauses for at least 30 days and [must be restored manually](https://vercel.com/kb/guide/why-is-my-account-deployment-blocked); bypass Vercel using the direct Render URL (§4) |
-| **Neon Free** | 100 CU-hours, 1 GB storage, 5 GB egress per month; scales to zero after 5 min idle | Uncached, the 60 s poll keeps it awake all service hours: 0.25 CU × 16 h × 30 days ≈ **120 CU-hours, over the limit**. With the output cache (§3.2) it wakes only for writes and cache misses: ≈ 0.25 × 10 h × 22 days ≈ **55 CU-hours** | Fits **only with the cache** | Compute suspended until the next billing cycle |
+| **Vercel Hobby** | [Free, non-commercial use](https://vercel.com/docs/plans/hobby); [CDN Requests 1,000,000/month, Fast Origin Transfer 10 GB/month, Fast Data Transfer 100 GB/month](https://vercel.com/docs/limits) | ≈186k requests/h before broadcasts (67.5k polls + 18k refresh + 100k first loads), plus 3,000 × broadcasts/h. Runway: 1M ÷ (186k + 3,000 × broadcasts per hour) ≈5.4 h with no writes, ~2.7 h at one broadcast/min, ~26 min with one window broadcasting every 5 s. Each changed-board broadcast transfers ≈110 MB; unchanged refreshes are bodyless 304s but still count as requests | Idle connected traffic alone fits only up to ~24 tabs open around the clock (~80 tabs over 10 h service days, 22 days/month), before first loads and broadcasts; **does not fit the agreed worst case**. CDN Requests remains a limit even with 304s: static files are edge-cached; whether rewrites count toward Fast Origin Transfer is unconfirmed | The whole Hobby team (every project) pauses for at least 30 days and [must be restored manually](https://vercel.com/kb/guide/why-is-my-account-deployment-blocked); bypass Vercel using the direct Render URL (§4) |
+| **Neon Free** | 100 CU-hours, 1 GB storage, 5 GB egress per month; scales to zero after 5 min idle | Uncached, disconnected tabs' 60 s polls keep it awake all service hours: 0.25 CU × 16 h × 30 days ≈ **120 CU-hours, over the limit**. With the output cache (§3.2) it wakes only for writes and cache misses: ≈ 0.25 × 10 h × 22 days ≈ **55 CU-hours** | Fits **only with the cache** | Compute suspended until the next billing cycle |
 
 Rejected option: Railway Free's $1 monthly credit is too small for an app using ~250 MB RAM around the clock (~$2.50/month before egress).
 
@@ -83,7 +85,7 @@ Other app settings:
 
 ### 3.2 Board refresh and caching (D3 kept)
 
-- ASP.NET Core output caching (in process) for `/Board/Cards`, the board page fragment and window cards, tagged per window and evicted on every write. The 60 s poll at 25 req/s and post-write refetches become cache hits that never reach Neon.
+- ASP.NET Core output caching (in process) for `/Board/Cards`, tagged for board-wide eviction on every write, with a 60 s lifetime so time-based staleness is re-rendered after expiry. The rendered fragment gets a strong SHA-256 ETag; conditional cache hits return a bodyless 304 without reaching Neon. `Cache-Control: no-cache` requires revalidation, not long-lived browser or proxy reuse. Backstop refreshes run every 5 minutes while SignalR is connected (5 req/s at 1,500 tabs), every 60 seconds otherwise; reconnect refreshes immediately. The client keeps its last ETag and leaves the DOM untouched on 304.
 - Each refetch after `windowUpdated` or `suspensionChanged` waits a random 0–5 s instead of a fixed 1 s, spreading 1,500 requests over 5 s (~300 req/s, all cache hits).
 - The backend coalesces broadcasts: at most one per window every 5 s.
 - The suspension poller keeps the seen `ExternalId`s in memory after its first load, so it touches Neon only to insert a new suspension.
@@ -131,7 +133,7 @@ For proxy configuration changes, deploy the Vercel project from `vercel/` with `
 
 ## 6. Load test before launch
 
-k6, run from outside Render/Vercel, against a staging copy (a separate Neon branch, Render service and Vercel project) so production quotas are not spent. Script: 1,500 virtual users holding SignalR long polls and refreshing every 60 s, 5,000 first loads over the hour, 3 writes/s. Pass: p95 under 1 s while awake, no 5xx, a posted status visible in a second browser within 60 s, and measured Render, Vercel and Neon usage extrapolated to a month stays inside §2. Measure the accepted cold start separately.
+k6, run from outside Render/Vercel, against a staging copy (a separate Neon branch, Render service and Vercel project) so production quotas are not spent. Script: 1,500 virtual users holding SignalR long polls and conditionally refreshing every 5 minutes while connected (60 s when disconnected), 5,000 first loads over the hour, 3 writes/s. Pass: p95 under 1 s while awake, no 5xx, a posted status visible in a second browser within 60 s, and measured Render, Vercel and Neon usage extrapolated to a month stays inside §2. Check unchanged refreshes return 304 and changed fragments return 200 with a new ETag; time-only staleness changes appear by the next connected backstop plus up to 60 s of output-cache lifetime. Measure the accepted cold start separately.
 
 ## 7. User setup for production (run once)
 

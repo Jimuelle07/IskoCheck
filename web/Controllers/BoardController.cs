@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using Microsoft.Net.Http.Headers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -52,10 +54,39 @@ public class BoardController : Controller
         return View(model);
     }
 
-    // Fragment for the live refresh: no layout, and never logs usage (it runs every 60 s).
+    // Fragment for live refresh: no layout and no usage logging.
     [HttpGet]
     [OutputCache(PolicyName = BroadcastCoalescer.BoardPolicy)]
-    public async Task<IActionResult> Cards() => PartialView("_Cards", await LoadBoardAsync());
+    public async Task<IActionResult> Cards() =>
+        new EtagFragmentResult(PartialView("_Cards", await LoadBoardAsync()));
+
+    private sealed class EtagFragmentResult(IActionResult fragment) : IActionResult
+    {
+        public async Task ExecuteResultAsync(ActionContext context)
+        {
+            var response = context.HttpContext.Response;
+            var destination = response.Body;
+            using var body = new MemoryStream();
+            response.Body = body;
+            try
+            {
+                await fragment.ExecuteResultAsync(context);
+            }
+            finally
+            {
+                response.Body = destination;
+            }
+
+            var etag = new EntityTagHeaderValue(
+                $"\"{Convert.ToHexString(SHA256.HashData(body.GetBuffer().AsSpan(0, checked((int)body.Length))))}\"");
+            response.GetTypedHeaders().ETag = etag;
+            response.Headers.CacheControl = "no-cache";
+
+            response.ContentLength = body.Length;
+            body.Position = 0;
+            await body.CopyToAsync(destination, context.HttpContext.RequestAborted);
+        }
+    }
 
     private async Task<BoardViewModel> LoadBoardAsync()
     {

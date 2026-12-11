@@ -267,6 +267,12 @@ document.addEventListener("DOMContentLoaded", () => {
     let debounceTimer = null;
     let inFlight = false;
     let pending = false;
+    let backstopTimer = null;
+
+    function setBackstop(connected) {
+        clearInterval(backstopTimer);
+        backstopTimer = setInterval(fetchPins, connected ? 300000 : 60000);
+    }
 
     async function fetchPins() {
         if (inFlight) {
@@ -299,7 +305,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     fetchPins();
-    setInterval(fetchPins, 60000);
+    setBackstop(false);
 
     if (!window.signalR) {
         console.warn("SignalR client not loaded; map refreshes every 60 seconds only.");
@@ -319,12 +325,17 @@ document.addEventListener("DOMContentLoaded", () => {
     connection.on("windowUpdated", scheduleRefresh);
     connection.on("suspensionChanged", scheduleRefresh);
     connection.on("boardChanged", scheduleRefresh);
-    connection.onreconnected(() => fetchPins());
+    connection.onreconnecting(() => setBackstop(false));
+    connection.onreconnected(() => {
+        setBackstop(true);
+        fetchPins();
+    });
 
     let connectedOnce = false;
     function start() {
         connection.start()
             .then(() => {
+                setBackstop(true);
                 if (connectedOnce) {
                     fetchPins();
                 }
@@ -333,6 +344,9 @@ document.addEventListener("DOMContentLoaded", () => {
             .catch(() => setTimeout(start, 10000));
     }
 
-    connection.onclose(() => setTimeout(start, 10000));
+    connection.onclose(() => {
+        setBackstop(false);
+        setTimeout(start, 10000);
+    });
     start();
 });
