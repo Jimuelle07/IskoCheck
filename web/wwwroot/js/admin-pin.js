@@ -8,33 +8,49 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const latitude = document.getElementById("Latitude");
     const longitude = document.getElementById("Longitude");
-    const position = [Number(mapContainer.dataset.lat), Number(mapContainer.dataset.lng)];
-    const map = L.map(mapContainer).setView(position, 17);
+    const [south, west, north, east] = mapContainer.dataset.bounds.split(",").map(Number);
+    const bounds = L.latLngBounds([south, west], [north, east]);
+    const officePosition = L.latLng(Number(mapContainer.dataset.lat), Number(mapContainer.dataset.lng));
+    let position = bounds.contains(officePosition) ? officePosition : bounds.getCenter();
+    const map = L.map(mapContainer, { maxBounds: bounds.pad(0.1), maxBoundsViscosity: 1.0, maxZoom: 19 });
+    map.fitBounds(bounds);
+    map.setMinZoom(map.getBoundsZoom(bounds));
+    map.on("resize", () => map.setMinZoom(map.getBoundsZoom(bounds)));
+    map.panTo(position);
 
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: "© OpenStreetMap contributors",
-        maxZoom: 19
+        maxZoom: 19,
     }).addTo(map);
 
     const marker = L.marker(position, { draggable: true }).addTo(map);
-    marker.on("dragend", () => {
-        const point = marker.getLatLng();
-        latitude.value = point.lat.toFixed(6);
-        longitude.value = point.lng.toFixed(6);
+    function syncInputs() {
+        latitude.value = position.lat.toFixed(6);
+        longitude.value = position.lng.toFixed(6);
+    }
+    function placeMarker(point) {
+        if (bounds.contains(point)) {
+            position = point;
+        }
+        marker.setLatLng(position);
+        syncInputs();
         latitude.dispatchEvent(new Event("change", { bubbles: true }));
         longitude.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    }
+    syncInputs();
+    marker.on("dragend", () => placeMarker(marker.getLatLng()));
+    map.on("click", event => placeMarker(event.latlng));
 
     const moveMarker = () => {
         const lat = latitude.valueAsNumber;
         const lng = longitude.valueAsNumber;
-        if (!Number.isFinite(lat) || lat < -90 || lat > 90
-            || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || !bounds.contains([lat, lng])) {
             return;
         }
 
-        marker.setLatLng([lat, lng]);
-        map.panTo([lat, lng]);
+        position = L.latLng(lat, lng);
+        marker.setLatLng(position);
+        map.panTo(position);
     };
 
     latitude.addEventListener("change", moveMarker);

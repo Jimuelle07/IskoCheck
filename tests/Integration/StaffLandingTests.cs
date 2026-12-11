@@ -99,8 +99,8 @@ public class StaffLandingTests(DatabaseFixture db)
             Name = $"Staff Office {suffix}",
             Kind = OfficeKind.Other,
             Building = "Annex",
-            Latitude = 14.5m,
-            Longitude = 121.0m,
+            Latitude = 14.5979m,
+            Longitude = 121.0085m,
             IsActive = true
         };
         var window = new ServiceWindow

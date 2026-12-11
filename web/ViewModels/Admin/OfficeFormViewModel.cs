@@ -1,9 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using IskoCheck.Web.Models;
+using IskoCheck.Web.Services;
 
 namespace IskoCheck.Web.ViewModels.Admin;
 
-public class OfficeFormViewModel
+public class OfficeFormViewModel : IValidatableObject
 {
     [Required, StringLength(120), Display(Name = "Name")]
     public string Name { get; set; } = string.Empty;
@@ -16,15 +17,21 @@ public class OfficeFormViewModel
 
     [Required, Range(-90.0, 90.0, ErrorMessage = "Latitude must be between -90 and 90.")]
     [Display(Name = "Latitude")]
-    public decimal? Latitude { get; set; }
+    public decimal? Latitude { get; set; } = CampusBounds.CenterLat;
 
     [Required, Range(-180.0, 180.0, ErrorMessage = "Longitude must be between -180 and 180.")]
     [Display(Name = "Longitude")]
-    public decimal? Longitude { get; set; }
+    public decimal? Longitude { get; set; } = CampusBounds.CenterLng;
 
     [Range(0, int.MaxValue, ErrorMessage = "Sort order cannot be negative.")]
     [Display(Name = "Sort order")]
     public int SortOrder { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (Latitude is { } lat && Longitude is { } lng && !CampusBounds.Contains(lat, lng))
+            yield return new ValidationResult("Pick a location inside the PUP Main Campus.", [nameof(Latitude)]);
+    }
 
     public static OfficeFormViewModel From(Office o) => new()
     {

@@ -210,7 +210,7 @@ public class AdminWindowsTests(DatabaseFixture db)
     private static Office NewOffice(bool active) => new()
     {
         Name = $"Admin parity office {Guid.NewGuid():N}", Kind = OfficeKind.Other,
-        Building = "Annex", Latitude = 14.5m, Longitude = 121m, IsActive = active
+        Building = "Annex", Latitude = 14.5979m, Longitude = 121.0085m, IsActive = active
     };
 
     private static ServiceWindow NewWindow(Office office, bool active) => new()

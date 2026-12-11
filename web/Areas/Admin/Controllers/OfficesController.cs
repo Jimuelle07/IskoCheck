@@ -18,6 +18,7 @@ public class OfficesController : Controller
     private const string UpdatedMessage = "{0} has been updated.";
     private const string DeactivatedMessage = "{0} has been deactivated.";
     private const string ReactivatedMessage = "{0} has been reactivated.";
+    private const string DeletedMessage = "{0} has been deleted.";
 
     private readonly AppDbContext _db;
     private readonly BroadcastCoalescer _broadcast;
@@ -35,8 +36,10 @@ public class OfficesController : Controller
             .AsNoTracking()
             .OrderBy(o => o.SortOrder)
             .ThenBy(o => o.Name)
+            .Select(o => new { Office = o, WindowCount = o.Windows.Count() })
             .ToListAsync();
-        return View(offices);
+        ViewData["WindowCounts"] = offices.ToDictionary(o => o.Office.Id, o => o.WindowCount);
+        return View(offices.Select(o => o.Office).ToList());
     }
 
     [HttpGet]
@@ -150,7 +153,7 @@ public class OfficesController : Controller
         office.Latitude = model.Latitude;
         office.Longitude = model.Longitude;
         await _db.SaveChangesAsync();
-        await _broadcast.InvalidateBoardAsync();
+        await _broadcast.BoardChangedAsync();
 
         TempData["StatusMessage"] = string.Format(UpdatedMessage, office.Name);
         return RedirectToAction(nameof(Index));
@@ -162,6 +165,31 @@ public class OfficesController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public Task<IActionResult> Reactivate(int id) => SetActiveAsync(id, true, ReactivatedMessage);
 
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var office = await _db.Offices.SingleOrDefaultAsync(o => o.Id == id);
+        if (office is null)
+            return NotFound();
+
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var windowIds = await _db.ServiceWindows
+            .Where(w => w.OfficeId == id)
+            .Select(w => w.Id)
+            .ToListAsync();
+        // Other window-owned rows cascade; this optional FK is NO ACTION in the database.
+        await _db.UsageEvents
+            .Where(e => e.ServiceWindowId != null && windowIds.Contains(e.ServiceWindowId.Value))
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.ServiceWindowId, (int?)null));
+        _db.Offices.Remove(office);
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+
+        await _broadcast.BoardChangedAsync();
+        TempData["StatusMessage"] = string.Format(DeletedMessage, office.Name);
+        return RedirectToAction(nameof(Index));
+    }
+
     private async Task<IActionResult> SetActiveAsync(int id, bool isActive, string messageFormat)
     {
         var office = await _db.Offices.SingleOrDefaultAsync(o => o.Id == id);
@@ -172,7 +200,7 @@ public class OfficesController : Controller
 
         office.IsActive = isActive;
         await _db.SaveChangesAsync();
-        await _broadcast.InvalidateBoardAsync();
+        await _broadcast.BoardChangedAsync();
 
         TempData["StatusMessage"] = string.Format(messageFormat, office.Name);
         return RedirectToAction(nameof(Index));
@@ -190,7 +218,7 @@ public class OfficesController : Controller
         try
         {
             await _db.SaveChangesAsync();
-            await _broadcast.InvalidateBoardAsync();
+            await _broadcast.BoardChangedAsync();
             return true;
         }
         catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))

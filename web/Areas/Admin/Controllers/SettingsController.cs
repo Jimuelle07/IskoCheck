@@ -58,7 +58,7 @@ public class SettingsController : Controller
         settings.ServiceHoursEnd = model.ServiceHoursEnd;
 
         await _db.SaveChangesAsync();
-        await _broadcast.InvalidateBoardAsync();
+        await _broadcast.BoardChangedAsync();
 
         TempData["StatusMessage"] = SavedMessage;
         return RedirectToAction(nameof(Index));

@@ -144,8 +144,8 @@ public partial class BoardTests(DatabaseFixture db)
         Name = name,
         Kind = OfficeKind.Registrar,
         Building = "Main",
-        Latitude = 14.5m,
-        Longitude = 121.0m,
+        Latitude = 14.5979m,
+        Longitude = 121.0085m,
         IsActive = isActive
     };
 

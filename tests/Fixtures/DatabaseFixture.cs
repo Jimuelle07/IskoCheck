@@ -21,7 +21,7 @@ public class DatabaseFixture : IAsyncLifetime
 
     // Tests seed the database directly, so the board cache must be evicted before reading it.
     public Task ResetBoardCacheAsync() =>
-        Factory.Services.GetRequiredService<BroadcastCoalescer>().InvalidateBoardAsync();
+        Factory.Services.GetRequiredService<BroadcastCoalescer>().BoardChangedAsync();
 
     // Jumps to the given Manila wall-clock time on the next service day. Rows other tests
     // wrote "now" (e.g. an hour-long suspension) are then in the past.
