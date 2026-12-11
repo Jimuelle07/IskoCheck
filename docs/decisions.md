@@ -34,6 +34,8 @@ Rejected: PostgreSQL (team has no operational experience with it and no local in
 
 **Consequence.** The 60 s poll covers staleness flips (a post crossing the threshold with no write), dropped connections and SignalR reconnects, so correctness never depends on the socket. The cost is one extra request per open tab per minute.
 
+**Hosting refinement (D15, 2026-12-11).** This supersedes the unconditional timing above, not the fallback itself: refresh every 5 minutes while SignalR is connected, every 60 seconds while disconnected/reconnecting or without SignalR, and immediately on reconnect. Board event refreshes wait a random 0–5 s; map event refreshes retain the 1 s debounce. Time-only changes can wait until the next 5-minute backstop plus up to 60 s of board output-cache lifetime. Board refreshes send the last strong rendered-content ETag; unchanged fragments return bodyless 304s without replacing the DOM. Connected tabs make 12 backstop requests/hour instead of 60.
+
 ## D4 Identity with admin-created accounts
 
 **Context.** Only office reps and admins log in; students are anonymous. There is no public sign-up in the FSD.
@@ -150,7 +152,7 @@ docker run -d --name iskocheck-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 pos
 
 **Decision.** One Render free Docker web service, configured by `render.yaml`, auto-deploys from `main` only after GitHub checks (CI `build-test`) pass. The Vercel Hobby project in `vercel/` rewrites every path to Render.
 
-**Consequence.** Migrations run in the container entrypoint because Render Free has no pre-deploy command; failure aborts startup. App redirects are relative to retain the public host. SignalR uses long polling only on `*.vercel.app`, where WebSockets do not pass the rewrite; elsewhere it allows WebSockets | LongPolling. The 80 s timeout applies to every long poll on all hosts; the existing 60 s refresh remains the backstop. Vercel Hobby's 1M monthly CDN-request cap does not fit the agreed worst case: a write storm exhausts it within an hour. `https://iskocheck.onrender.com` is the fallback; a paused Hobby team must wait at least 30 days and request manual restoration. Render sleeps after 15 min idle, with a roughly one-minute cold start.
+**Consequence.** Migrations run in the container entrypoint because Render Free has no pre-deploy command; failure aborts startup. App redirects are relative to retain the public host. SignalR uses long polling only on `*.vercel.app`, where WebSockets do not pass the rewrite; elsewhere it allows WebSockets | LongPolling. The 80 s timeout applies to every long poll on all hosts; the refresh backstop remains, every 5 minutes while connected and every 60 seconds otherwise. Board conditional refreshes return 304 when the rendered-content ETag is unchanged; changed-board broadcasts still transfer the full fragment. Vercel Hobby's 1M monthly CDN-request cap does not fit the agreed worst case: a write storm exhausts it within an hour. `https://iskocheck.onrender.com` is the fallback; a paused Hobby team must wait at least 30 days and request manual restoration. Render sleeps after 15 min idle, with a roughly one-minute cold start.
 
 Rejected: Railway Free ($1 monthly credit is insufficient), Vercel redirect (exposes the onrender URL).
 

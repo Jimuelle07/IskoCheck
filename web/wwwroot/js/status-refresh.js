@@ -3,6 +3,11 @@ window.iskoStatusRefresh = function (update, eventDelay = () => 1000) {
   let debounceTimer = null;
   let inFlight = false;
   let pending = false;
+  let backstopTimer = null;
+  function setBackstop(connected) {
+    clearInterval(backstopTimer);
+    backstopTimer = setInterval(refresh, connected ? 300000 : 60000);
+  }
 
   async function refresh() {
     if (inFlight) {
@@ -29,7 +34,7 @@ window.iskoStatusRefresh = function (update, eventDelay = () => 1000) {
     debounceTimer = setTimeout(refresh, eventDelay());
   }
 
-  setInterval(refresh, 60000);
+  setBackstop(false);
   if (!window.signalR) {
     console.warn('SignalR client not loaded; status refreshes every 60 seconds only');
     return;
@@ -47,18 +52,26 @@ window.iskoStatusRefresh = function (update, eventDelay = () => 1000) {
   connection.on('windowUpdated', scheduleRefresh);
   connection.on('suspensionChanged', scheduleRefresh);
   connection.on('boardChanged', scheduleRefresh);
-  connection.onreconnected(() => refresh());
+  connection.onreconnecting(() => setBackstop(false));
+  connection.onreconnected(() => {
+    setBackstop(true);
+    refresh();
+  });
 
   // Automatic reconnect does not retry an initial start or an exhausted schedule.
   let connectedOnce = false;
   function start() {
     connection.start()
       .then(() => {
+        setBackstop(true);
         if (connectedOnce) refresh();
         connectedOnce = true;
       })
       .catch(() => setTimeout(start, 10000));
   }
-  connection.onclose(() => setTimeout(start, 10000));
+  connection.onclose(() => {
+    setBackstop(false);
+    setTimeout(start, 10000);
+  });
   start();
 };

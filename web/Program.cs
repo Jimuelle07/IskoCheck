@@ -156,6 +156,46 @@ app.UseStaticFiles(new StaticFileOptions
     }
 });
 app.UseRouting();
+// On a conditional cache miss, let output caching store the full 200 before emitting a 304.
+// Cache hits already handle If-None-Match themselves; no other routes are buffered.
+app.Use(async (context, next) =>
+{
+    if (!HttpMethods.IsGet(context.Request.Method) ||
+        !context.Request.Path.Equals("/Board/Cards", StringComparison.OrdinalIgnoreCase) ||
+        !context.Request.Headers.ContainsKey("If-None-Match"))
+    {
+        await next(context);
+        return;
+    }
+
+    var candidates = context.Request.GetTypedHeaders().IfNoneMatch;
+    var destination = context.Response.Body;
+    using var body = new MemoryStream();
+    context.Response.Body = body;
+    try
+    {
+        await next(context);
+    }
+    finally
+    {
+        context.Response.Body = destination;
+    }
+
+    var etag = context.Response.GetTypedHeaders().ETag;
+    if (context.Response.StatusCode == StatusCodes.Status200OK && etag is not null &&
+        candidates is not null && candidates.Any(candidate =>
+            candidate == Microsoft.Net.Http.Headers.EntityTagHeaderValue.Any ||
+            candidate.Compare(etag, useStrongComparison: false)))
+    {
+        context.Response.StatusCode = StatusCodes.Status304NotModified;
+        context.Response.ContentLength = null;
+        context.Response.ContentType = null;
+        return;
+    }
+
+    body.Position = 0;
+    await body.CopyToAsync(destination, context.RequestAborted);
+});
 app.UseOutputCache();
 
 app.UseMiddleware<DeviceIdMiddleware>();
