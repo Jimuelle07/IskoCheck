@@ -1,8 +1,8 @@
 # Deployment plan
 
-Status: **In effect (D13, D15, D16).** Production steps still to be performed by the user are in §7.
+Status: **In effect (D13, D15, D16).** Production runs on Render with Neon; §7 covers provisioning and first-admin bootstrap.
 
-M0–M7 are merged into `main`; deployment starts now under these decisions in [decisions.md](decisions.md):
+Hosting follows these decisions in [decisions.md](decisions.md):
 
 | Record | Supersedes | Change |
 |---|---|---|
@@ -10,7 +10,7 @@ M0–M7 are merged into `main`; deployment starts now under these decisions in [
 | [D15 Free-tier hosting on Render behind a Vercel rewrite](decisions.md#d15-free-tier-hosting-on-render-behind-a-vercel-rewrite) | D14's hosting decision | One Render service behind Vercel plus one Neon database, as below |
 | [D16 Published links and QR codes point to Render, not the Vercel proxy](decisions.md#d16-published-links-and-qr-codes-point-to-render-not-the-vercel-proxy) | D15's published entry URL | Every published/permanent link and QR code goes directly to Render; Vercel stays for informal sharing only |
 
-[D3](decisions.md#d3-signalr-with-a-60-second-refresh-fallback) keeps its fallback poll: every 5 minutes while SignalR is connected, every 60 seconds otherwise. [D4](decisions.md#d4-identity-with-admin-created-accounts) (ASP.NET Core Identity with admin-created accounts) stays unchanged. Identity's tables move to PostgreSQL with D13.
+[D3](decisions.md#d3-signalr-with-a-60-second-refresh-fallback) keeps its fallback poll: every 5 minutes while SignalR is connected, every 60 seconds otherwise. [D4](decisions.md#d4-identity-with-admin-created-accounts) uses ASP.NET Core Identity with admin-created accounts; its tables are in PostgreSQL.
 
 Goal: run IskoCheck at **₱0** (BR-07, R-06), sized for the agreed worst case. Open gap: casual vercel.app sharing can still exhaust Vercel Hobby (§2) and pause the whole account; every published link uses Render (§4) and the 70% CDN alert gives warning.
 
@@ -46,24 +46,22 @@ Agreed: a **typhoon morning** with **5,000 visitors in one hour** and **1,500 us
 | Quantity | Derivation | Value |
 |---|---|---|
 | First page loads | 5,000 / 3,600 s × 3 burst factor | ~4/s |
-| First-visit download | Office headers and assets only; window fragments load on demand | Re-measure with deployed assets and typical office usage |
+| Initial board HTML | Production directory: 79 offices / 360 windows, collapsed headers only | ~22.8 KB Brotli-compressed page; `/Board/Cards` ~11.5 KB Brotli |
 | Open board tabs and SignalR connections | agreed concurrency | 1,500 |
 | SignalR long polling when idle | 1,500 ÷ 80 s, excluding negotiation and reconnects | ~19 req/s, ~68k/h |
 | Connected backstop refresh (D3) | 1,500 ÷ 300 s | 5 req/s, ~18k/h; disconnected tabs use 60 s (~90k/h at 1,500 tabs) |
 | Requests per write broadcast | 1,500 poll restarts + up to 1,500 `/Board/Cards` header refetches, plus expanded offices' fragment revalidations; at most one broadcast per window per 5 s | Depends on offices expanded per tab |
 | Writes | reports, confirmations, decisions | 1–3/s at peak |
 
-First visits and `/Board/Cards` refreshes render **office headers only**, including window counts, per-state summaries and search metadata; all offices start collapsed. Window cards load on demand from `/Board/Office/{id}` when an office is expanded (up to four office requests at once). Refreshes revalidate the headers and expanded office fragments independently using ETags; unchanged fragments return **304 Not Modified**, with no body. The earlier full-board measurement (79 offices / 360 windows, ~900 KB raw) no longer describes the initial page or header refresh payload. Re-measure first-visit size and per-office transfer before launch; changed-broadcast traffic depends on which offices visitors expand.
+First visits and `/Board/Cards` refreshes render **office headers only**, including window counts, per-state summaries and search metadata; all offices start collapsed. For the production directory of **79 offices / 360 windows**, `/Board/Cards` is about **11.5 KB Brotli-compressed** and the initial page HTML about **22.8 KB Brotli-compressed**, excluding separate static assets. Window cards load on demand from `/Board/Office/{id}` when an office is expanded (up to four office requests at once). Refreshes revalidate the headers and expanded office fragments independently using strong content-hash ETags; unchanged fragments return **304 Not Modified**, with no body, including after an output-cache miss. Expanded offices survive refreshes. Search/task and status filters use header metadata without loading cards; changed-broadcast traffic depends on which offices visitors expand.
 
 ## 2. Free limits against the worst case
 
 | Service | Free limit | Worst-case use | Verdict | At the limit |
 |---|---|---|---|---|
 | **Render Free** | [750 instance-hours/month](https://render.com/docs/free), 512 MB RAM, 0.1 CPU; sleeps after 15 min without inbound traffic; ~1 min cold start | One always-on instance uses ≤744 h/month; long polling adds ~19 req/s before refreshes | Instance-hours fit; peak CPU/RAM require §6 | Free services suspend when the workspace exhausts its hours |
-| **Vercel Hobby** | [Free, non-commercial use](https://vercel.com/docs/plans/hobby); [CDN Requests 1,000,000/month, Fast Origin Transfer 10 GB/month, Fast Data Transfer 100 GB/month](https://vercel.com/docs/limits) | Baseline excludes on-demand office requests: ≈186k requests/h before broadcasts (67.5k polls + 18k header refreshes + historical 100k first-load asset requests). Expanded offices add fragment loads and revalidations. Unchanged fragments are bodyless 304s but still count as requests; re-measure downloads before launch | **Informal sharing only; never published/permanent links or printed QR codes (D16).** Idle connected traffic alone fits only up to ~24 tabs open around the clock (~80 tabs over 10 h service days, 22 days/month), before first loads, office loads and broadcasts; **does not fit the agreed worst case**. Whether rewrites count toward Fast Origin Transfer is unconfirmed | The whole Hobby account pauses, including its other projects, for at least 30 days and [must be restored manually](https://vercel.com/kb/guide/why-is-my-account-deployment-blocked). Published links and printed QR codes already bypass Vercel via Render (§4); do not rely on a late fallback announcement |
+| **Vercel Hobby** | [Free, non-commercial use](https://vercel.com/docs/plans/hobby); [CDN Requests 1,000,000/month, Fast Origin Transfer 10 GB/month, Fast Data Transfer 100 GB/month](https://vercel.com/docs/limits) | Idle connected baseline: ≈85.5k requests/h (67.5k polls + 18k header refreshes), before first loads, assets, office fragments or broadcasts. 5,000 initial page HTML responses add ~114 MB Brotli, before assets and expanded offices. Bodyless 304s still count as requests | **Informal sharing only; never published/permanent links or printed QR codes (D16).** Idle connected traffic alone fits only up to ~24 tabs open around the clock (~80 tabs over 10 h service days, 22 days/month), before other requests; **does not fit the agreed worst case**. Whether rewrites count toward Fast Origin Transfer is unconfirmed | The whole Hobby account pauses, including its other projects, for at least 30 days and [must be restored manually](https://vercel.com/kb/guide/why-is-my-account-deployment-blocked). Published links and printed QR codes already bypass Vercel via Render (§4); do not rely on a late fallback announcement |
 | **Neon Free** | 100 CU-hours, 1 GB storage, 5 GB egress per month; scales to zero after 5 min idle | Uncached, disconnected tabs' 60 s polls keep it awake all service hours: 0.25 CU × 16 h × 30 days ≈ **120 CU-hours, over the limit**. With the output cache (§3.2) it wakes only for writes and cache misses: ≈ 0.25 × 10 h × 22 days ≈ **55 CU-hours** | Fits **only with the cache** | Compute suspended until the next billing cycle |
-
-Rejected option: Railway Free's $1 monthly credit is too small for an app using ~250 MB RAM around the clock (~$2.50/month before egress).
 
 ## 3. Design
 
@@ -89,17 +87,18 @@ Other app settings:
 ### 3.2 Board refresh and caching (D3 kept)
 
 - ASP.NET Core output caching (in process) for `/Board/Cards` headers and `/Board/Office/{id}` window fragments, sharing a board tag evicted on every write, with a 60 s lifetime so time-based staleness is re-rendered after expiry. Each fragment gets a strong SHA-256 ETag; conditional cache hits return a bodyless 304 without reaching Neon. `Cache-Control: no-cache` requires revalidation. Backstop refreshes run every 5 minutes while SignalR is connected, every 60 seconds otherwise; reconnect refreshes immediately. Each refresh revalidates headers and expanded offices independently, leaving unchanged markup untouched.
-- Each refetch after `windowUpdated` or `suspensionChanged` waits a random 0–5 s instead of a fixed 1 s, spreading 1,500 requests over 5 s (~300 req/s, all cache hits).
-- The backend coalesces broadcasts: at most one per window every 5 s.
+- Refetches after `windowUpdated`, `suspensionChanged` or `boardChanged` wait a random 0–5 s to spread client requests; the first cache miss renders the fragment, subsequent requests can use the output cache.
+- The backend coalesces per-window `windowUpdated` broadcasts to at most one every 5 s. Admin office/window/settings changes and bulk status posts emit `boardChanged`.
 - The suspension poller keeps the seen `ExternalId`s in memory after its first load, so it touches Neon only to insert a new suspension.
 
 ### 3.3 Database: Neon PostgreSQL (D13)
 
-- Npgsql EF Core provider; regenerate migrations, including the Identity tables.
+- Npgsql EF Core provider and committed migrations, including the Identity tables.
 - Local development and CI use a `postgres:17` container; see [setup.md](setup.md) and the CI workflow.
 - Unique office and window names use `citext` for case-insensitive comparisons.
 - Timestamps use `timestamptz` (UTC), device hashes use `character(64)` and service days use `date`; see [data-model.md](data-model.md).
 - Neon's pooled connection string with small EF pool sizes.
+- Production contains 79 offices and 360 windows from a one-off import of `data/pup-main-offices.json`; the app does not load that file at runtime. See [data mapping](../data/README.md). Development still seeds only 2 offices and 4 windows.
 
 ### 3.4 Render sleeps when idle
 
@@ -154,7 +153,7 @@ Render auto-deploys from `main` only after GitHub checks (CI `build-test`) pass;
 7. Roll back: redeploy the previous Render deploy in the dashboard; restore the Neon branch if a migration was destructive. Check schema compatibility before rollback.
 8. **Before launch and before each storm:** confirm `/healthz` on the actual Render host returns `ok`, every published link (status page, student council page, social posts, README) and the printed QR codes point to that Render URL, and the Vercel CDN Requests alert is set at 70%; an alert can fire within minutes of a write storm. If Vercel reaches its quota, post on the status page directing remaining vercel.app users to the Render URL.
 
-Secrets live only in Render environment variables: the pooled Neon runtime connection string, direct migration connection string, `Device__Salt`, and `Seed__AdminEmail` / `Seed__AdminPassword` for the first production admin (a strong password, never the README demo one; removed after the first sign-in).
+Runtime secrets live only in Render environment variables: the pooled Neon connection string, direct migration connection string and `Device__Salt`. `Seed__AdminEmail` / `Seed__AdminPassword` are bootstrap-only (a strong password, never a demo password); remove both after the first admin can sign in. They are not needed for later deploys or wakes.
 
 For proxy configuration changes, deploy the Vercel project from `vercel/` with `npx vercel --prod`.
 
@@ -193,17 +192,17 @@ Keep any run through a staging Vercel project small: projects in the same Hobby 
    Host=<direct-host>;Database=neondb;Username=neondb_owner;Password=<p>;SSL Mode=Require;Channel Binding=Require
    ```
 
-   Neon's pooler uses transaction-mode PgBouncer; use the direct connection for schema migrations. The migration was applied to Neon once over the direct connection; rerunning reported `No migrations were applied`.
+   Neon's pooler uses transaction-mode PgBouncer; use the direct connection for schema migrations.
 
-3. In the Render dashboard, choose **New → Blueprint**, connect repo `Jimuelle07/IskoCheck`, and use the root `render.yaml`. Fill the `sync: false` environment variables:
+3. For a new service, in the Render dashboard choose **New → Blueprint**, connect repo `Jimuelle07/IskoCheck`, and use the root `render.yaml`. Set the runtime environment variables:
 
    ```text
    ConnectionStrings__DefaultConnection=<pooled Npgsql connection string from step 1>
    MIGRATIONS_CONNECTION=<direct Npgsql connection string from step 2>
    Device__Salt=<generated salt>
-   Seed__AdminEmail=<admin email>
-   Seed__AdminPassword=<strong password, not the README demo one>
    ```
+
+   Only when no admin exists, also set `Seed__AdminEmail` and `Seed__AdminPassword` (a strong password, not a demo password). Remove both after the first successful admin sign-in; do not restore them for routine releases.
 
    The blueprint sets `ASPNETCORE_ENVIRONMENT=Production`. Generate `Device__Salt` with:
 
@@ -222,7 +221,7 @@ Keep any run through a staging Vercel project small: projects in the same Hobby 
 
    Choose project name `iskocheck` and confirm `iskocheck.vercel.app` in project domain settings. If unavailable, use the assigned `*.vercel.app` URL and report it to the team; do not claim the requested domain is configured.
 
-6. Smoke check directly on the actual Render host (`https://iskocheck.onrender.com` unless §7 step 4 assigned another): `/` returns 200; `/hubs/status` connects via WebSockets (101) with long-polling fallback; `/Account/Login` signs in with the seed admin and lands on `/Admin/Offices` on the onrender host; a queue-report POST redirects with a success flash. Also smoke check the informal-sharing proxy at `https://iskocheck.vercel.app`: `/` and a window details page return 200; `/Account/Login` signs in with the seed admin and lands on `/Admin/Offices` on the Vercel host; `/hubs/status` long-polling requests return 200 in browser devtools; a queue report POST redirects with a success flash. On each host, post a status in another browser and confirm it appears within 60 s. Then remove both `Seed__*` variables from Render.
+6. Smoke check directly on the actual Render host (`https://iskocheck.onrender.com` unless step 4 assigned another): `/` returns 200 with collapsed office headers; expanding an office loads its window fragment; `/hubs/status` connects via WebSockets (101) with long-polling fallback; `/Account/Login` signs in as admin and lands on `/Admin/Status` on the onrender host; a queue-report POST redirects with a success flash. Also smoke check the informal-sharing proxy at `https://iskocheck.vercel.app`: `/` and a window details page return 200; admin sign-in lands on `/Admin/Status` without leaving the Vercel host; `/hubs/status` long-polling requests return 200 in browser devtools; a queue-report POST redirects with a success flash. On each host, post a status in another browser and confirm it appears within 60 s. Remove both bootstrap `Seed__*` variables if present.
 
    If the rewrite breaks POSTs or cookies, replace `vercel/vercel.json` with a non-permanent redirect to the actual Render URL and redeploy Vercel; tell users that this fallback exposes the Render host:
 
@@ -236,4 +235,4 @@ Keep any run through a staging Vercel project small: projects in the same Hobby 
    }
    ```
 
-7. Still open, not done by the implementation: print and distribute the QR codes from `docs/assets/qr/` pointing to **https://iskocheck.onrender.com/**; publish that URL on the GitHub Pages status page, student council page, social posts and README, and use it for every published/permanent link; set 70% usage alerts including Vercel CDN Requests (§4); run the k6 load test on staging (§6).
+7. Print and distribute the QR codes from `docs/assets/qr/` pointing to **https://iskocheck.onrender.com/**; use that URL for every published/permanent link (GitHub Pages status page, student council page, social posts and README). Set 70% usage alerts including Vercel CDN Requests (§4), and run the k6 load test on staging (§6).
