@@ -29,8 +29,8 @@ public class OfficeFormViewModelTests
     }
 
     [Theory]
-    [InlineData(-90.0, -180.0)]
-    [InlineData(90.0, 180.0)]
+    [InlineData(14.5959, 121.0040)]
+    [InlineData(14.5999, 121.0130)]
     public void Accepts_coordinates_on_the_boundary(double lat, double lng)
     {
         var model = Valid();
@@ -45,6 +45,7 @@ public class OfficeFormViewModelTests
     [InlineData(-91.0, 121.0)]
     [InlineData(14.5, 180.000001)]
     [InlineData(14.5, -181.0)]
+    [InlineData(14.5, 121.0)]
     public void Rejects_out_of_range_coordinates(double lat, double lng)
     {
         var model = Valid();
@@ -57,7 +58,7 @@ public class OfficeFormViewModelTests
     [Fact]
     public void Rejects_missing_required_fields()
     {
-        var results = Validate(new OfficeFormViewModel());
+        var results = Validate(new OfficeFormViewModel { Latitude = null, Longitude = null });
 
         var failed = results.SelectMany(r => r.MemberNames).ToHashSet();
         Assert.Contains(nameof(OfficeFormViewModel.Name), failed);

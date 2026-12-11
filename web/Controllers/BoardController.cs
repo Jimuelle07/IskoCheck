@@ -60,16 +60,24 @@ public class BoardController : Controller
     private async Task<BoardViewModel> LoadBoardAsync()
     {
         var snapshot = await _loader.LoadAsync();
+        var offices = await _db.Offices.AsNoTracking()
+            .Where(o => o.IsActive)
+            .OrderBy(o => o.SortOrder).ThenBy(o => o.Name)
+            .ToListAsync();
+        var windowsByOffice = snapshot.Windows.ToLookup(w => w.Window.OfficeId);
 
-        var cards = snapshot.Windows.Select(w => new BoardCardViewModel
+        return new BoardViewModel
         {
-            WindowId = w.Window.Id,
-            OfficeName = w.Window.Office!.Name,
-            WindowName = w.Window.Name,
-            WindowDescription = w.Window.Description,
-            Status = w.Status
-        }).ToList();
-
-        return new BoardViewModel { Banner = snapshot.Banner, Cards = cards };
+            Banner = snapshot.Banner,
+            OfficeGroups = offices.Select(office => new OfficeGroupViewModel(office.Name,
+                windowsByOffice[office.Id].Select(w => new BoardCardViewModel
+                {
+                    WindowId = w.Window.Id,
+                    OfficeName = office.Name,
+                    WindowName = w.Window.Name,
+                    WindowDescription = w.Window.Description,
+                    Status = w.Status
+                }).ToList())).ToList()
+        };
     }
 }

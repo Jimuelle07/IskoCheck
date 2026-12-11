@@ -1,4 +1,5 @@
 @using System.Globalization
+@using IskoCheck.Web.Services
 @model OfficePinViewModel
 @{
     ViewData["Title"] = "Place pin";
@@ -14,6 +15,7 @@
         <div class="ic-card">
             <p id="pin-instructions">Drag the marker or edit the coordinates, then save the pin.</p>
             <div id="admin-pin-map" class="mb-3" aria-label="Office pin map" aria-describedby="pin-instructions"
+                 data-bounds="@FormattableString.Invariant($"{CampusBounds.South},{CampusBounds.West},{CampusBounds.North},{CampusBounds.East}")"
                  data-lat="@Model.Latitude.ToString(CultureInfo.InvariantCulture)"
                  data-lng="@Model.Longitude.ToString(CultureInfo.InvariantCulture)"></div>
 

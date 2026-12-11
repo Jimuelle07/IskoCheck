@@ -22,8 +22,8 @@ public class AdminOfficePinTests(DatabaseFixture db)
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
         var html = await page.Content.ReadAsStringAsync();
         Assert.Contains(office.Name, html);
-        Assert.Contains("data-lat=\"14.500000\"", html);
-        Assert.Contains("data-lng=\"121.000000\"", html);
+        Assert.Contains("data-lat=\"14.597900\"", html);
+        Assert.Contains("data-lng=\"121.008500\"", html);
         var token = AntiforgeryHelper.ExtractToken(html, url);
 
         var response = await client.PostAsync(url, new FormUrlEncodedContent(new Dictionary<string, string>
@@ -52,6 +52,7 @@ public class AdminOfficePinTests(DatabaseFixture db)
     [InlineData("-91", "121", "Latitude must be between -90 and 90.")]
     [InlineData("14.5", "181", "Longitude must be between -180 and 180.")]
     [InlineData("14.5", "-181", "Longitude must be between -180 and 180.")]
+    [InlineData("14.5", "121", "Pick a location inside the PUP Main Campus.")]
     public async Task Invalid_coordinates_leave_the_saved_pin_unchanged(string latitude, string longitude, string message)
     {
         using var client = await SignedInClientAsync(Roles.Admin);
@@ -98,13 +99,13 @@ public class AdminOfficePinTests(DatabaseFixture db)
         var response = await PostFormAsync(client, url, url, new()
         {
             ["id"] = other.Id.ToString(), ["OfficeId"] = other.Id.ToString(),
-            ["Latitude"] = "-90", ["Longitude"] = "180"
+            ["Latitude"] = "14.5981", ["Longitude"] = "121.0112"
         });
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var saved = await FindOfficeAsync(office.Id);
-        Assert.Equal(-90m, saved.Latitude);
-        Assert.Equal(180m, saved.Longitude);
+        Assert.Equal(14.5981m, saved.Latitude);
+        Assert.Equal(121.0112m, saved.Longitude);
         await AssertUnchangedAsync(other);
     }
 
@@ -189,7 +190,7 @@ public class AdminOfficePinTests(DatabaseFixture db)
         var office = new Office
         {
             Name = $"Pin office {Guid.NewGuid():N}", Kind = OfficeKind.Other, Building = "Annex",
-            Latitude = 14.5m, Longitude = 121.0m, IsActive = true
+            Latitude = 14.5979m, Longitude = 121.0085m, IsActive = true
         };
         ctx.Offices.Add(office);
         await ctx.SaveChangesAsync();

@@ -150,8 +150,8 @@ public class BoardCardsTests(DatabaseFixture db)
                 Name = $"Office {suffix}",
                 Kind = OfficeKind.Other,
                 Building = "Main",
-                Latitude = 14.5m,
-                Longitude = 121.0m,
+                Latitude = 14.5979m,
+                Longitude = 121.0085m,
                 IsActive = true
             },
             Name = $"Window {suffix}",

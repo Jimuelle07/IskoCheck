@@ -32,22 +32,25 @@ public class BoardPresentationTests
     }
 
     [Fact]
-    public void OfficeGroups_KeepFirstOfficeOrderAndEnumSummaryOrder()
+    public void OfficeGroups_KeepOfficeOrderAndEnumSummaryOrder()
     {
         var board = new BoardViewModel
         {
-            Cards =
+            OfficeGroups =
             [
-                Card("Registrar", DisplayState.Unconfirmed),
-                Card("Cashier", DisplayState.Closed),
-                Card("Registrar", DisplayState.Open),
-                Card("Registrar", DisplayState.Open)
+                new("Registrar", [
+                    Card("Registrar", DisplayState.Unconfirmed),
+                    Card("Registrar", DisplayState.Open),
+                    Card("Registrar", DisplayState.Open)]),
+                new("Cashier", [Card("Cashier", DisplayState.Closed)]),
+                new("New office", [])
             ]
         };
 
         var offices = board.OfficeGroups.ToList();
-        Assert.Equal(["Registrar", "Cashier"], offices.Select(office => office.Name));
-        Assert.Equal(board.Cards.Where(card => card.OfficeName == "Registrar"), offices[0].Windows);
+        Assert.Equal(["Registrar", "Cashier", "New office"], offices.Select(office => office.Name));
+        Assert.Empty(offices[2].Windows);
+        Assert.Empty(offices[2].StateCounts);
         Assert.Equal(
             [new OfficeStateCount(DisplayState.Open, 2), new OfficeStateCount(DisplayState.Unconfirmed, 1)],
             offices[0].StateCounts);

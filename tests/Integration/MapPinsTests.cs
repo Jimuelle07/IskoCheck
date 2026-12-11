@@ -22,7 +22,7 @@ public class MapPinsTests(DatabaseFixture db)
         var single1 = await AddOfficeAsync($"Single A {suffix}", 14.598123m, 121.010456m);
         var single2 = await AddOfficeAsync($"Single B {suffix}", 14.597000m, 121.011000m);
         var twoWindows = await AddOfficeAsync($"Two windows {suffix}", 14.596500m, 121.009500m);
-        var inactive = await AddOfficeAsync($"Inactive {suffix}", 14.5m, 121.0m, isActive: false);
+        var inactive = await AddOfficeAsync($"Inactive {suffix}", 14.5979m, 121.0085m, isActive: false);
 
         await AddWindowAsync(single1, "Window 1");
         await AddWindowAsync(single2, "Window 1");

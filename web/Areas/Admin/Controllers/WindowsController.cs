@@ -187,7 +187,7 @@ public class WindowsController : Controller
 
         window.IsActive = isActive;
         await _db.SaveChangesAsync();
-        await _broadcast.InvalidateBoardAsync();
+        await _broadcast.BoardChangedAsync();
 
         return RedirectToAction(nameof(Index));
     }
@@ -204,7 +204,7 @@ public class WindowsController : Controller
         try
         {
             await _db.SaveChangesAsync();
-            await _broadcast.InvalidateBoardAsync();
+            await _broadcast.BoardChangedAsync();
             return true;
         }
         catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
