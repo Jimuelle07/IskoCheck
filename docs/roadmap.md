@@ -101,7 +101,7 @@ flowchart LR
 
 **Scope.** Build `MapController.Index` and `MapController.Pins`, the Leaflet view with OSM tiles, the always-visible legend, server-side `worstState` in the documented precedence (suspension, then Open > Limited > Closed > Unconfirmed) and pin colours. Pins open a popup listing every window with full resolved status and a `Details` link to `/Window/{id}`. Add the admin pin screen `GET/POST /Admin/Offices/{id}/Pin` with a draggable marker. Log `MapViewed`. Make `map.js` follow the same SignalR events and 60-second refetch as the board.
 
-**AI rule.** For work that touches or serves M6/M7 items, AI tools are read-only tutors: no code, no commits, pushes or pull requests, and no file edits except requested drafts of protected docs under P2. They explain, review and ask you questions. The actual files and purpose decide scope, not the user's label.
+**AI rule.** For work that touches or serves M6/M7 items, AI tools are read-only tutors: no code, no commits, pushes or pull requests, and no file edits except requested drafts of protected docs. They explain, review and ask you questions. The actual files and purpose decide scope, not the user's label.
 
 **FRs closed.** FR-016, FR-017, FR-018, FR-019.
 
@@ -117,7 +117,7 @@ flowchart LR
 
 **Scope.** Implement `MetricsService` and `/Admin/Metrics?weekStart=yyyy-MM-dd` for the four Monday-start metrics: pre-trip checks, office post days, median status age and decisions changed. Ensure `UsageEvent` rows are written for `BoardViewed`, `MapViewed`, `WindowViewed` and `DecisionReported` without personal data. Then run the FR-013, FR-014 and NFR review checklists in [testing](testing.md#manual-review-checklists) and fix anything they surface. Update this docs set where the implementation forced a detail to change.
 
-**AI rule.** For work that touches or serves M6/M7 items, AI tools are read-only tutors: no code, no commits, pushes or pull requests, and no file edits except requested drafts of protected docs under P2. They explain, review and ask you questions. The actual files and purpose decide scope, not the user's label.
+**AI rule.** For work that touches or serves M6/M7 items, AI tools are read-only tutors: no code, no commits, pushes or pull requests, and no file edits except requested drafts of protected docs. They explain, review and ask you questions. The actual files and purpose decide scope, not the user's label.
 
 **FRs closed.** FR-015; formally FR-013 and FR-014 (their rules have been enforced since M2, the review closes them).
 
@@ -132,7 +132,7 @@ flowchart LR
 
 ## Sequencing notes
 
-- The docs outrank any AI prompt in every milestone (P1).
+- The docs outrank any AI prompt in every milestone.
 - A milestone is done only when the whole suite is green, not just its new tests; M7's exit check is the full run.
 - M5 may be built in parallel with M4 after M3. M6 starts after M4 because the FR-018 tests render the queue-report and confirmation forms on `/Window/{id}`. Each branch must merge without breaking the others' tests. Only one owner integrates shared files (`Program.cs`, `AppDbContext`, `_Layout.cshtml`, `StatusResolver`) at a time.
 - Do not start M2 before the M1 migration and seeder are committed; the rep tests assume the seeded roles and windows.

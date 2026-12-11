@@ -14,7 +14,7 @@ Build docs for IskoCheck, an ASP.NET Core MVC app (.NET 10, PostgreSQL 17) that 
 | [testing.md](testing.md) | Test strategy, named tests mapped to FRs, manual review checklists. |
 | [roadmap.md](roadmap.md) | Build milestones M0–M7 with scope, FRs closed and exit checks. |
 | [deployment.md](deployment.md) | In effect (D13, D15, D16): free-tier deployment on Render, Vercel and Neon, worst-case sizing, quotas, runbook, load test and one-time production setup. |
-| [ai-policy.md](ai-policy.md) | How the team may use AI: allowed explanations and reviews, disclosure, the precedence rule (P1), docs authority (P2: AI may draft docs; drafts count only after a PR into `dev` or `main` whose final head commit was either pushed by `@Jimuelle07` himself, shown as his push in the PR timeline, or approved by `@Jimuelle07` in a GitHub review of that exact commit is merged; commit author or committer names and emails never count, because anyone can set them), and M6/M7 read-only tutor mode (R1–R6). |
+| [ai-policy.md](ai-policy.md) | AI usage policy (intentionally empty). |
 
 ## Contributing
 
