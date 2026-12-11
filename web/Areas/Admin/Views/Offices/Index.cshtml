@@ -37,7 +37,11 @@
                 <tr>
                     <td>
                         <div class="text-break">@o.Name</div>
-                        <div class="small text-body-secondary">@o.Kind · @o.Building</div>
+                        <div class="small text-body-secondary">@o.Kind · @(o.Building ?? "Location not yet confirmed")</div>
+                        @if (o.Latitude is null || o.Longitude is null)
+                        {
+                            <span class="badge text-bg-secondary">Not on map</span>
+                        }
                     </td>
                     <td>@o.SortOrder</td>
                     <td>

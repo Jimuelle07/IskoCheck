@@ -2,10 +2,12 @@ namespace IskoCheck.Web.Services;
 
 public static class CampusBounds
 {
-    public const decimal South = 14.5959m;
-    public const decimal West = 121.0040m;
-    public const decimal North = 14.5999m;
-    public const decimal East = 121.0130m;
+    // Extent of the OpenStreetMap building centroids in data/pup-main-offices.json
+    // plus ~45 m padding. Widen this box if a sourced office lies outside it.
+    public const decimal South = 14.5962m;
+    public const decimal West = 121.0037m;
+    public const decimal North = 14.6000m;
+    public const decimal East = 121.0115m;
     public const decimal CenterLat = (South + North) / 2;
     public const decimal CenterLng = (West + East) / 2;
 

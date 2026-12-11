@@ -13,7 +13,7 @@
 <div class="row mt-4">
     <div class="col-12 col-lg-10 col-xl-8">
         <div class="ic-card">
-            <p id="pin-instructions">Drag the marker or edit the coordinates, then save the pin.</p>
+            <p id="pin-instructions">Drag the marker or edit the coordinates, then save the pin. Offices without a pin start at the campus centre; confirm the office's location before saving.</p>
             <div id="admin-pin-map" class="mb-3" aria-label="Office pin map" aria-describedby="pin-instructions"
                  data-bounds="@FormattableString.Invariant($"{CampusBounds.South},{CampusBounds.West},{CampusBounds.North},{CampusBounds.East}")"
                  data-lat="@Model.Latitude.ToString(CultureInfo.InvariantCulture)"
