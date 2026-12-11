@@ -1,0 +1,28 @@
+@model PostStatusInputModel
+@{
+    var bulk = Model.ServiceWindowId == 0;
+    var prefix = bulk ? "all" : $"window-{Model.ServiceWindowId}";
+}
+<form method="post" asp-action="@(bulk ? "All" : "Window")" asp-route-officeId="@ViewContext.RouteData.Values["officeId"]" class="d-flex flex-wrap gap-3 align-items-end">
+    <input asp-for="ServiceWindowId" type="hidden" id="@prefix-window-id" />
+    <div>
+        <label for="@prefix-state" class="form-label">Status</label>
+        <select asp-for="State" id="@prefix-state" class="form-select" required>
+            <option value="">Choose status</option>
+            @foreach (var state in Enum.GetValues<WindowState>())
+            {
+                <option value="@state">@state</option>
+            }
+        </select>
+    </div>
+    <div class="flex-grow-1">
+        <label for="@prefix-note" class="form-label">Note (optional)</label>
+        <input asp-for="Note" id="@prefix-note" class="form-control" maxlength="140" autocomplete="off" />
+        <div class="form-text">Optional. Plain text, up to 140 characters.</div>
+    </div>
+    <div class="form-check mb-2">
+        <input asp-for="CutoffReached" id="@prefix-cutoff" class="form-check-input" />
+        <label for="@prefix-cutoff" class="form-check-label">Queue cut-off reached</label>
+    </div>
+    <button class="btn btn-brand mb-1" type="submit">@(bulk ? "Set all windows" : "Post status")</button>
+</form>

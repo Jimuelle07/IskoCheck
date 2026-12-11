@@ -53,6 +53,15 @@ public class SuspensionTests(DatabaseFixture db)
             Assert.Contains("10 min ago", bannerHtml);
             Assert.Contains($"href=\"{suspension.SourceUrl}\"", bannerHtml);
 
+            int officeId;
+            using (var scope = db.Factory.Services.CreateScope())
+            {
+                officeId = await scope.ServiceProvider.GetRequiredService<AppDbContext>()
+                    .ServiceWindows.Where(w => w.Id == windowId).Select(w => w.OfficeId).SingleAsync();
+            }
+            await db.ResetBoardCacheAsync();
+            html = await client.GetStringAsync($"/Board/Office/{officeId}");
+
             Assert.DoesNotContain("window-card state-open", html);
             Assert.DoesNotContain("window-card state-limited", html);
             Assert.DoesNotContain("<p class=\"office-state\">Open</p>", html);

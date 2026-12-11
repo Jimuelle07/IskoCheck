@@ -161,7 +161,8 @@ app.UseRouting();
 app.Use(async (context, next) =>
 {
     if (!HttpMethods.IsGet(context.Request.Method) ||
-        !context.Request.Path.Equals("/Board/Cards", StringComparison.OrdinalIgnoreCase) ||
+        !(context.Request.Path.Equals("/Board/Cards", StringComparison.OrdinalIgnoreCase) ||
+          context.Request.Path.StartsWithSegments("/Board/Office", StringComparison.OrdinalIgnoreCase)) ||
         !context.Request.Headers.ContainsKey("If-None-Match"))
     {
         await next(context);

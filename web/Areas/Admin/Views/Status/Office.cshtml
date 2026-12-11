@@ -1,0 +1,46 @@
+@model OfficeStatusViewModel
+@{
+    ViewData["Title"] = $"Update status · {Model.Office.Name}";
+}
+
+<a asp-action="Index" class="btn btn-outline-brand mb-3">All offices</a>
+<h1 class="h2 fw-bold">@Model.Office.Name</h1>
+<p class="text-body-secondary">@Model.Windows.Count active @(Model.Windows.Count == 1 ? "window" : "windows"). Current statuses match the public board, including service hours and suspensions.</p>
+@if (TempData["StatusMessage"] is string message)
+{
+    <div class="alert alert-success" role="status">@message</div>
+}
+@if (TempData["StatusError"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+@if (Model.Windows.Count == 0)
+{
+    <p>No active windows to update. <a asp-controller="Windows" asp-action="Index" asp-route-officeId="@Model.Office.Id">Manage windows</a></p>
+}
+else
+{
+    <section class="ic-card p-3 mb-4" aria-labelledby="set-all-heading">
+        <h2 id="set-all-heading" class="h5">Set all windows</h2>
+        <p>This posts the same status to every active window in this office.</p>
+        <partial name="_PostForm" model="new PostStatusInputModel()" />
+    </section>
+    <h2 class="h4 mb-3">Individual windows</h2>
+    @foreach (var resolved in Model.Windows)
+    {
+        var status = resolved.Status;
+        <section class="ic-card p-3 mb-3" aria-labelledby="window-@resolved.Window.Id-heading">
+            <h3 id="window-@resolved.Window.Id-heading" class="h5">@resolved.Window.Name</h3>
+            <p><strong>@status.Label</strong> · @status.AgeText</p>
+            @if (!string.IsNullOrEmpty(status.Note))
+            {
+                <p>@status.Note</p>
+            }
+            @if (status.CutoffReached)
+            {
+                <p>@WindowStatusView.CutoffBadgeText</p>
+            }
+            <partial name="_PostForm" model="new PostStatusInputModel { ServiceWindowId = resolved.Window.Id }" />
+        </section>
+    }
+}

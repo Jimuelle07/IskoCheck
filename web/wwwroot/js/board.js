@@ -14,7 +14,10 @@
   const expand = document.getElementById('board-expand');
   const backToTop = document.querySelector('.back-to-top');
   const tools = document.querySelector('.board-tools');
-  const desktop = matchMedia('(min-width: 992px)');
+  const officeFragments = new Map();
+  const officeQueue = [];
+  let officeRequests = 0;
+  let officeGeneration = 0;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const wideControls = matchMedia('(min-width: 576px)');
   const synonyms = {};
@@ -135,20 +138,21 @@
     groups = [...container.querySelectorAll('.office-group')].map(element => ({
       element,
       slug: element.dataset.slug,
+      url: element.dataset.officeUrl,
       toggle: element.querySelector('.office-toggle'),
       list: element.querySelector('.window-list'),
-      words: searchWords(element.dataset.office),
-      cards: [...element.querySelectorAll('.window-card')].map(cardElement => ({
-        element: cardElement,
-        words: searchWords(`${element.dataset.office} ${cardElement.dataset.search}`)
-      }))
+      words: searchWords(`${element.dataset.office} ${element.dataset.search}`),
+      states: element.dataset.states.split(' '),
+      cards: [],
+      loaded: false
     }));
     for (const group of groups) {
-      // The server renders a span so every office remains open without JavaScript.
+      // Keep a real fragment link in the server markup for visitors without JavaScript.
       const toggle = document.createElement('button');
       toggle.type = 'button';
       toggle.className = 'office-toggle';
       toggle.setAttribute('aria-controls', group.list.id);
+      toggle.setAttribute('aria-expanded', 'false');
       toggle.append(...group.toggle.childNodes);
       group.toggle.replaceWith(toggle);
       group.toggle = toggle;
@@ -156,9 +160,96 @@
     rebuildJumpList();
   }
 
-  function setOfficeExpanded(group, open, remember = false) {
+  function queueOfficeRequest(work) {
+    return new Promise((resolve, reject) => {
+      officeQueue.push({ work, resolve, reject });
+      drainOfficeQueue();
+    });
+  }
+
+  function drainOfficeQueue() {
+    while (officeRequests < 4 && officeQueue.length) {
+      const { work, resolve, reject } = officeQueue.shift();
+      officeRequests++;
+      Promise.resolve().then(work).then(resolve, reject).finally(() => {
+        officeRequests--;
+        drainOfficeQueue();
+      });
+    }
+  }
+
+  function filterLoadedCards(group, tokens = searchWords(state.query)) {
+    for (const card of group.cards) card.element.hidden = !matchesSearch(card, tokens);
+  }
+
+  function renderOffice(group, fragment) {
+    group.list.innerHTML = fragment.html;
+    group.cards = [...group.list.querySelectorAll('.window-card')].map(element => ({
+      element,
+      words: searchWords(`${group.element.dataset.office} ${element.dataset.search}`)
+    }));
+    group.loaded = true;
+    group.renderedHtml = fragment.html;
+    filterLoadedCards(group);
+  }
+
+  async function loadOffice(group, revalidate = false) {
+    let fragment = officeFragments.get(group.url);
+    if (!fragment) {
+      fragment = { html: null, etag: null, pending: null, generation: -1 };
+      officeFragments.set(group.url, fragment);
+    }
+    if (fragment.html !== null && !group.loaded) renderOffice(group, fragment);
+    if (fragment.html !== null && !revalidate && fragment.generation === officeGeneration) return;
+    if (!group.loaded) {
+      const loading = document.createElement('p');
+      loading.className = 'small text-muted';
+      loading.setAttribute('role', 'status');
+      loading.textContent = 'Loading windows…';
+      group.list.replaceChildren(loading);
+    }
+    try {
+      // A refresh must follow an earlier in-flight load, not reuse its pre-event result.
+      if (revalidate && fragment.pending) await fragment.pending;
+      if (!fragment.pending) {
+        fragment.pending = queueOfficeRequest(async () => {
+          const generation = officeGeneration;
+          const response = await fetch(group.url, {
+            cache: 'no-store',
+            headers: fragment.etag ? { 'If-None-Match': fragment.etag } : {}
+          });
+          if (response.status !== 304) {
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            fragment.html = await response.text();
+            fragment.etag = response.headers.get('ETag');
+          }
+          fragment.generation = generation;
+        }).finally(() => { fragment.pending = null; });
+      }
+      await fragment.pending;
+      if (group.element.isConnected && group.renderedHtml !== fragment.html) {
+        renderOffice(group, fragment);
+      }
+    } catch (error) {
+      if (!group.element.isConnected || group.loaded) return;
+      const message = document.createElement('p');
+      message.className = 'small text-muted';
+      message.setAttribute('role', 'status');
+      message.append('Could not load windows. ');
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'toolbar-link';
+      retry.textContent = 'Try again';
+      retry.addEventListener('click', () => loadOffice(group));
+      message.append(retry);
+      group.list.replaceChildren(message);
+    }
+  }
+
+  function setOfficeExpanded(group, open, remember = false, load = true) {
     group.toggle.setAttribute('aria-expanded', String(open));
     group.list.hidden = !open;
+    if (open && load && !group.element.hidden) void loadOffice(group);
     if (!remember) return;
     expansion[group.slug] = open;
     filteredExpansion[group.slug] = open;
@@ -225,8 +316,7 @@
   function syncAvailableControls() {
     const suspended = radios.find(radio => radio.value === 'suspended');
     const showSuspended = state.status === 'suspended' ||
-      groups.some(group => group.cards.some(card =>
-        card.element.classList.contains('state-suspended')));
+      groups.some(group => group.states.includes('suspended'));
     suspended.hidden = !showSuspended;
     suspended.nextElementSibling.hidden = !showSuspended;
     bar.querySelector('.board-filter-controls').hidden = !groups.length;
@@ -242,31 +332,22 @@
     expand.textContent = anyCollapsed ? 'Expand all' : 'Collapse all';
   }
 
-  function filterOffice(group, tokens, active) {
-    let count = 0;
-    for (const card of group.cards) {
-      const matches = matchesSearch(card, tokens);
-      card.element.hidden = !matches;
-      if (matches) count++;
-    }
-    const visible = count > 0 || (group.cards.length === 0 && !state.status &&
-      tokens.every(token => matchesToken(token, group.words)));
-    group.element.hidden = !visible;
-    const countLabel = count === 1 ? 'window' : 'windows';
-    group.element.querySelector('.office-count').textContent = `${count} ${countLabel}`;
-    group.element.querySelector('.office-summary').hidden = active;
-    let open = expansion[group.slug] ?? desktop.matches;
-    if (active && visible) open = filteredExpansion[group.slug] ?? true;
-    setOfficeExpanded(group, open);
-    return visible ? 1 : 0;
-  }
-
-  function applyFilters() {
+  function applyFilters(load = true) {
     const tokens = searchWords(state.query);
-    const active = tokens.length > 0 || !!state.status;
-    let shown = 0;
-    for (const group of groups) shown += filterOffice(group, tokens, active);
-    renderEmptyMessage(shown, tokens);
+    const visible = groups.filter(group =>
+      (!state.status || group.states.includes(state.status)) &&
+      tokens.every(token => matchesToken(token, group.words)));
+    const matches = new Set(visible);
+    const autoExpand = tokens.length > 0 && visible.length <= 10;
+    for (const group of groups) {
+      group.element.hidden = !matches.has(group);
+      filterLoadedCards(group, tokens);
+      const open = autoExpand && matches.has(group)
+        ? filteredExpansion[group.slug] ?? true
+        : expansion[group.slug] ?? false;
+      setOfficeExpanded(group, open, false, load);
+    }
+    renderEmptyMessage(visible.length, tokens);
     syncAvailableControls();
     syncExpandLabel();
   }
@@ -286,6 +367,8 @@
       url: location.pathname + location.search,
       scrollY,
       expanded: groups.filter(group => !group.list.hidden).map(group => group.slug),
+      officeSlug: groups.find(group => group.cards.some(card =>
+        card.element.dataset.windowId === windowId))?.slug,
       windowId
     });
   }
@@ -309,14 +392,21 @@
   async function restoreBoardPosition() {
     const saved = readSessionValue('ic-board-return');
     if (!saved || saved.url !== location.pathname + location.search || saved.scrollY == null) return;
+    const loads = [];
     if (Array.isArray(saved.expanded)) {
       for (const group of groups) {
-        setOfficeExpanded(group, saved.expanded.includes(group.slug));
+        const open = saved.expanded.includes(group.slug) || group.slug === saved.officeSlug;
+        setOfficeExpanded(group, open);
+        if (open) loads.push(loadOffice(group));
       }
     }
-    const clickedGroup = groups.find(group =>
+    await Promise.all(loads);
+    const clickedGroup = groups.find(group => group.slug === saved.officeSlug ||
       group.cards.some(card => card.element.dataset.windowId === saved.windowId));
-    if (clickedGroup) setOfficeExpanded(clickedGroup, true);
+    if (clickedGroup) {
+      setOfficeExpanded(clickedGroup, true);
+      await loadOffice(clickedGroup);
+    }
     syncExpandLabel();
     if (document.readyState !== 'complete') {
       await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
@@ -358,18 +448,28 @@
     syncExpandLabel();
   }
 
-  function jumpToOffice() {
-    const group = groups.find(item => item.slug === jump.value);
-    if (!group) return;
+  async function revealOffice(group) {
     if (group.element.hidden) updateFilters('', '');
     setOfficeExpanded(group, true, true);
+    await loadOffice(group);
     group.element.scrollIntoView({
       block: 'start',
       behavior: reducedMotion.matches ? 'instant' : 'smooth'
     });
     group.toggle.focus({ preventScroll: true });
     syncExpandLabel();
+  }
+
+  function jumpToOffice() {
+    const group = groups.find(item => item.slug === jump.value);
+    if (group) void revealOffice(group);
     jump.value = '';
+  }
+
+  function revealHashOffice() {
+    const group = groups.find(item => `#office-${item.slug}` === location.hash);
+    if (group) void revealOffice(group);
+    return !!group;
   }
 
   let cardsEtag = null;
@@ -379,13 +479,18 @@
       cache: 'no-store',
       headers: cardsEtag ? { 'If-None-Match': cardsEtag } : {}
     });
-    if (response.status === 304) return;
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const etag = response.headers.get('ETag');
-    container.innerHTML = await response.text();
-    indexCards();
-    applyFilters();
-    cardsEtag = etag;
+    if (!response.ok && response.status !== 304) throw new Error(`HTTP ${response.status}`);
+    officeGeneration++;
+    if (response.status !== 304) {
+      const html = await response.text();
+      for (const group of groups) expansion[group.slug] = !group.list.hidden;
+      container.innerHTML = html;
+      indexCards();
+      applyFilters(false);
+      cardsEtag = response.headers.get('ETag');
+    }
+    await Promise.all(groups.filter(group => !group.element.hidden && !group.list.hidden)
+      .map(group => loadOffice(group, true)));
   }
 
   for (const input of [search, sidebarSearch].filter(Boolean)) {
@@ -401,7 +506,6 @@
   expand.addEventListener('click', toggleAllOffices);
   jump.addEventListener('change', jumpToOffice);
   wideControls.addEventListener('change', placeJump);
-  desktop.addEventListener('change', applyFilters);
   new ResizeObserver(() => {
     document.documentElement.style.setProperty('--board-bar-height', `${bar.offsetHeight + 12}px`);
   }).observe(bar);
@@ -414,13 +518,14 @@
     const filters = readFiltersFromUrl();
     updateFilters(filters.query, filters.status);
   });
+  window.addEventListener('hashchange', revealHashOffice);
 
   placeJump();
   indexCards();
   syncControls();
   applyFilters();
   syncUrl();
-  restoreBoardPosition();
+  if (!revealHashOffice()) void restoreBoardPosition();
   syncScrollControls();
   window.iskoStatusRefresh(refreshCards, () => Math.random() * 5000);
 })();
