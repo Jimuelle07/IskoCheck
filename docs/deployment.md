@@ -23,7 +23,7 @@ Goal: run IskoCheck at **₱0** (BR-07, R-06), sized for the agreed worst case. 
 
 There is no separate frontend. The app renders every page from its Razor views and serves `wwwroot` (CSS, JS, images) itself, exactly as `dotnet run` does locally. Pages, cookies, POSTs and SignalR share the public Vercel origin, so the device cookie, antiforgery tokens and staff login cookie remain first-party.
 
-Vercel external rewrites forward with the Render host. The app emits only relative redirects so navigation stays on `iskocheck.vercel.app`; `Program.cs` makes cookie login and access-denied redirects relative. WebSockets do not pass the rewrite and SSE is buffered, so SignalR uses long polling only on the `*.vercel.app` host; localhost and direct Render access allow WebSockets | LongPolling. The 80 s long-poll timeout ends under the 100 s Render edge / 120 s Vercel proxied-request timeout. The existing 60 s refresh poll remains the correctness backstop.
+Vercel external rewrites forward with the Render host. The app emits only relative redirects so navigation stays on `iskocheck.vercel.app`; `Program.cs` makes cookie login and access-denied redirects relative. WebSockets do not pass the rewrite and SSE is buffered, so SignalR uses long polling only on the `*.vercel.app` host; localhost and direct Render access allow WebSockets | LongPolling. The 80 s timeout applies to every long poll on all hosts, ending under the SignalR JS client's 100 s poll timeout and Vercel's 120 s proxied-request timeout. The existing 60 s refresh poll remains the correctness backstop.
 
 ```mermaid
 flowchart LR
@@ -43,11 +43,11 @@ Agreed: a **typhoon morning** with **5,000 visitors in one hour** and **1,500 us
 | Quantity | Derivation | Value |
 |---|---|---|
 | First page loads | 5,000 / 3,600 s × 3 burst factor | ~4/s |
-| First-visit download | 1 page + Bootstrap, jQuery, SignalR, site CSS and JS, compressed | ~150 KB, ~0.75 GB per storm morning |
+| First-visit download | Measured on `/`: ~20 requests, ~325 KB | ~100k requests, ~1.6 GB per 5,000 visitors |
 | Open board tabs and SignalR connections | agreed concurrency | 1,500 |
 | SignalR long polling when idle | 1,500 ÷ 80 s, excluding negotiation and reconnects | ~19 req/s, ~68k/h |
 | 60 s fallback poll (D3) | 1,500 ÷ 60 s | 25 req/s |
-| Refresh after one write (current code) | all tabs refetch `/Board/Cards` ~1 s after `windowUpdated` | 1,500 requests in ~2 s |
+| Requests per write broadcast | 1,500 poll restarts + up to 1,500 `/Board/Cards` refetches; at most one broadcast per window per 5 s | ≈3,000 |
 | Writes | reports, confirmations, decisions | 1–3/s at peak |
 
 ## 2. Free limits against the worst case
@@ -55,7 +55,7 @@ Agreed: a **typhoon morning** with **5,000 visitors in one hour** and **1,500 us
 | Service | Free limit | Worst-case use | Verdict | At the limit |
 |---|---|---|---|---|
 | **Render Free** | [750 instance-hours/month](https://render.com/docs/free), 512 MB RAM, 0.1 CPU; sleeps after 15 min without inbound traffic; ~1 min cold start | One always-on instance uses ≤744 h/month; long polling adds ~19 req/s before refreshes | Instance-hours fit; peak CPU/RAM require §6 | Free services suspend when the workspace exhausts its hours |
-| **Vercel Hobby** | [Free, non-commercial use](https://vercel.com/docs/plans/hobby); [CDN Requests 1,000,000/month, Fast Origin Transfer 10 GB/month, Fast Data Transfer 100 GB/month](https://vercel.com/docs/limits); every proxied request/response counts | 80 s long polls: 1,500 open tabs ≈ 19 req/s ≈ 68k/h; 60 s refresh: 90k/h; 5,000 first loads × ~12 requests: ~60k; plus ~3,000 requests per broadcast → roughly 220k+ per storm hour, so ~4 storm hours exhaust the month | Fits normal low traffic; **does not fit the agreed worst case** | The vercel.app URL stops for up to 30 days; bypass Vercel using the direct Render URL (§4) |
+| **Vercel Hobby** | [Free, non-commercial use](https://vercel.com/docs/plans/hobby); [CDN Requests 1,000,000/month, Fast Origin Transfer 10 GB/month, Fast Data Transfer 100 GB/month](https://vercel.com/docs/limits) | ≈260k requests/h before broadcasts (67.5k polls + 90k refresh + 100k first loads), plus 3,000 × broadcasts/h. Runway: 1M ÷ (260k + 3,000 × broadcasts per hour) ≈3.8 h with no writes, ~2.3 h at one broadcast/min, ~25 min with one window broadcasting every 5 s | Normal traffic fits only up to ~13 tabs open around the clock (~43 tabs over 10 h service days, 22 days/month); **does not fit the agreed worst case**. CDN Requests is the binding limit: static files are edge-cached; whether rewrites count toward Fast Origin Transfer is unconfirmed | The whole Hobby team (every project) pauses for at least 30 days and [must be restored manually](https://vercel.com/kb/guide/why-is-my-account-deployment-blocked); bypass Vercel using the direct Render URL (§4) |
 | **Neon Free** | 100 CU-hours, 1 GB storage, 5 GB egress per month; scales to zero after 5 min idle | Uncached, the 60 s poll keeps it awake all service hours: 0.25 CU × 16 h × 30 days ≈ **120 CU-hours, over the limit**. With the output cache (§3.2) it wakes only for writes and cache misses: ≈ 0.25 × 10 h × 22 days ≈ **55 CU-hours** | Fits **only with the cache** | Compute suspended until the next billing cycle |
 
 Rejected option: Railway Free's $1 monthly credit is too small for an app using ~250 MB RAM around the clock (~$2.50/month before egress).
@@ -108,8 +108,9 @@ The campus map (F-007) uses OpenStreetMap tiles ([D6](decisions.md#d6-leaflet-wi
 
 Vercel forwards requests to Render; it does not provide an app fallback when Render or Neon is unavailable.
 
-- A static status page on **GitHub Pages** ("IskoCheck is over capacity or down. Check official PUP channels for suspensions."), linked from the QR tarpaulins, the student council page and the app footer. Publish the direct **https://iskocheck.onrender.com** URL there so users can bypass Vercel when its quota is exhausted; this cannot bypass a Render or Neon outage.
-- Monitor Render instance-hours, Vercel CDN Requests and transfer, and Neon CU-hours; alerts at 70% go to the team, who post on the status page. Set a Vercel CDN Requests usage alert at 70% of the monthly 1,000,000 cap.
+- A static status page on **GitHub Pages** ("IskoCheck is over capacity or down. Check official PUP channels for suspensions."), linked from the QR tarpaulins, the student council page and the app footer. Publish the direct **https://iskocheck.onrender.com** URL there **before a storm**, not after a usage alert, so users can bypass Vercel when its quota is exhausted; this cannot bypass a Render or Neon outage. Cookies are host-scoped: users on the fallback get a new device id and staff must sign in again.
+- Monitor Render instance-hours, Vercel CDN Requests and transfer, and Neon CU-hours; alerts at 70% go to the team, who post on the status page. Set a Vercel CDN Requests usage alert at 70% of the monthly 1,000,000 cap; it can fire within minutes of a write storm.
+- After the pause, [request restoration from Vercel](https://vercel.com/kb/guide/why-is-my-account-deployment-blocked): the whole Hobby team must wait at least 30 days and does not resume on its own.
 
 ## 5. Release runbook
 
@@ -122,7 +123,7 @@ Render auto-deploys from `main` only after GitHub checks (CI `build-test`) pass;
 5. Confirm Render's `/healthz` returns `ok`.
 6. Smoke check through `https://iskocheck.vercel.app`: `/`, a window details page, staff sign-in at `/Account/Login` without leaving the Vercel host, `/hubs/status` long-polling requests returning 200, and a queue report POST with a success flash. A status posted in another browser must appear within 60 s.
 7. Roll back: redeploy the previous Render deploy in the dashboard; restore the Neon branch if a migration was destructive. Check schema compatibility before rollback.
-8. Confirm the GitHub Pages status page publishes **https://iskocheck.onrender.com** and the Vercel CDN Requests alert is set at 70%. If Vercel reaches its quota, direct users to this URL to bypass the proxy; check Render's `/healthz` first.
+8. Before a storm, confirm the GitHub Pages status page publishes **https://iskocheck.onrender.com** and the Vercel CDN Requests alert is set at 70%; the alert can fire within minutes of a write storm. If Vercel reaches its quota, check Render's `/healthz`, then direct users to this URL; users get a new device id and staff must sign in again. After the pause of at least 30 days, [request restoration from Vercel](https://vercel.com/kb/guide/why-is-my-account-deployment-blocked); the team does not resume on its own.
 
 Secrets live only in Render environment variables: the pooled Neon runtime connection string, direct migration connection string, `Device__Salt`, and `Seed__AdminEmail` / `Seed__AdminPassword` for the first production admin (a strong password, never the README demo one; removed after the first sign-in).
 

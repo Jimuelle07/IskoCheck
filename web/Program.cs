@@ -173,7 +173,7 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Board}/{action=Index}/{id?}");
 
-// Long polls end under the 100 s Render edge / 120 s Vercel proxied-request timeout.
+// Long polls end under the SignalR JS client's 100 s poll timeout and Vercel's 120 s proxied-request timeout.
 app.MapHub<StatusHub>("/hubs/status", o => o.LongPolling.PollTimeout = TimeSpan.FromSeconds(80));
 
 
