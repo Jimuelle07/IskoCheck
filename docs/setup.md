@@ -1,8 +1,6 @@
 # Local setup
 
-Everything runs local-first on a developer machine against PostgreSQL 17; no cloud service is needed to build, run or test. Production uses Render, Vercel and Neon (see [D13](decisions.md#d13-database-on-postgresql-neon) and [D15](decisions.md#d15-free-tier-hosting-on-render-behind-a-vercel-rewrite)). Follow the first-time scaffold once per repository, then the after-clone steps on every machine.
-
-For what gets built in which order, see [roadmap.md](roadmap.md). M0 ends when the app runs and the seed admin can log in.
+Everything runs local-first on a developer machine against PostgreSQL 17; no cloud service is needed to build, run or test. Production uses Render and Neon, with Vercel for informal sharing only (see [deployment.md](deployment.md)). Follow the after-clone steps below.
 
 ## Prerequisites
 
@@ -30,103 +28,6 @@ docker exec iskocheck-pg pg_isready -U postgres
 
 The [EF Core MVC product catalog lab](guides/ef-core-mvc-sql-server-2025-guide.pdf) and companion [EF Core MVC slides](guides/ef-core-mvc-slides.pdf) use demo names `CatalogContext` / `Product`; this project keeps `AppDbContext`, `DefaultConnection`, `Data/Migrations` and custom Razor views, without adopting code-generator scaffolding. Database-specific guidance is superseded by D13.
 
-## First-time scaffold (one teammate, once)
-
-Run from the repository root. These commands create the solution that the rest of the docs assume; commit the result before anyone else clones.
-
-### Solution and projects
-
-```powershell
-dotnet new sln -n IskoCheck --format sln
-dotnet new mvc -n IskoCheck.Web -o web --auth None
-dotnet new xunit -n IskoCheck.Tests -o tests
-dotnet sln IskoCheck.sln add web tests
-dotnet add tests reference web
-```
-
-`--format sln` is required: `dotnet new sln` defaults to `slnx` on this SDK, and the team uses the classic `IskoCheck.sln`. `--auth None` keeps the account screens custom MVC views instead of the Identity UI package.
-
-### NuGet packages
-
-Web project:
-
-```powershell
-dotnet add web package Npgsql.EntityFrameworkCore.PostgreSQL
-dotnet add web package Microsoft.EntityFrameworkCore.Design
-dotnet add web package Microsoft.AspNetCore.Identity.EntityFrameworkCore
-dotnet add web package Microsoft.AspNetCore.DataProtection.EntityFrameworkCore
-dotnet add web package System.ServiceModel.Syndication
-dotnet add web package AngleSharp
-```
-
-Test project:
-
-```powershell
-dotnet add tests package Microsoft.AspNetCore.Mvc.Testing
-dotnet add tests package Npgsql.EntityFrameworkCore.PostgreSQL
-dotnet add tests package Microsoft.Extensions.TimeProvider.Testing
-```
-
-The EF Core, Identity and ASP.NET Core packages must resolve to `10.0.x`; `AngleSharp` and `Microsoft.Extensions.TimeProvider.Testing` take the latest stable. Accept the versions written to the `.csproj` files and commit them.
-
-### Local tools
-
-```powershell
-dotnet new tool-manifest
-dotnet tool install dotnet-ef
-dotnet tool install -g Microsoft.Web.LibraryManager.Cli
-```
-
-`dotnet new tool-manifest` writes `.config/dotnet-tools.json`; commit it, so `dotnet tool restore` brings `dotnet-ef` back on every clone. `dotnet-ef` must match the `10.0.x` runtime; if the tool resolves to a newer major version, pin it with `dotnet tool install dotnet-ef --version 10.0.*`.
-
-### Client libraries (LibMan)
-
-Run inside the web project:
-
-```powershell
-Set-Location web
-libman init --default-provider jsdelivr
-libman install leaflet@1.9.4 --provider jsdelivr --destination wwwroot/lib/leaflet --files dist/leaflet.js dist/leaflet.css "dist/images/*"
-libman install "@microsoft/signalr@latest" --provider jsdelivr --destination wwwroot/lib/signalr --files dist/browser/signalr.min.js
-Set-Location ..
-```
-
-This writes `web/libman.json` and installs into `wwwroot/lib/`. Also add Bootstrap 5, jQuery and jQuery validation to `libman.json` (see [D12](decisions.md#d12-libman-for-client-libraries-not-npm)) instead of committing the template's copies. Do not commit `wwwroot/lib/`; add it to `.gitignore`:
-
-```powershell
-Add-Content .gitignore "**/wwwroot/lib/"
-```
-
-On macOS or Linux, use `echo '**/wwwroot/lib/' >> .gitignore` instead.
-
-### Folders
-
-Create the layout described in [architecture.md](architecture.md):
-
-```powershell
-$dirs = @(
-  "web/Controllers",
-  "web/Areas/Admin/Controllers",
-  "web/Areas/Admin/Views",
-  "web/Areas/Rep/Controllers",
-  "web/Areas/Rep/Views",
-  "web/Models",
-  "web/ViewModels",
-  "web/Views",
-  "web/Data/Migrations",
-  "web/Services",
-  "web/Hubs",
-  "web/wwwroot/js"
-)
-$dirs | ForEach-Object { New-Item -ItemType Directory -Force -Path $_ | Out-Null }
-```
-
-macOS or Linux:
-
-```bash
-mkdir -p web/{Controllers,Areas/Admin/{Controllers,Views},Areas/Rep/{Controllers,Views},Models,ViewModels,Views,Data/Migrations,Services,Hubs,wwwroot/js}
-```
-
 ### Local connection string
 
 Edit `web/appsettings.Development.json` so it contains:
@@ -145,25 +46,17 @@ Edit `web/appsettings.Development.json` so it contains:
 }
 ```
 
-This file holds only local development credentials. Initialize user-secrets once; the generated `UserSecretsId` is stored in the `.csproj` and committed:
-
-```powershell
-dotnet user-secrets init --project web
-```
-
-`Seed:AdminEmail`, `Seed:AdminPassword` and `Device:Salt` are set per machine in user-secrets only; see [After clone](#after-clone-everyone).
+This file holds only local development credentials. The web project already has a `UserSecretsId`; set `Seed:AdminEmail`, `Seed:AdminPassword` and `Device:Salt` per machine in user-secrets only; see [After clone](#after-clone-everyone).
 
 The `postgres` password is for the local container only. Never commit shared or production credentials; keep overrides in user-secrets or environment variables and use placeholders in shared commands and screenshots. Neon requires TLS (`SSL Mode=Require`).
 
-### Commit
+## After clone (everyone)
+
+Install LibMan once if it is not already available:
 
 ```powershell
-git add .
-git commit -m "M0: scaffold solution, projects and client libraries"
-git push
+dotnet tool install -g Microsoft.Web.LibraryManager.Cli
 ```
-
-## After clone (everyone)
 
 ### Restore tools and libraries
 
@@ -184,10 +77,10 @@ dotnet user-secrets set "Seed:AdminPassword" "<StrongPass!1>" --project web
 dotnet user-secrets set "Device:Salt" "<random-32-char-string>" --project web
 ```
 
-- `Seed:AdminEmail` / `Seed:AdminPassword` create the first `Admin` account when no admin exists. Identity's default password policy applies: at least 8 characters with an uppercase letter, a lowercase letter, a digit and a symbol.
+- `Seed:AdminEmail` / `Seed:AdminPassword` create the first `Admin` account when no admin exists. Identity's default password policy applies: at least 8 characters with an uppercase letter, a lowercase letter, a digit and a symbol. Once the admin exists, these secrets are no longer needed.
 - `Device:Salt` salts the anonymous `DeviceHash`. Any long random string works; keep it stable, because changing it breaks the 15-minute and one-per-day device limits across restarts. In Development a missing salt falls back to `dev-salt` and logs a warning, but set the secret anyway.
 
-If either seed secret is missing, the app still starts and logs `Seed admin skipped: Seed:AdminEmail/Seed:AdminPassword not set`.
+If either seed secret is missing and no admin exists, the app still starts but skips admin creation.
 
 ### Database
 
@@ -199,7 +92,7 @@ Start the app:
 dotnet run --project web
 ```
 
-Open the URL printed in the console, then log in at `/Account/Login` with the seed admin email and password. The database `IskoCheck` is created on first run.
+Open the URL printed in the console, then log in at `/Account/Login` with the seed admin email and password. Admins land on `/Admin/Status` ("Update status"), where they can select an office and update all active windows or an individual window. The database `IskoCheck` is created on first run; Development seeds 2 offices and 4 windows, not the production directory.
 
 Verify persisted data with `docker exec iskocheck-pg psql -U postgres -d IskoCheck -c 'SELECT * FROM "Offices";'`, or connect pgAdmin to `localhost:5432` as `postgres`, database `IskoCheck`. Confirm the seeded offices appear; after saving an office in the admin screen, run the query again to confirm the saved row. For an override, connect to the same server and database that the app uses.
 
@@ -243,7 +136,7 @@ Find your PC's LAN address with `ipconfig` (Windows) or `ip addr` / `ifconfig` (
 | Restore client libraries | `libman restore` (from `web`) |
 | Rebuild after a model change | add a migration, then run the app or `dotnet ef database update --project web -- --environment Development` |
 
-Integration tests use a separate database named `IskoCheck_Test` on the same PostgreSQL instance; they drop and re-migrate it themselves. See [testing.md](testing.md).
+Integration tests use a separate PostgreSQL database whose name must end in `_Test` (default `IskoCheck_Test`); they drop and re-migrate it themselves. If `ConnectionStrings__DefaultConnection` is set, it must target this test database, never `IskoCheck` or production. See [testing.md](testing.md) for the override command.
 
 ## Troubleshooting
 
@@ -261,7 +154,7 @@ Integration tests use a separate database named `IskoCheck_Test` on the same Pos
 
 **Only PUP is polled.** `appsettings.json` contains only the PUP feed. Enter DepEd and Malacañang announcements manually at `/Admin/Suspensions/Create`. DepEd's national/basic-ed feed is not PUP-specific; PCO returned 403 with an access challenge and its article selector could not be verified. See [D5](decisions.md#d5-suspension-auto-poll-every-10-minutes-plus-add-only-manual-entry).
 
-**`Seed admin skipped: Seed:AdminEmail/Seed:AdminPassword not set` in the log.** Set both user-secrets (`dotnet user-secrets set ... --project web`) and restart the app. The app does not fail; it simply has no admin to log in with.
+**No admin account after startup.** If no admin exists, set both seed user-secrets (`dotnet user-secrets set ... --project web`) and restart. Missing seed secrets do not stop startup and are not needed once an admin exists.
 
 **No offices or windows appear after first run.** Seeding only runs in Development and only when the tables are empty. Check that `ASPNETCORE_ENVIRONMENT` is `Development`, then reset the database and run again.
 
@@ -271,4 +164,4 @@ Integration tests use a separate database named `IskoCheck_Test` on the same Pos
 
 ## Next step
 
-With the app running and the seed admin logged in, M0 is complete. Continue with M1 in [roadmap.md](roadmap.md): entities, `InitialCreate`, `DbSeeder`, and the admin screens for offices, windows, users and settings. The schema those screens edit is in [data-model.md](data-model.md).
+Use `/Admin/Status` to post statuses and `/Admin/Offices` to manage offices and locations. See [testing.md](testing.md) for verification and [data-model.md](data-model.md) for the schema.

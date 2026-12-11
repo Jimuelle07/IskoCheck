@@ -1,5 +1,7 @@
 # IskoCheck
-IskoCheck is a real-time campus status board that lets PUP Sta. Mesa students check whether Registrar and Cashier windows are open, capped, or backed up before leaving home, saving hours of commuting and wasted fare.
+IskoCheck is a real-time status board for all PUP Main Campus offices. Students can check service-window status before travelling, browse the campus map and share queue reports; office representatives and admins can post status updates.
+
+**Live:** https://iskocheck.onrender.com/ — the published URL and QR destination ([D16](docs/decisions.md#d16-published-links-and-qr-codes-point-to-render-not-the-vercel-proxy)). The vercel.app proxy is for informal sharing only.
 
 ## Docs
 
@@ -12,6 +14,7 @@ Technical docs (ASP.NET Core MVC, .NET 10, PostgreSQL 17; Render, Vercel and Neo
 - [Setup](docs/setup.md)
 - [Testing](docs/testing.md)
 - [Roadmap](docs/roadmap.md)
+- [Deployment](docs/deployment.md)
 - [FSD v0.2 (approved)](docs/idea/IskoCheck_FSD_v0.2.pdf)
 - [AI policy](docs/ai-policy.md)
 - [Contributing](CONTRIBUTING.md)
@@ -20,7 +23,7 @@ Reference guides: [EF Core MVC product catalog lab](docs/guides/ef-core-mvc-sql-
 
 ## Quick start
 
-With the prerequisites from [docs/setup.md](docs/setup.md) installed (.NET 10 SDK and Docker for PostgreSQL 17):
+With the prerequisites from [docs/setup.md](docs/setup.md) installed (.NET 10 SDK, Git, Docker for PostgreSQL 17 and the LibMan CLI):
 
 ```
 git clone https://github.com/Jimuelle07/IskoCheck.git && cd IskoCheck
@@ -30,6 +33,8 @@ dotnet user-secrets set "Seed:AdminEmail" "admin@iskocheck.local" --project web
 dotnet user-secrets set "Seed:AdminPassword" "IskoCheck-Demo1!" --project web
 dotnet user-secrets set "Device:Salt" "<random-32-char-string>" --project web
 ```
+
+If `libman` is not installed, run `dotnet tool install -g Microsoft.Web.LibraryManager.Cli` before restoring client libraries.
 
 Before running the app, start PostgreSQL:
 
@@ -47,7 +52,7 @@ dotnet run --project web
 
 Run the tests with `dotnet test`. Integration tests use the `IskoCheck_Test` database on the same instance.
 
-Migrations and seed data apply automatically in Development. Database configuration and troubleshooting are in [docs/setup.md](docs/setup.md).
+In Development, startup applies migrations and seeds two demo offices with four windows when the offices table is empty. The admin account is created from the seed secrets only when no admin exists. Production directory data is imported separately, not app-seeded. Database configuration and troubleshooting are in [docs/setup.md](docs/setup.md).
 
 ### Demo admin login (local only)
 

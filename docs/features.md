@@ -6,8 +6,8 @@ Feature scope (FSD section 5): F-001 office status posting, F-002 public status 
 
 | Feature | Scope | Routes | FRs |
 |---|---|---|---|
-| F-001 | Office status posting | `/Rep`, `POST /Rep/Status/Post` (authenticated) | FR-001, FR-002, FR-003 |
-| F-002 | Public status board | `/`, `/Board/Cards` | FR-004, FR-005 |
+| F-001 | Office status posting | `/Rep`, `POST /Rep/Status/Post`, `/Admin/Status` (authenticated) | FR-001, FR-002, FR-003 |
+| F-002 | Public status board | `/`, `/Board/Cards`, `/Board/Office/{id}` | FR-004, FR-005 |
 | F-003 | Stale-status handling | none (rendering rule) | FR-006 |
 | F-004 | Official suspension override | `/Admin/Suspensions`, `/Admin/Suspensions/Create` (authenticated) | FR-007, FR-008 |
 | F-005 | Student queue reports | `/Window/{id}`, `POST /Window/{id}/QueueReport` | FR-009, FR-010 |
@@ -50,7 +50,7 @@ The UI is built with ASP.NET Core MVC controllers + Razor views; there is no cli
 - `PostedByUserId` = current user id (internal audit only).
 - `RoleLabelSnapshot` = `ServiceWindow.RoleLabel` at post time.
 
-After saving, the server broadcasts `windowUpdated(int serviceWindowId)` on `/hubs/status` and redirects back to `GET /Rep` with a success state.
+After saving through `StatusPostingService`, the server requests a coalesced `windowUpdated(int serviceWindowId)` broadcast on `/hubs/status` and redirects back to `GET /Rep` with a success state.
 
 ### Rules and edge cases
 
@@ -61,6 +61,19 @@ After saving, the server broadcasts `windowUpdated(int serviceWindowId)` on `/hu
 - **No payment fields.** The form has state, note and cut-off only (FR-014).
 - Every POST carries `[ValidateAntiForgeryToken]`; the app-wide rate limiter does not apply to authenticated rep posts, only anonymous posts use policy `public-post`.
 - The note is plain text, rendered with normal Razor encoding. It is not interpreted as HTML or Markdown.
+
+### Admin status updates
+
+`/Admin/Status` is the admin landing page after sign-in and the first admin navigation item, **Update status**. It lists active offices with search and state summaries. Selecting an office opens its active windows; an admin can apply Open, Limited or Closed, an optional note (up to 140 characters) and the queue cut-off flag to all of them in one submit, or override one window.
+
+| Route | Controller.Action | Access |
+|---|---|---|
+| `GET /Admin/Status` | `Admin/StatusController.Index` | Active `Admin` |
+| `GET /Admin/Status/{officeId}` | `Admin/StatusController.Office` | Active `Admin` |
+| `POST /Admin/Status/{officeId}/All` | `Admin/StatusController.All` | Active `Admin`, antiforgery |
+| `POST /Admin/Status/{officeId}/Window` | `Admin/StatusController.Window` | Active `Admin`, antiforgery |
+
+Both rep and admin posting use `Services/StatusPostingService.cs`: append the status rows in one save, then broadcast `windowUpdated` for one window or one `boardChanged` for several. Admin posts snapshot the role label `Admin`, never a personal name. Admin posting does not require a rep assignment; rep posting still does. Inactive admins, inactive offices/windows and a window belonging to another office cannot be posted to. Invalid input saves nothing; an office with no active windows shows `This office has no active windows to update.`
 
 ### UI strings
 
@@ -73,7 +86,7 @@ After saving, the server broadcasts `windowUpdated(int serviceWindowId)` on `/hu
 
 ## F-002 Public status board
 
-**What it does.** Any visitor with no account opens `/` and sees a card for every active office and window, each carrying its current displayed state, note, cut-off badge, source label and age. An active official suspension is pinned as a banner above all cards.
+**What it does.** Any visitor with no account opens `/` and sees every active office, collapsed by default. Each office header shows its active-window count and per-state counts; expanding it loads window cards with the current displayed state, note, cut-off badge, source label and age. An active official suspension is pinned above the offices.
 
 ### User stories
 
@@ -83,7 +96,7 @@ After saving, the server broadcasts `windowUpdated(int serviceWindowId)` on `/hu
 
 ### Requirements covered
 
-- **FR-004** — display to any visitor without login every configured office and window with its current state, note, cut-off flag and time since last update. *Acceptance:* opening the public URL in a new browser session with no account shows all configured windows.
+- **FR-004** — make every active office and window available without login, with each window’s current state, note, cut-off flag and time since last update. *Acceptance:* opening the public URL shows all active office headers; expanding an office shows its active windows.
 - **FR-005** — label every displayed entry with its source (Official office, Student-reported, or Official suspension) and its age. *Acceptance:* no entry on the public view lacks a source label and an age. (BR-03.)
 
 ### Routes, controllers and views
@@ -91,9 +104,12 @@ After saving, the server broadcasts `windowUpdated(int serviceWindowId)` on `/hu
 | Route | Controller.Action | Access | Purpose |
 |---|---|---|---|
 | `GET /` | `BoardController.Index` (default route) | Public | Full board page; logs `UsageEvent` type `BoardViewed` |
-| `GET /Board/Cards` | `BoardController.Cards` | Public | Partial `_Cards` for live refresh |
+| `GET /Board/Cards` | `BoardController.Cards` | Public | `_Cards`: suspension banner and office headers only |
+| `GET /Board/Office/{id}` | `BoardController.Office` | Public | `_OfficeWindows`: lazy-loaded cards for one active office |
 
-Both actions load active offices and their active windows (ordered by `SortOrder`), the latest `OfficeStatus` per window, the reports and confirmation totals needed by the resolver, and the active suspension, then call `StatusResolver.Resolve` per window. Views: `Views/Board/Index.cshtml` and `Views/Board/_Cards.cshtml`. `wwwroot/js/board.js` connects to `/hubs/status` with `withAutomaticReconnect()`.
+The board uses `WindowStatusLoader` and the shared `StatusResolver` for current states, reports, confirmations and the active suspension. Offices and windows are ordered by `SortOrder`. Views: `Views/Board/Index.cshtml`, `_Cards.cshtml` and `_OfficeWindows.cshtml`. `wwwroot/js/board.js` manages disclosures, search and return position; `status-refresh.js` manages hub-triggered refresh.
+
+Both fragment routes use output-cache policy `board`; writes evict its tag. Strong content-hash ETags support `If-None-Match` and return **304 without a body** for unchanged content, including cache misses handled by scoped middleware. Clients send the validator explicitly and skip redraw on 304.
 
 ### Rules and edge cases
 
@@ -101,13 +117,14 @@ Both actions load active offices and their active windows (ordered by `SortOrder
 - **The resolver is shared.** Board, window details and map all call the same `StatusResolver`; the algorithm is specified once in [F-003](#f-003-stale-status-handling) and referenced here rather than duplicated.
 - **Inactive entities are hidden.** Offices with `IsActive=false` and windows with `IsActive=false` are excluded; history rows for them remain.
 - **Suspension banner.** When a suspension is active, `BoardController` renders it above the cards container: `Official suspension · {SourceKind}` with the suspension title, age measured from `PublishedAtUtc`, and a link to `SourceUrl` (see [F-004](#f-004-official-suspension-override)).
-- **Live refresh.** On `windowUpdated(int serviceWindowId)` or `suspensionChanged()` the client refetches `GET /Board/Cards`, debounced 1 s, and swaps the cards container. It also refetches every 60 s regardless, which covers staleness flips that produce no event and SignalR reconnects. This satisfies the FSD freshness target of visible within 60 seconds of submission.
-- **Reachable controls.** A sticky search bar offers tolerant, task-aware search, one-tap status chips, office jump and expand/collapse controls. Desktop sidebar search focuses this same bar; other pages keep their search form.
+- **Live refresh.** `windowUpdated(int serviceWindowId)`, `suspensionChanged()` and `boardChanged()` trigger a debounced (1 s) refresh of office headers and expanded offices. Reconnect triggers catch-up. The backstop runs every **5 minutes while SignalR is connected**, or **60 seconds otherwise**, covering staleness changes that produce no event.
+- **Reachable controls without loading cards.** A sticky search bar offers tolerant, task-aware search, task/status chips, office jump and expand/collapse controls. Search and task chips match header `data-search` containing window names/descriptions; status chips match `data-states`. Collapsed offices need no card request to filter. Expand-all loads at most four offices concurrently. Desktop sidebar search focuses this same bar; other pages keep their search form.
 - **Readable on every device.** Compact phone cards, user-scaled text (at least 14px by default), and an expandable status legend explain official and student information without hover. Recent long or stopped queues add a disagreement summary.
 - **Desktop status explanations.** Hover or keyboard focus shows status meaning, freshness and student queue details; screen readers receive the status description directly. No tooltip on touch.
-- **Keep your place.** Filters and office expansion survive live refresh; returning from a window restores the board position. A floating Top link helps with long boards.
-- **Admin window status.** `/Admin/Windows` keeps management actions and Active/Inactive alongside **Office status** and **Student queue**, resolved from the same current data as the public board. Inactive windows or windows of inactive offices say **Not on public board**. The office filter applies to both initial rendering and the Admin-only `/Admin/Windows/BoardStatuses?officeId=…` refresh; live updates replace only status regions, preserving forms and focus. Both pages share the same events, 1-second debounce, 60-second fallback and reconnect catch-up. Failed or expired-session refreshes leave the current values intact; initial status also works without JavaScript.
-- **Anonymous only.** No login, no personal data, no write actions on the board.
+- **Keep your place.** Filters and expanded offices survive live refresh; deep links and returning from a window automatically expand the relevant office and restore position. A floating Top link helps with long boards.
+- **Empty offices remain visible.** Active offices with no active windows show `No service windows listed yet.` when expanded.
+- **Admin window status.** `/Admin/Windows` keeps management actions and Active/Inactive alongside **Office status** and **Student queue**, resolved from the same current data as the public board. Inactive windows or windows of inactive offices say **Not on public board**. The office filter applies to both initial rendering and the Admin-only `/Admin/Windows/BoardStatuses?officeId=…` refresh; live updates replace only status regions, preserving forms and focus. It uses the shared events, debounce, connection-aware backstop and reconnect catch-up. Failed or expired-session refreshes leave the current values intact; initial status also works without JavaScript.
+- **Anonymous read access.** No login, personal data or write actions are required on the board.
 - **View models carry no identity.** Public view models never contain `PostedByUserId`, user name or email (FR-013); notes and titles are Razor-encoded, never `Html.Raw`.
 - **Suspension hides official state.** While a suspension is active the cards do not show the office state, note or cut-off flag; they show `Suspended (official)` instead (FR-008).
 
@@ -189,7 +206,7 @@ Suspensions.Where(x => x.StartsAtUtc <= now && x.EndsAtUtc > now)
 
 ### Route and component notes
 
-There is no route of its own: the rule lives in `Services/StatusResolver.cs` and is applied by `GET /`, `GET /Board/Cards`, `GET /Window/{id}` and `GET /Map/Pins`. The staleness threshold is edited at `GET/POST /Admin/Settings` (minutes, 30–720, default 240).
+There is no route of its own: the rule lives in `Services/StatusResolver.cs` and is applied by `GET /`, `GET /Board/Cards`, `GET /Board/Office/{id}`, `GET /Window/{id}` and `GET /Map/Pins`. The staleness threshold is edited at `GET/POST /Admin/Settings` (minutes, 30–720, default 240).
 
 ### Rules and edge cases
 
@@ -197,8 +214,8 @@ There is no route of its own: the rule lives in `Services/StatusResolver.cs` and
 - **Exact boundary is fresh.** A post exactly at the threshold (`<=`) is still shown as its official state; one minute older flips to `Unconfirmed`.
 - **Old state is suppressed, not annotated.** Rule 3 never reveals whether the old value was Open, Limited or Closed, so a stale "Open" cannot be read as current (D10).
 - **Student reports stale independently.** A window can be `Unconfirmed today` officially while carrying a fresh student report, or the reverse; neither replaces the other (BR-03).
-- **Threshold is global.** `SystemSettings` is a single row (`Id = 1`); changing it affects every window on the next request, with no restart and no cache.
-- **No event is needed for a flip.** A post crossing the threshold on a quiet board is corrected by the board’s 60 s unconditional refetch.
+- **Threshold is global.** `SystemSettings` is a single row (`Id = 1`); changing it invalidates the board cache and broadcasts `boardChanged`, with no restart.
+- **No event is needed for a flip.** A quiet board or map corrects staleness through the backstop: every 5 minutes while SignalR is connected, 60 seconds otherwise.
 
 ### UI strings
 
@@ -267,7 +284,7 @@ Source failures are non-fatal: the poller logs `Suspension source {Name} failed:
 
 `GET /Admin/Suspensions` lists ingested and manual entries. `GET/POST /Admin/Suspensions/Create` (Admin only) requires `SourceKind`, `SourceUrl` (absolute `https` URL), `Title`, `Type`, `StartsAt` and `EndsAt` (Manila local, converted to UTC). It saves `Origin = ManualEntry` with `ExternalId` = SHA-256 of `SourceUrl`, so re-submitting the same URL is a duplicate.
 
-**There is no Edit or Delete action anywhere in the application.** The FSD states admins cannot edit or suppress suspensions, and the entities are add-only; this is enforced by the absence of routes and verified by `Suspensions_NoEditOrDeleteRoutes`.
+**Suspensions have no Edit or Delete action.** The FSD states admins cannot edit or suppress suspensions, and these entities are add-only; this is enforced by the absence of suspension routes and verified by `Suspensions_NoEditOrDeleteRoutes`.
 
 ### Routes, controllers and views
 
@@ -416,7 +433,7 @@ It is recomputed on every request; there is no cache. Confirmations are stored p
 
 ## F-007 Campus map
 
-**What it does.** `/Map` shows the PUP Main Campus on a Leaflet map with one pin per active office. Each pin carries the office’s worst displayed state, and tapping it opens a popup listing every window with its full resolved status, source, age, and a link to the window details. Admins place and move pins without a code change.
+**What it does.** `/Map` shows the PUP Main Campus on a bounded Leaflet map. Active offices with confirmed in-campus coordinates appear as markers, grouped when they share a coordinate. Each marker carries the most favourable displayed state of its offices; its popup lists those offices and their windows with resolved status, source, age and links to window details. Unplaced offices remain on the board, not the map. Admins place and move pins without a code change.
 
 ### User stories
 
@@ -426,7 +443,7 @@ It is recomputed on every request; there is no cache. Confirmations are stored p
 
 ### Requirements covered
 
-- **FR-016** — display a map of the PUP Main Campus on which every configured office and window is marked as a pin. *Acceptance:* opening the map shows one pin for each configured office; no configured office is missing from the map.
+- **FR-016** — display the PUP Main Campus and mark active offices with confirmed in-campus coordinates. *Acceptance:* every eligible office is included; offices sharing a coordinate share one marker, and offices without a confirmed location remain accessible on the board.
 - **FR-017** — show on each pin the current state, source and age of that office, using the same rules as the status board, and show the active official suspension on every pin while one applies. *Acceptance:* a window posted as Open one hour ago shows Open with its age; a stale status shows "Unconfirmed today"; during a campus-wide suspension no pin shows Open or Limited.
 - **FR-018** — open that office’s status details when its pin is selected, and let the student report the queue or confirm the status from there. *Acceptance:* selecting a pin shows the state, note, cut-off flag, source and age, with the queue report and confirmation actions available.
 - **FR-019** — allow a system administrator to place and move an office’s pin on the map without a code change. *Acceptance:* an office added or moved by an administrator appears at the new place on the next map load. (BR-03.)
@@ -439,16 +456,17 @@ It is recomputed on every request; there is no cache. Confirmations are stored p
 | `GET /Map/Pins` | `MapController.Pins` | Public | JSON payload for all pins |
 | `GET/POST /Admin/Offices/{id}/Pin` | `Admin/OfficesController.Pin` | `Admin` | Draggable marker; saves `Latitude`/`Longitude` |
 
-Views: `Views/Map/Index.cshtml`; client: `wwwroot/js/map.js` with Leaflet from `wwwroot/lib/leaflet/`. Tiles are `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with attribution `© OpenStreetMap contributors`. The initial view fits the whole Main Campus, bounds `[[14.5959, 121.0040], [14.5999, 121.0130]]`, so Leaflet picks the zoom that fits the screen. The seeded office coordinates are **unverified** and must be confirmed on the real map, then corrected with the admin pin tool.
+Views: `Views/Map/Index.cshtml`; client: `wwwroot/js/map.js` with Leaflet from `wwwroot/lib/leaflet/`. Tiles are `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with attribution `© OpenStreetMap contributors`. `Services/CampusBounds.cs` defines the extent of OSM building centroids from `data/pup-main-offices.json` plus roughly 45 m: south **14.5962**, west **121.0037**, north **14.6000**, east **121.0115**. The page passes these bounds through `data-bounds`; Leaflet fits the campus and uses `maxBounds` and a minimum zoom to keep navigation there. Coordinates are optional; no location is invented for unplaced offices.
 
 ### `/Map/Pins` payload
 
-One entry per active office:
+One entry per active office with both coordinates inside the campus bounds (the client groups entries at identical coordinates into one marker):
 
 ```json
 {
   "officeId": 1,
   "name": "Office of the University Registrar",
+  "building": null,
   "lat": 14.5979,
   "lng": 121.0108,
   "worstState": "Open",
@@ -483,25 +501,35 @@ The same `StatusResolver` produces these values, so a pin can never disagree wit
 | `Unconfirmed` | grey |
 | `Suspended` | purple |
 
-"Most favourable" means one open window keeps the pin green even if a sibling window is closed; this helps a student see at a glance that the office is serving. A legend with all five colours is always visible.
+"Most favourable" means one open window keeps the office green even if a sibling window is closed. A grouped marker uses the most favourable state across its offices; a suspension makes every marker purple. A legend with all five colours is always visible.
 
-Tapping a pin opens a popup listing every window of the office with its full resolved status (state/label, source, age, note, cut-off flag, student report) and a `Details` link to `/Window/{id}`. The details page hosts the queue report and confirmation forms, satisfying FR-018.
+Tapping a marker opens a popup listing every office at that coordinate, its optional building and its active windows with full resolved status (state/label, source, age, note, cut-off flag, student report). Each window has a `Details` link to `/Window/{id}`, which hosts the queue report and confirmation forms (FR-018).
 
 ### Real-time refresh
 
-`wwwroot/js/map.js` subscribes to `/hubs/status` with the same triggers as the board: `windowUpdated(int serviceWindowId)` and `suspensionChanged()` cause a refetch of `GET /Map/Pins`, debounced 1 s; it also refetches every 60 s regardless, covering staleness flips and reconnects. An active suspension recolours every pin purple and shows the banner above the map.
+`wwwroot/js/map.js` subscribes to `/hubs/status`: `windowUpdated(int serviceWindowId)`, `suspensionChanged()` and `boardChanged()` cause a refetch of `GET /Map/Pins`, debounced 1 s. It catches up on reconnect and refetches every 5 minutes while SignalR is connected, 60 seconds otherwise. An active suspension recolours every marker purple and shows the banner above the map. SignalR uses LongPolling only on `*.vercel.app`, WebSockets or LongPolling elsewhere.
 
 ### Admin pin tool
 
-`GET /Admin/Offices/{id}/Pin` renders a draggable Leaflet marker at the office’s current coordinates; `POST` saves the dropped `Latitude` and `Longitude` (decimal 9,6) and redirects back to the office list. The change is visible on the next `/Map` load, with no code change or restart (FR-019). Antiforgery and the `Admin` area authorisation apply.
+`GET /Admin/Offices/{id}/Pin` renders a draggable Leaflet marker at the office’s coordinates, or the campus centre when unplaced. `POST` saves the dropped `Latitude` and `Longitude` (decimal 9,6), broadcasts `boardChanged` and redirects back to the office list. Antiforgery and `Admin` area authorisation apply.
 
 - Open **Pin** beside an office in the admin office list, then drag the marker or edit **Latitude** / **Longitude**. Dragging fills six decimal places; changing either input moves the marker. **Save** submits the normal antiforgery-protected form.
-- Latitude must be between -90 and 90; longitude must be between -180 and 180. Invalid or missing values show validation messages without changing the stored pin. Unknown office IDs return 404.
+- The pin tool requires both coordinates inside the same `CampusBounds` as the public map. Dragging outside snaps back; out-of-campus submissions show `Pick a location inside the PUP Main Campus.` without changing the stored pin. Unknown office IDs return 404.
 - The tool is Admin-only: anonymous visitors go to login and office representatives are denied access. `AdminPinMove_AppearsOnNextLoad` verifies the saved coordinates appear on the next `GET /Map/Pins`.
+
+### Admin office management
+
+`/Admin/Offices` lists offices with **Update status**, **Edit**, **Pin**, **Deactivate/Reactivate** and **Delete** actions. `GET/POST /Admin/Offices/Create` and `/Admin/Offices/Edit/{id}` manage office details. Building and coordinates are optional: supply both coordinates or neither; supplied coordinates must be inside campus bounds. Unplaced entries show `Location not yet confirmed` / `Not on map`.
+
+`POST /Admin/Offices/Deactivate/{id}` hides the office from public views without removing history; `Reactivate` restores it. `POST /Admin/Offices/Delete/{id}` permanently removes the office, its windows, statuses, queue reports, confirmations and representative assignments. Usage events remain, with their `ServiceWindowId` cleared. These writes are Admin-only, antiforgery-protected and broadcast `boardChanged`.
+
+### Shared real-time events
+
+`BroadcastCoalescer` evicts the board output-cache tag on writes. `windowUpdated(serviceWindowId)` coalesces per-window notifications over 5 seconds; `suspensionChanged()` announces suspension changes; `boardChanged()` announces admin office/window/settings changes and multi-window status posts. Board, map and admin window-status refreshes consume these events; collapsed board offices stay lazy.
 
 ### Rules and edge cases
 
-- **One pin per active office**, not per window; inactive offices are absent and each office appears at its stored coordinates.
+- **One marker per distinct coordinate.** Inactive, unplaced and off-campus offices have no pin. Eligible offices with no active windows have state `Unconfirmed` unless suspended.
 - **Suspension wins over all window states** on the pin (FR-017, BR-01), and during it no pin may be Open or Limited.
 - **Stale windows show `Unconfirmed today` on the pin**, never the old state.
 - **Source and age always travel with the state**, even inside a popup (FR-005/FR-017).
@@ -548,8 +576,8 @@ Anonymous `UsageEvent` rows are recorded so the team can produce the FSD section
 **Metrics page.** `GET /Admin/Metrics?weekStart=yyyy-MM-dd` (Admin only, `Admin/MetricsController`) shows a Monday-start week computed by `Services/MetricsService.cs`:
 
 1. **Pre-trip checks.** Count of `DecisionReported` rows with `Value` = `DidNotGo` or `WentLater`, plus unique `(DeviceHash, ServiceDate)` pairs that have any of `BoardViewed`, `MapViewed`, `WindowViewed`, shown as "check-days".
-2. **Office post days.** Per office, the number of distinct `ServiceDate` values with at least one `OfficeStatus`, divided by the number of weekdays in the selected range.
-3. **Median status age.** For each window and each weekday, sample every 15 minutes between `ServiceHoursStart` and `ServiceHoursEnd`; at each tick the age is tick minus the latest same-day post at or before the tick; ticks with no same-day post are excluded; report the median in minutes.
+2. **Office post days.** Per office, the number of distinct `ServiceDate` values with at least one non-admin `OfficeStatus`, divided by the number of weekdays in the selected range. Posts by Admin-role users are excluded from post-days and ratios.
+3. **Median status age.** Excluding posts by Admin-role users, sample each window every 15 minutes on weekdays between `ServiceHoursStart` and `ServiceHoursEnd`; at each tick the age is tick minus the latest same-day post at or before the tick. Ticks with no same-day post are excluded; report the median in minutes.
 4. **Decisions changed.** The share of `DecisionReported` rows whose `Value` is not `Went`, plus the raw count per value.
 
 These counts are the only use of `UsageEvent`; there is no analytics third party, no advertising identifier and no cross-site tracking. `ServiceHoursStart`/`ServiceHoursEnd` and the metrics definitions are in [data-model.md](data-model.md) and [decisions.md](decisions.md).
@@ -560,11 +588,11 @@ Test names are defined in [testing.md](testing.md); `Resolve_*`, `Classifier_*`,
 
 | FR | Requirement (short) | Feature | Component(s) | Test(s) |
 |---|---|---|---|---|
-| FR-001 | Rep sets Open/Limited/Closed in one submit | F-001 | `Rep/StatusController.Post`, `StatusResolver`, `StatusHub` | `PostStatus_AssignedRep_AppearsOnBoard` |
-| FR-002 | Optional note and cut-off flag on a status | F-001 | `Rep/StatusController.Post`, `OfficeStatus`, `_Cards` | `PostStatus_NoteAndCutoff_ShownOnBoard` |
-| FR-003 | Only verified reps, only assigned windows | F-001 | `Rep/StatusController`, Identity roles, `RepWindowAssignment` | `PostStatus_UnassignedWindow_Returns403AndSavesNothing`, `PostStatus_InactiveRep_Returns403` |
-| FR-004 | Anonymous board shows every office/window | F-002 | `BoardController.Index/Cards`, `_Cards` | `Board_Anonymous_ShowsAllActiveWindows` |
-| FR-005 | Every entry has a source and an age | F-002 | `StatusResolver`, `_Cards`, age helper | `Board_EveryEntryHasSourceAndAge` |
+| FR-001 | Rep or admin sets Open/Limited/Closed | F-001 | Rep and Admin `StatusController`, `StatusPostingService`, `StatusHub` | `PostStatus_AssignedRep_AppearsOnBoard`, `Bulk_posts_to_active_windows_and_public_snapshot_reflects_status`, `Individual_override_changes_only_the_selected_window` |
+| FR-002 | Optional note and cut-off flag on a status | F-001 | `StatusPostingService`, `OfficeStatus`, `_OfficeWindows` | `PostStatus_NoteAndCutoff_ShownOnBoard`, `Bulk_posts_to_active_windows_and_public_snapshot_reflects_status` |
+| FR-003 | Rep assignments enforced; active admins post separately | F-001 | Rep and Admin `StatusController`, Identity roles, `RepWindowAssignment` | `PostStatus_UnassignedWindow_Returns403AndSavesNothing`, `PostStatus_InactiveRep_Returns403`, `Pages_and_posts_reject_non_admins`, `Inactive_targets_and_inactive_admin_cannot_post` |
+| FR-004 | Anonymous board lists every active office; lazy windows | F-002 | `BoardController.Index/Cards/Office`, `_Cards`, `_OfficeWindows`, `board.js` | `Board_Anonymous_ShowsAllActiveWindows`, `Unknown_location_stays_on_board_and_can_be_placed_with_pin_tool`, `Cards_revalidate_without_a_body_and_admin_write_changes_the_etag` |
+| FR-005 | Every window entry has a source and an age | F-002 | `StatusResolver`, `_OfficeWindows`, age helper | `Board_EveryEntryHasSourceAndAge` |
 | FR-006 | "Unconfirmed today" when not today or too old | F-003 | `StatusResolver`, `SystemSettings` | `Resolve_PostOlderThanThreshold_ReturnsUnconfirmed`, `Resolve_PreviousDayPost_ReturnsUnconfirmed`, `Resolve_FreshPost_ShowsStateWithRoleLabel` |
 | FR-007 | Ingest official suspensions within 15 minutes | F-004 | `SuspensionPollingService`, `SuspensionClassifier`, `Suspension` | `Classifier_PupManilaSuspension_Detected`, `Classifier_DepEdWithoutLevelTerm_NotSuspension`, `Classifier_TomorrowKeyword_SetsNextServiceDay`, `Poller_DuplicateItem_InsertedOnce`, `Poller_SourceFails_LogsAndContinues` |
 | FR-008 | Active suspension overrides and pins above | F-004 | `StatusResolver` rule 1, `BoardController`, `Suspension` | `Resolve_ActiveSuspension_NeverOpenOrLimited`, `Board_ActiveSuspension_ShowsBannerAboveCards`, `Suspensions_NoEditOrDeleteRoutes` |
@@ -575,7 +603,7 @@ Test names are defined in [testing.md](testing.md); `Resolve_*`, `Classifier_*`,
 | FR-013 | No staff or student names; role label only | Built-in rules | `RoleLabelSnapshot`, public view models, views | `PublicPages_NeverContainRepEmailOrName` + manual privacy checklist in [testing.md](testing.md) |
 | FR-014 | No payment data anywhere | Built-in rules | Schema, view models, controllers | Manual payment-field review checklist in [testing.md](testing.md) (no automated test) |
 | FR-015 | Anonymous usage events feed weekly metrics | Built-in rules | `UsageEvent`, `WindowController.Decision`, `MetricsService`, `Admin/MetricsController` | `Metrics_MedianStatusAge_ExcludesTicksWithoutSameDayPost`, `Metrics_DecisionsChanged_CountsNonWent`, `Metrics_OfficePostDays_DividesByWeekdays` |
-| FR-016 | Map pins one per configured office | F-007 | `MapController.Pins`, `map.js`, Leaflet | `MapPins_OnePinPerActiveOffice` |
-| FR-017 | Pin state follows the board rules; suspension overrides | F-007 | `StatusResolver`, `MapController.Pins`, `map.js` | `MapPins_ActiveSuspension_NoOpenOrLimitedPin`, `MapPins_PinState_FollowsPrecedence` |
+| FR-016 | Map includes placed in-campus offices; shared markers | F-007 | `CampusBounds`, `MapController.Pins`, `map.js`, Leaflet | `MapPins_OnePinPerActiveOffice`, `Pins_omits_legacy_outside_offices_and_includes_campus_offices`, `Unknown_location_stays_on_board_and_can_be_placed_with_pin_tool` |
+| FR-017 | Pin state follows board rules; suspension overrides | F-007 | `StatusResolver`, `MapController.Pins`, grouped markers in `map.js` | `MapPins_ActiveSuspension_NoOpenOrLimitedPin`, `MapPins_PinState_FollowsPrecedence` |
 | FR-018 | Pin opens full details with report/confirm actions | F-007 | `/Map/Pins`, `Views/Window/Details.cshtml` | `MapPins_WindowEntriesCarryFullStatus`, `WindowDetails_ShowsReportAndConfirmationForms` |
-| FR-019 | Admin places/moves pins without code change | F-007 | `Admin/OfficesController.Pin`, `Office.Latitude/Longitude` | `AdminPinMove_AppearsOnNextLoad` |
+| FR-019 | Admin manages optional locations and moves bounded pins | F-007 | `Admin/OfficesController`, `OfficeFormViewModel`, `CampusBounds` | `AdminPinMove_AppearsOnNextLoad`, `Create_rejects_out_of_campus_coordinates_without_creating_an_office`, `Pin_requires_both_coordinates_even_when_office_is_unplaced`, `Admin_delete_cascades_window_history_preserves_usage_and_refreshes_public_views` |

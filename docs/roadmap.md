@@ -1,6 +1,6 @@
 # Roadmap
 
-Build order for IskoCheck from an empty repository to the M7 exit review. Each milestone is a working slice: it leaves `main` buildable, the existing tests green and the app usable for what has been built so far. Milestones are sequential unless noted: `M2` needs the `M1` entities, `M3` needs `M2` posts, `M4` and `M5` need `M3`'s resolver, and `M6` needs `M4`'s window forms and status blocks for the FR-018 tests. `M5` is independent of `M4` and `M6`. Names, routes and rules come from [decisions](decisions.md); test names from [testing](testing.md).
+M0–M7 are merged into `main`. The milestones below record the build sequence and acceptance checks; current post-M7 delivery and remaining launch work are in [Deployment and data](#deployment-and-data). `M2` needs the `M1` entities, `M3` needs `M2` posts, `M4` and `M5` need `M3`'s resolver, and `M6` needs `M4`'s window forms and status blocks for the FR-018 tests. `M5` is independent of `M4` and `M6`. Names, routes and rules come from [decisions](decisions.md); test names from [testing](testing.md).
 
 ```mermaid
 flowchart LR
@@ -18,7 +18,7 @@ flowchart LR
 
 ## M0 Scaffold
 
-**Scope.** Create `IskoCheck.sln` and the two projects exactly as [setup](setup.md#first-time-scaffold-one-teammate-once) describes; add the packages, the tool manifest and `libman.json`. Wire ASP.NET Core Identity with `ApplicationUser`, the two roles, the custom account views (`/Account/Login`, `/Account/Logout`, `/Account/ChangePassword`, `/Account/AccessDenied`), the mobile-first Bootstrap layout and the `public partial class Program { }` entry-point shim. Configure the PostgreSQL 17 instance and generate the first migration so the seed admin from user-secrets can sign in. `DeviceIdMiddleware` and the `public-post` limiter are registered in the documented pipeline order, even though no anonymous POST exists yet.
+**Scope.** Create `IskoCheck.sln` and the two projects; add the packages, the tool manifest and `libman.json`. Wire ASP.NET Core Identity with `ApplicationUser`, the two roles, the custom account views (`/Account/Login`, `/Account/Logout`, `/Account/ChangePassword`, `/Account/AccessDenied`), the mobile-first Bootstrap layout and the `public partial class Program { }` entry-point shim. Configure the PostgreSQL 17 instance and generate the first migration so the seed admin from user-secrets can sign in. `DeviceIdMiddleware` and the `public-post` limiter are registered in the documented pipeline order, even though no anonymous POST exists yet.
 
 **FRs closed.** None directly. This milestone installs the auth and runtime foundation FR-003 and every admin screen depend on.
 
@@ -60,13 +60,13 @@ flowchart LR
 
 ## M3 F-002 and F-003 — public board, resolution, real-time
 
-**Scope.** Implement `StatusResolver` with all four rules and the separate student-report block (the student inputs arrive in M4, so for now the block renders `No recent student reports`), including the full age format and the suspension rule. Build `BoardController.Index` and `BoardController.Cards` with `_Cards`, the suspension banner, `Queue cut-off reached`, `Unconfirmed today`, `Last official post {age} ago` and `No official post yet`. Add `StatusHub` at `/hubs/status`, broadcast `windowUpdated(int serviceWindowId)` after a status save, and ship `board.js` with the debounced refetch and 60-second fallback. Log `BoardViewed`.
+**Scope.** Implement `StatusResolver` with all four rules and the separate student-report block, including the full age format and the suspension rule. Build `BoardController.Index`, `BoardController.Cards` and `BoardController.Office` with the suspension banner, `Queue cut-off reached`, `Unconfirmed today`, `Last official post {age} ago` and `No official post yet`. Every active office appears collapsed by default, with window counts and state summaries; cards load on expansion. Add `StatusHub` at `/hubs/status`, broadcast `windowUpdated(int serviceWindowId)` after a single-window status save, and refresh through `status-refresh.js` with a 5-minute connected backstop and 60-second disconnected fallback. Log `BoardViewed`.
 
 **FRs closed.** FR-004, FR-005, FR-006. The resolver's suspension rule lands here because the rule set is one unit, but FR-008 is not closed until a real suspension can arrive (M5).
 
 **Exit check.**
 - `Board_Anonymous_ShowsAllActiveWindows`, `Board_EveryEntryHasSourceAndAge`, `Resolve_PostOlderThanThreshold_ReturnsUnconfirmed`, `Resolve_PreviousDayPost_ReturnsUnconfirmed` and `Resolve_FreshPost_ShowsStateWithRoleLabel` pass; `Resolve_ActiveSuspension_NeverOpenOrLimited` passes with a fixture-inserted suspension.
-- Manually: a post in one browser appears on a second browser showing `/` within 60 seconds without a refresh; leaving the board idle for over the threshold flips the card to `Unconfirmed today` on the 60-second refetch.
+- Manually: a post in one browser appears on a second browser showing `/` within 60 seconds without a refresh; time-based staleness appears on the next backstop refresh after cache expiry (up to 60 seconds).
 - `dotnet test` is green.
 
 **Depends on.** M2.
@@ -99,7 +99,7 @@ flowchart LR
 
 ## M6 F-007 — campus map
 
-**Scope.** Build `MapController.Index` and `MapController.Pins`, the Leaflet view with OSM tiles, the always-visible legend, server-side `worstState` in the documented precedence (suspension, then Open > Limited > Closed > Unconfirmed) and pin colours. Pins open a popup listing every window with full resolved status and a `Details` link to `/Window/{id}`. Add the admin pin screen `GET/POST /Admin/Offices/{id}/Pin` with a draggable marker. Log `MapViewed`. Make `map.js` follow the same SignalR events and 60-second refetch as the board.
+**Scope.** Build `MapController.Index` and `MapController.Pins`, the Leaflet view with OSM tiles, the always-visible legend, server-side `worstState` in the documented precedence (suspension, then Open > Limited > Closed > Unconfirmed) and pin colours. Group offices sharing coordinates into one marker; popups list their windows with full resolved status and `Details` links to `/Window/{id}`. Offices without confirmed in-campus coordinates have no pin. Lock the map and admin pin tool to the shared campus bounds. Add the admin pin screen `GET/POST /Admin/Offices/{id}/Pin` with a draggable marker. Log `MapViewed`. Make `map.js` follow the board's hub events and connected/disconnected refresh intervals.
 
 **AI rule.** For work that touches or serves M6/M7 items, AI tools are read-only tutors: no code, no commits, pushes or pull requests, and no file edits except requested drafts of protected docs. They explain, review and ask you questions. The actual files and purpose decide scope, not the user's label.
 
@@ -107,8 +107,8 @@ flowchart LR
 
 **Exit check.**
 - `MapPins_OnePinPerActiveOffice`, `MapPins_ActiveSuspension_NoOpenOrLimitedPin`, `MapPins_PinState_FollowsPrecedence`, `MapPins_WindowEntriesCarryFullStatus`, `WindowDetails_ShowsReportAndConfirmationForms` and `AdminPinMove_AppearsOnNextLoad` pass.
-- Manually: every active office has one pin; moving a pin as admin appears on the next load; at 360 px pins are readable and tappable and the popup lists all windows; during a suspension no pin is green or amber.
-- The seeded coordinates are confirmed on the real campus and corrected with the pin tool; the unverified note is removed from the seed data only when that is done.
+- Manually: offices sharing coordinates appear in one marker; unplaced offices have no pin; moving a pin inside campus bounds appears on the next load. At 360 px pins are readable and tappable and the popup lists all windows; during a suspension no pin is green or amber.
+- Confirm office locations against campus sources before placing them; unknown building names and coordinates remain unset.
 - `dotnet test` is green.
 
 **Depends on.** M3 and M4. Independent of M5.
@@ -129,6 +129,27 @@ flowchart LR
 - `dotnet ef migrations add <Name> --project web --output-dir Data/Migrations -- --environment Development` produces no pending model changes; the committed migrations match the entities.
 
 **Depends on.** M4, M5 and M6 all complete.
+
+## Deployment and data
+
+### Done
+
+- Render free Docker hosting with Neon PostgreSQL, startup migrations and a Vercel rewrite for informal sharing; Render deploys from `main` after CI checks pass.
+- D16 published URL **https://iskocheck.onrender.com/** and printable SVG/PNG QR assets in `docs/assets/qr/`. Published links and QR codes bypass Vercel.
+- Production directory import from `data/pup-main-offices.json`: 79 offices and 360 windows, with 38 offices placed at 15 OSM building coordinates and 41 unplaced. This is a one-off import, separate from the Development demo seed.
+- Collapsed board office headers, on-demand window cards, search and state filters, ETag revalidation and preservation of expanded offices across refreshes.
+- Admin status posting at `/Admin/Status`, for all active windows in an office or individual windows; sign-in lands here.
+- FR-015 metrics exclude Admin-role posts from office post-day ratios and median status age.
+
+### Still open
+
+See [deployment.md §4](deployment.md#4-when-a-quota-runs-out), [§6](deployment.md#6-load-test-before-launch) and [§7](deployment.md#7-user-setup-for-production-run-once):
+
+- Publish the GitHub Pages status page and link it from printed materials, the student council page and app footer.
+- Print and distribute the Render QR codes; publish the Render URL on the status page, student council page and social posts, and keep every published/permanent link on that host.
+- Configure 70% usage alerts for Render instance-hours, Vercel CDN Requests and transfer, and Neon CU-hours.
+- Run the staging k6 load test against Render, re-measure collapsed-board and per-office payloads, and confirm latency, real-time delivery and projected quotas. Keep Vercel checks to a small proxy smoke test.
+
 
 ## Sequencing notes
 

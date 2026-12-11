@@ -1,6 +1,6 @@
 # Testing
 
-How IskoCheck is verified: unit tests for the time and rule logic, integration tests over the real HTTP pipeline and a real PostgreSQL database, and a short manual review list for the requirements that only a human can judge. Every named test below maps to one requirement from [FSD v0.2 (approved)](idea/IskoCheck_FSD_v0.2.pdf); the same names are used in the [features](features.md) traceability table and in the [roadmap](roadmap.md) exit checks.
+IskoCheck has **272 automated tests**: unit tests for time and rule logic, and integration tests over the real HTTP pipeline and a real PostgreSQL database. Manual checks cover layout, privacy wording and live browser behaviour. The named requirement checks below map to [FSD v0.2 (approved)](idea/IskoCheck_FSD_v0.2.pdf); the full suite also covers regression cases.
 
 ## Test levels
 
@@ -10,35 +10,26 @@ How IskoCheck is verified: unit tests for the time and rule logic, integration t
 |Integration|Controllers, filters, antiforgery, Identity, EF Core mappings and migrations, JSON endpoints, the poller's single pass|`WebApplicationFactory<Program>` and PostgreSQL 17 with `Host=localhost;Port=5432;Database=IskoCheck_Test;Username=postgres;Password=postgres`|Routes, authorization, persistence, unique indexes, rendered HTML payloads, `/Map/Pins` JSON, poller ingestion|
 |Manual review|What needs eyes: 360 px layout, tap targets, privacy wording, absence of payment fields|A browser at 360 px and a second browser|FR-013, FR-014 and the NFRs listed at the end|
 
-There is no browser automation in this phase. The board's live-refresh path is covered by the manual 60-second check; the server side of it is covered by the resolver and event-emitting save paths.
+There is no browser automation. Live refresh is checked manually; server tests cover fragment rendering, conditional requests, cache invalidation and event-emitting save paths. The backstop refreshes every 5 minutes while SignalR is connected, every 60 seconds otherwise.
 
 ## Project and folder layout
 
-```
-tests/
-  Unit/
-    StatusResolverTests.cs
-    SuspensionClassifierTests.cs
-    ReliabilityServiceTests.cs
-    MetricsServiceTests.cs
-  Integration/
-    PostStatusTests.cs
-    BoardTests.cs
-    WindowDetailsTests.cs
-    QueueReportTests.cs
-    ConfirmationTests.cs
-    SuspensionTests.cs
-    MapPinsTests.cs
-    AdminTests.cs
-    PrivacyTests.cs
-  Fixtures/
-    DatabaseFixture.cs
-    IskoCheckWebApplicationFactory.cs
-    StubHttpMessageHandler.cs
-    AntiforgeryHelper.cs
-    Rss/pup-announcements.xml
-    Rss/deped-news.xml
-```
+Tests live in `tests/Unit/` and `tests/Integration/`; shared database, HTTP, antiforgery, device-cookie and hub-recording helpers live in `tests/Fixtures/`. RSS fixtures are under `tests/Fixtures/Rss/`.
+
+Key regression suites:
+
+| Suite | Coverage |
+|---|---|
+| `BoardTests`, `BoardCardsTests` | Anonymous office headers, lazy per-office window fragments, source/age rendering, suspension banners and cache eviction |
+| `BoardCardsEtagTests` | Strong header ETags; bodyless 304 on warm and cold cache paths; changed ETag after an admin write; standard `If-None-Match` forms |
+| `AdminOfficeDeleteTests` | Permanent office deletion cascades through window history and assignments, retains usage events with null window ids, refreshes public views and rejects reps |
+| `CampusBoundsTests` | Out-of-campus coordinates rejected on create; legacy off-campus offices omitted from pins |
+| `UnplacedOfficeTests` | Unknown locations remain on the board, can be placed with the pin tool, and reject incomplete coordinate pairs |
+| `AdminStatusTests` | Bulk active-window updates, individual overrides, authorization, inactive targets, input validation and antiforgery |
+| `MetricsTests` | Admin-role posts excluded from office post-days, ratios and median status age, including users who also have the rep role |
+| `StaffLandingTests` | Local return URLs and role-specific sign-in destinations, including `/Admin/Status` |
+| `MapPinsTests`, `AdminOfficePinTests` | Pin payloads, state precedence and admin location updates |
+| `MetricsServiceTests` | Metric arithmetic over explicit dates and events |
 
 `IskoCheck.Tests` is the xUnit template project plus:
 
@@ -55,7 +46,7 @@ The web project exposes its entry point to the test project by ending `Program.c
 |Setting|Test value|Why|
 |---|---|---|
 |`ConnectionStrings:DefaultConnection`|`Host=localhost;Port=5432;Database=IskoCheck_Test;Username=postgres;Password=postgres`|Separate database, never the developer's `IskoCheck`. The environment variable `ConnectionStrings__DefaultConnection` overrides this default on any machine; CI sets it to the PostgreSQL 17 container. `DatabaseFixture` refuses to run (and never drops anything) unless the database name ends in `_Test`, because the same variable also configures the app and could otherwise point at the developer's real `IskoCheck` database.|
-|`Seed:AdminEmail`, `Seed:AdminPassword`|empty strings|`DbSeeder` logs the seed-skip warning and creates nothing, so tests never depend on user-secrets on the machine.|
+|`Seed:AdminEmail`, `Seed:AdminPassword`|empty strings|Tests create their own users and never depend on user-secrets or a bootstrap admin.|
 |`Device:Salt`|`test-salt`|Deterministic `DeviceHash` values without requiring the developer secret.|
 |`Suspensions:PollMinutes`|`10`|Same as production; the hosted timer is not what the tests rely on.|
 |`TimeProvider`|a shared `FakeTimeProvider` fixed at a known UTC instant|Tests advance the clock explicitly instead of sleeping.|
@@ -106,7 +97,7 @@ The poller uses `IHttpClientFactory` (named client `suspensions`), which is the 
 
 ## Running the tests
 
-Prerequisite: the PostgreSQL 17 container used for development is running (see [setup troubleshooting](setup.md#troubleshooting)), or a local PostgreSQL 17 instance is running with the override below.
+Prerequisite: PostgreSQL 17 is running (see [setup troubleshooting](setup.md#troubleshooting)). Integration tests need a disposable database whose name ends in `_Test`; the default is `IskoCheck_Test`. The fixture creates, drops and migrates it, so the PostgreSQL user needs those permissions. An inherited `ConnectionStrings__DefaultConnection` must target a test database, not development or production.
 
 ```bash
 dotnet test
@@ -159,13 +150,13 @@ Every test below is the canonical name used in the [features](features.md) trace
 
 |Test|Kind|FR|Given / When / Then|
 |---|---|---|
-|`PostStatus_AssignedRep_AppearsOnBoard`|Integration|FR-001|Given a verified rep assigned to a window and no post today. When logged in and one POST to `/Rep/Status/Post` sends `State=Open`. Then one `OfficeStatus` row exists with `Open`, today's `ServiceDate`, UTC `PostedAtUtc`, the rep id only in `PostedByUserId`; `GET /` shows the window with the state and source `Official office · Registrar window rep`.|
-|`PostStatus_NoteAndCutoff_ShownOnBoard`|Integration|FR-002|Given the same rep. When posting `Open` with note `System down, back at 2 PM` and `CutoffReached=true`. Then the board card and window details contain that note and the badge `Queue cut-off reached`.|
+|`PostStatus_AssignedRep_AppearsOnBoard`|Integration|FR-001|Given a verified rep assigned to a window and no post today. When one POST to `/Rep/Status/Post` sends `State=Open`. Then one `OfficeStatus` row records `Open`, today's service date, UTC post time and rep id; the office fragment shows the state and role label without exposing the rep id.|
+|`PostStatus_NoteAndCutoff_ShownOnBoard`|Integration|FR-002|Given the same rep. When posting `Open` with a note and `CutoffReached=true`. Then the office fragment and window details contain the note and `Queue cut-off reached` badge.|
 |`PostStatus_UnassignedWindow_Returns403AndSavesNothing`|Integration|FR-003|Given a rep assigned to window A only. When POSTing `State=Open` for window B. Then the response is 403, `OfficeStatus` count is unchanged, and `/Rep` does not list window B.|
 |`PostStatus_InactiveRep_Returns403`|Integration|FR-003|Given a rep logged in while active, then deactivated through the fixture. When POSTing a valid status. Then 403, no `OfficeStatus` row, and `GET /Rep` is also refused.|
-|`Board_Anonymous_ShowsAllActiveWindows`|Integration|FR-004|Given three active offices with active windows, one inactive window and one inactive office. When an anonymous client with no cookies GETs `/`. Then all active window names render, neither inactive item appears, and there is no login redirect.|
-|`Board_EveryEntryHasSourceAndAge`|Integration|FR-005|Given a fresh official post, a stale post, a window with no post, and an active suspension. When `/` renders. Then every entry carries one of `Official office · …`, `Student-reported`, `Official suspension` plus an age matching the age format, and the suspension banner has its own source and age.|
-|`Board_ActiveSuspension_ShowsBannerAboveCards`|Integration|FR-008|Given an active DepEd suspension and fresh `Open` posts. When `/` renders. Then the banner `Official suspension · DepEd` with title, age and source link appears before the cards container, and no card shows an office state of Open or Limited.|
+|`Board_Anonymous_ShowsAllActiveWindows`|Integration|FR-004|Given active and inactive offices/windows. When an anonymous client GETs `/`. Then active window names are searchable in office-header metadata, inactive items are absent and no login is required; window cards load separately on expansion.|
+|`Board_EveryEntryHasSourceAndAge`|Integration|FR-005|Given fresh, stale, no-post and student-report cases. When GETting `/Board/Office/{id}`. Then cards show the appropriate source, age or no-post label; an active suspension overrides cards and its sourced banner precedes office headers on `/`.|
+|`Board_ActiveSuspension_ShowsBannerAboveCards`|Integration|FR-008|Given an active suspension and fresh Open posts. When rendering board headers and office fragments. Then the sourced suspension banner precedes office headers and window cards never show Open or Limited.|
 |`Suspensions_NoEditOrDeleteRoutes`|Integration|FR-008|Given an ingested suspension and an admin session. When requesting `/Admin/Suspensions/Edit/{id}` and `/Admin/Suspensions/Delete/{id}` by GET and POST. Then each is 404 or 405, the row is unchanged, and the suspensions index contains no edit or delete links.|
 |`QueueReport_Submitted_ShowsOnWindowWithAge`|Integration|FR-009|Given an anonymous client on `/Window/{id}`. When POSTing `Level=Long` with the form token. Then one `QueueReport` exists with today's service date and a 64-character `DeviceHash`; the refreshed page shows `Student-reported`, `Long`, `just now` and `1 report today`.|
 |`QueueReport_SecondWithin15Min_Rejected`|Integration|FR-009|Given a device reported at 09:00. When it reports again at 09:14. Then the second report is refused, the row count is still one, and the TempData message is `You already reported this window in the last 15 minutes.`; a report at 09:16 is accepted.|
@@ -177,7 +168,7 @@ Every test below is the canonical name used in the [features](features.md) trace
 |`PublicPages_NeverContainRepEmailOrName`|Integration|FR-013|Given a rep user with a real name and email who has posted. When an anonymous client GETs `/`, `/Board/Cards`, `/Window/{id}` and `/Map/Pins`. Then none of the name, email or `PostedByUserId` appears in the HTML or JSON, while the role label does.|
 |`Poller_DuplicateItem_InsertedOnce`|Integration|FR-007|Given the PUP fixture RSS with two valid items. When the poller's single pass runs twice. Then exactly two `Suspension` rows exist, keyed by the SHA-256 of their links, and the second pass inserts none.|
 |`Poller_SourceFails_LogsAndContinues`|Integration|FR-007|Given the stub serves the PUP fixture and 403 for PCO. When the single pass runs. Then the PUP suspension is inserted, the run completes without throwing, and the log contains `Suspension source PCO News Releases failed: Forbidden`.|
-|`MapPins_OnePinPerActiveOffice`|Integration|FR-016|Given three active offices (one with two windows), one inactive office and one inactive window. When GETting `/Map/Pins`. Then the JSON returns exactly three pins with matching ids and coordinates, the inactive items are absent, and the two-window office has both windows on one pin.|
+|`MapPins_OnePinPerActiveOffice`|Integration|FR-016|Given active offices with in-campus coordinates and inactive offices/windows. When GETting `/Map/Pins`. Then each placed active office has one JSON entry with its active windows; the client groups entries at the same coordinate into one marker. Unplaced and off-campus offices have no pin.|
 |`MapPins_ActiveSuspension_NoOpenOrLimitedPin`|Integration|FR-017|Given an active suspension and fresh Open posts. When GETting `/Map/Pins`. Then every pin's `worstState` is `Suspended` (purple) and no window entry has `displayState` Open or Limited; the suspension object is populated.|
 |`MapPins_PinState_FollowsPrecedence`|Integration|FR-017|Given one office with windows displayed Open and Closed, and another with Unconfirmed and Limited. When GETting `/Map/Pins`. Then the first `worstState` is Open and the second is Limited, following Open > Limited > Closed > Unconfirmed; an all-stale office is Unconfirmed.|
 |`MapPins_WindowEntriesCarryFullStatus`|Integration|FR-018|Given a fresh note-bearing post and a queue report. When GETting `/Map/Pins`. Then each window entry has `displayState`, `label`, `source`, `age`, `cutoff`, `note` and a `studentReport` block with level, age and today's count.|
@@ -188,12 +179,12 @@ FR-014 has no automated test by design: absence of payment data is a schema and 
 
 ## Manual review checklists
 
-Run these at the end of M7, and again before any pilot. Tick every box; a failure is a bug, not a note.
+Run these before a pilot and after changes affecting the public UI. A failed check is a bug.
 
 ### FR-013 — no personal names on public pages
 
 - [ ] Search `web/Views` and `web/ViewModels` for `UserName`, `Email`, `PostedBy`, `DisplayName`; every hit is either an admin/rep-only view or absent, never a public view model.
-- [ ] Open `/`, `/Board/Cards`, `/Window/{id}` and `/Map` as an anonymous browser with devtools open; search the DOM for the seeded rep's name and email — no hits.
+- [ ] Open `/`, `/Board/Cards`, `/Board/Office/{id}`, `/Window/{id}` and `/Map` anonymously; expand an office and search the DOM for the test rep's name and email — no hits.
 - [ ] Inspect `/Map/Pins` JSON; no user id, name, email or `PostedByUserId` field.
 - [ ] Post a status as a rep, then confirm the public card shows only `Official office · {RoleLabelSnapshot}`.
 - [ ] Confirm no staff or student name appears in queue reports, confirmations or the suspension banner.
@@ -209,11 +200,13 @@ Run these at the end of M7, and again before any pilot. Tick every box; a failur
 
 - [ ] Every public page (`/`, `/Window/{id}`, `/Map`, `/Account/Login`) at 360 px width has no horizontal scrollbar and no clipped content.
 - [ ] On `/Map` at 360 px, every pin is readable (state distinguishable) and tappable, and the popup lists every window without overflow.
-- [ ] A rep post made in one browser appears on a second browser showing `/` within 60 seconds without a manual refresh; the same holds for a manually added suspension.
-- [ ] From the landing page, a window's sourced status is reachable in one click (office/window card to `/Window/{id}`).
-- [ ] A rep posts a status with one submit action from a phone-width viewport.
-- [ ] Every displayed entry shows a source label and an age, including stale, no-post and suspended states.
+- [ ] A rep post made in one browser appears in an expanded office on a second browser within 60 seconds without manual refresh; repeat for an admin bulk update and a manually added suspension.
+- [ ] The board starts collapsed. Expand an office to load its windows, then open a window's sourced details. Search/task and status filters work before expansion; offices without windows show `No service windows listed yet.`
+- [ ] Refreshes preserve expanded offices. Unchanged `/Board/Cards` and `/Board/Office/{id}` requests send `If-None-Match` and return bodyless 304s; changed fragments redraw. Backstop intervals are 5 minutes connected and 60 seconds disconnected.
+- [ ] A rep posts a status with one submit action from a phone-width viewport; an admin lands on `/Admin/Status` and can update all active windows or one window.
+- [ ] Every loaded window card shows a source and an age or no-post label, including stale and suspended states.
 - [ ] Colors match the legend on `/Map` (Open green, Limited amber, Closed red, Unconfirmed grey, Suspended purple).
+- [ ] The map stays inside campus bounds; offices sharing coordinates appear in one popup, and unplaced offices remain accessible on the board without a marker.
 
 ## Not covered
 
@@ -221,4 +214,4 @@ Run these at the end of M7, and again before any pilot. Tick every box; a failur
 - Load, soak and tile-provider limits: campus-scale pilot assumptions only.
 - Identity lockout timing and password-policy edge cases beyond the inactive-login path.
 - Real third-party source availability: poller tests use fixtures, and PCO's 403 is expected and handled.
-- Seeded office coordinates: they are unverified and corrected through the admin pin tool (FR-019).
+- Office entrance accuracy: imported OSM coordinates are building centroids, not verified entrances; refine them through the admin pin tool (FR-019).
