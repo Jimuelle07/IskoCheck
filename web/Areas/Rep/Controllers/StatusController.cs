@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using IskoCheck.Web.Data;
-using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
 using IskoCheck.Web.ViewModels;
@@ -18,25 +17,16 @@ public class StatusController : Controller
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _db;
-    private readonly TimeProvider _timeProvider;
-    private readonly ClockService _clock;
-    private readonly BroadcastCoalescer _broadcast;
-    private readonly ILogger<StatusController> _logger;
+    private readonly StatusPostingService _posting;
 
     public StatusController(
         UserManager<ApplicationUser> userManager,
         AppDbContext db,
-        TimeProvider timeProvider,
-        ClockService clock,
-        BroadcastCoalescer broadcast,
-        ILogger<StatusController> logger)
+        StatusPostingService posting)
     {
         _userManager = userManager;
         _db = db;
-        _timeProvider = timeProvider;
-        _clock = clock;
-        _broadcast = broadcast;
-        _logger = logger;
+        _posting = posting;
     }
 
     [HttpGet("")]
@@ -103,31 +93,12 @@ public class StatusController : Controller
             return Forbid();
         }
 
-        var note = input.Note?.Trim();
-        _db.OfficeStatuses.Add(new OfficeStatus
-        {
-            ServiceWindowId = window.Id,
-            State = input.State!.Value,
-            Note = string.IsNullOrEmpty(note) ? null : note,
-            CutoffReached = input.CutoffReached,
-            PostedAtUtc = _timeProvider.GetUtcNow().UtcDateTime,
-            ServiceDate = _clock.Today(),
-            PostedByUserId = user.Id,
-            RoleLabelSnapshot = window.RoleLabel
-        });
-        await _db.SaveChangesAsync();
-
-        // Nudge open boards only after the row is committed. The payload is the id
-        // alone. The save already succeeded, so a failed broadcast is logged rather
-        // than shown to the rep; board.js's 60-second refresh covers the missed event.
-        try
-        {
-            await _broadcast.WindowUpdatedAsync(window.Id);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "windowUpdated broadcast failed for window {WindowId}", window.Id);
-        }
+        await _posting.PostAsync(
+            [window],
+            new StatusPost(input.State!.Value, input.Note, input.CutoffReached),
+            user,
+            window.RoleLabel,
+            HttpContext.RequestAborted);
 
         TempData["StatusMessage"] = $"Status posted for {window.Name}.";
         return RedirectToAction(nameof(Index));
