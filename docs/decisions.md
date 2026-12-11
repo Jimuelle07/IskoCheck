@@ -148,21 +148,23 @@ docker run -d --name iskocheck-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 pos
 
 ## D15 Free-tier hosting on Render behind a Vercel rewrite
 
+**Superseded** by D16 for the published entry URL.
+
 **Context.** Railway's free plan credit is too small ([deployment §2](deployment.md#2-free-limits-against-the-worst-case)). Hosting must cost $0 and keep the public URL `https://iskocheck.vercel.app`; Vercel cannot run .NET. This supersedes D14's Railway hosting; Neon is unchanged.
 
-**Decision.** One Render free Docker web service, configured by `render.yaml`, auto-deploys from `main` only after GitHub checks (CI `build-test`) pass. The Vercel Hobby project in `vercel/` rewrites every path to Render. Printed QR codes use the Render URL (D16).
+**Decision.** One Render free Docker web service, configured by `render.yaml`, auto-deploys from `main` only after GitHub checks (CI `build-test`) pass. The Vercel Hobby project in `vercel/` rewrites every path to Render.
 
-**Consequence.** Migrations run in the container entrypoint because Render Free has no pre-deploy command; failure aborts startup. App redirects are relative to retain the public host. SignalR uses long polling only on `*.vercel.app`, where WebSockets do not pass the rewrite; elsewhere it allows WebSockets | LongPolling. The 80 s timeout applies to every long poll on all hosts; the refresh backstop remains, every 5 minutes while connected and every 60 seconds otherwise. Board conditional refreshes return 304 when the rendered-content ETag is unchanged; changed-board broadcasts still transfer the full fragment. Vercel Hobby's 1M monthly CDN-request cap does not fit the agreed worst case: a write storm exhausts it within an hour. `https://iskocheck.onrender.com/` is the primary printed destination, bypassing Vercel from the start; a paused Hobby account must wait at least 30 days and request manual restoration. Render sleeps after 15 min idle, with a roughly one-minute cold start.
+**Consequence.** Migrations run in the container entrypoint because Render Free has no pre-deploy command; failure aborts startup. App redirects are relative to retain the public host. SignalR uses long polling only on `*.vercel.app`, where WebSockets do not pass the rewrite; elsewhere it allows WebSockets | LongPolling. The 80 s timeout applies to every long poll on all hosts; the refresh backstop remains, every 5 minutes while connected and every 60 seconds otherwise. Board conditional refreshes return 304 when the rendered-content ETag is unchanged; changed-board broadcasts still transfer the full fragment. Vercel Hobby's 1M monthly CDN-request cap does not fit the agreed worst case: a write storm exhausts it within an hour. `https://iskocheck.onrender.com` is the fallback; a paused Hobby team must wait at least 30 days and request manual restoration. Render sleeps after 15 min idle, with a roughly one-minute cold start.
 
 Rejected: Railway Free ($1 monthly credit is insufficient), Vercel redirect (exposes the onrender URL).
 
-## D16 Printed QR codes point to Render, not the Vercel proxy
+## D16 Published links and QR codes point to Render, not the Vercel proxy
 
-**Context.** Vercel Hobby allows 1M CDN requests/month, which the agreed worst-case write storm exhausts within an hour ([deployment §2](deployment.md#2-free-limits-against-the-worst-case)). A pause hits the whole account, including its other projects, for at least 30 days and requires manual restoration.
+**Context.** Vercel Hobby allows 1M CDN requests/month, which the agreed worst-case write storm exhausts within an hour ([deployment §2](deployment.md#2-free-limits-against-the-worst-case)). A pause hits the whole account, including its other projects, for at least 30 days and requires manual restoration. This supersedes D15's fallback-only use of the Render URL.
 
-**Decision.** Printed QR codes encode exactly `https://iskocheck.onrender.com/`; `iskocheck.vercel.app` stays for normal sharing/links only. Print assets are in `docs/assets/qr/`; regeneration is documented in [deployment §4](deployment.md#qr-codes).
+**Decision.** Printed QR codes and every published/permanent link (student council page, GitHub Pages status page, social posts, README) use exactly `https://iskocheck.onrender.com/`; `iskocheck.vercel.app` is only for informal sharing. Print assets are in `docs/assets/qr/`; regeneration is documented in [deployment §4](deployment.md#qr-codes).
 
-**Consequence.** QR-originated storm traffic bypasses Vercel and stays within Render/Neon free limits, subject to the cache and pre-launch [load verification](deployment.md#6-load-test-before-launch). Cookies are host-scoped, so the two hosts keep separate device ids and staff logins. If the Render service name changes, regenerate and reprint the QR codes.
+**Consequence.** Published-link and QR-originated storm traffic bypasses Vercel and stays within Render/Neon free limits, subject to the cache and pre-launch [load verification](deployment.md#6-load-test-before-launch). Cookies are host-scoped, so the two hosts keep separate device ids and staff logins. If the Render service name changes, update every published link and regenerate and reprint the QR codes.
 
 Rejected: vercel.app on QR codes with a pre-storm fallback announcement (a late announcement takes down every project in the account), Vercel Pro (cost), separate Vercel account (still caps IskoCheck).
 
