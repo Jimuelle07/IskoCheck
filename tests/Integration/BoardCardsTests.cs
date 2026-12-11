@@ -9,9 +9,16 @@ using Microsoft.Extensions.DependencyInjection;
 public class BoardCardsTests(DatabaseFixture db)
 {
     [Fact]
-    public async Task Cards_returns_the_fragment_without_layout()
+    public async Task Cards_returns_headers_only_and_office_cards_revalidate_without_layout()
     {
         var windowName = await CreateWindowAsync();
+        var otherWindowName = await CreateWindowAsync();
+        int officeId;
+        using (var scope = db.Factory.Services.CreateScope())
+        {
+            var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            officeId = await ctx.ServiceWindows.Where(w => w.Name == windowName).Select(w => w.OfficeId).SingleAsync();
+        }
 
         await db.ResetBoardCacheAsync();
         var response = await NewClient().GetAsync("/Board/Cards");
@@ -19,11 +26,39 @@ public class BoardCardsTests(DatabaseFixture db)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = await response.Content.ReadAsStringAsync();
         Assert.Contains(windowName, html);
-        Assert.Contains("No official post yet", html);
-        Assert.Contains("No recent student reports", html);
+        Assert.Contains("class=\"office-group\"", html);
+        Assert.Contains("aria-expanded=\"false\"", html);
+        Assert.Contains("data-search=", html);
+        Assert.Contains("data-states=", html);
+        Assert.DoesNotContain("window-card", html);
+        Assert.DoesNotContain("data-window-id", html);
         Assert.DoesNotContain("<html", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("<nav", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("<script", html, StringComparison.OrdinalIgnoreCase);
+
+        var url = $"/Board/Office/{officeId}";
+        using var client = NewClient();
+        using var office = await client.GetAsync(url);
+        Assert.Equal(HttpStatusCode.OK, office.StatusCode);
+        var cards = await office.Content.ReadAsStringAsync();
+        Assert.Contains("window-card", cards);
+        Assert.Contains(windowName, cards);
+        Assert.DoesNotContain(otherWindowName, cards);
+        Assert.Contains("No official post yet", cards);
+        Assert.Contains("No recent student reports", cards);
+        Assert.DoesNotContain("<html", cards, StringComparison.OrdinalIgnoreCase);
+        Assert.NotNull(office.Headers.ETag);
+        Assert.True(office.Headers.CacheControl!.NoCache);
+        foreach (var cold in new[] { false, true })
+        {
+            if (cold) await db.ResetBoardCacheAsync();
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.IfNoneMatch.Add(office.Headers.ETag!);
+            using var unchanged = await client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.NotModified, unchanged.StatusCode);
+            Assert.Equal(office.Headers.ETag, unchanged.Headers.ETag);
+            Assert.Empty(await unchanged.Content.ReadAsByteArrayAsync());
+        }
     }
 
     [Fact]
@@ -40,7 +75,7 @@ public class BoardCardsTests(DatabaseFixture db)
                 var html = await (await NewClient().GetAsync(url)).Content.ReadAsStringAsync();
                 var bannerAt = html.IndexOf("Official suspension · Pup", StringComparison.Ordinal);
                 Assert.True(bannerAt >= 0, $"No banner on {url}");
-                Assert.True(bannerAt < html.IndexOf("data-window-id", StringComparison.Ordinal), $"Banner not above cards on {url}");
+                Assert.True(bannerAt < html.IndexOf("class=\"office-group\"", StringComparison.Ordinal), $"Banner not above office headers on {url}");
                 Assert.Contains(title, html);
                 Assert.Contains("rel=\"noopener noreferrer\"", html);
             }
@@ -85,15 +120,17 @@ public class BoardCardsTests(DatabaseFixture db)
         db.AdvanceToNextServiceDay(new TimeOnly(9, 0));
         var windowName = await CreateWindowAsync();
         int windowId;
+        int officeId;
         using (var scope = db.Factory.Services.CreateScope())
         {
             var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             windowId = await ctx.ServiceWindows.Where(w => w.Name == windowName).Select(w => w.Id).SingleAsync();
+            officeId = await ctx.ServiceWindows.Where(w => w.Id == windowId).Select(w => w.OfficeId).SingleAsync();
         }
         using var client = NewClient();
         var (token, _) = await OpenDetailsAsync(client, windowId);
         await db.ResetBoardCacheAsync();
-        var before = await client.GetStringAsync("/Board/Cards");
+        var before = await client.GetStringAsync($"/Board/Office/{officeId}");
         const string distinctiveText = "Direct database cache sentinel";
         using (var scope = db.Factory.Services.CreateScope())
         {
@@ -103,14 +140,14 @@ public class BoardCardsTests(DatabaseFixture db)
             await ctx.SaveChangesAsync();
         }
 
-        var cached = await client.GetStringAsync("/Board/Cards");
+        var cached = await client.GetStringAsync($"/Board/Office/{officeId}");
         Assert.Equal(before, cached);
         Assert.DoesNotContain(distinctiveText, cached);
 
         using var response = await PostReportAsync(client, windowId, token, "Long");
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
 
-        var after = await client.GetStringAsync("/Board/Cards");
+        var after = await client.GetStringAsync($"/Board/Office/{officeId}");
         Assert.NotEqual(before, after);
         Assert.Contains(distinctiveText, after);
         var cardStart = after.IndexOf($"data-window-id=\"{windowId}\"", StringComparison.Ordinal);

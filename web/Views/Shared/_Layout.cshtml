@@ -69,6 +69,10 @@
                 @if (isAdmin)
                 {
                     <p class="side-heading side-label">Admin</p>
+                    <a class="side-link @(area == "Admin" && controller == "Status" ? "active" : null)" asp-area="Admin" asp-controller="Status" asp-action="Index" title="Update status">
+                        <partial name="_Icon" model='"pencil"' />
+                        <span class="side-label">Update status</span>
+                    </a>
                     <a class="side-link @(area == "Admin" && controller == "Offices" ? "active" : null)" asp-area="Admin" asp-controller="Offices" asp-action="Index" title="Offices">
                         <partial name="_Icon" model='"building"' />
                         <span class="side-label">Offices</span>
@@ -148,6 +152,7 @@
                                     }
                                     @if (isAdmin)
                                     {
+                                        <li><a class="dropdown-item @(area == "Admin" && controller == "Status" ? "active" : null)" asp-area="Admin" asp-controller="Status" asp-action="Index" aria-current="@(area == "Admin" && controller == "Status" ? "page" : null)">Update status</a></li>
                                         <li><a class="dropdown-item" asp-area="Admin" asp-controller="Offices" asp-action="Index">Offices</a></li>
                                         <li><a class="dropdown-item" asp-area="Admin" asp-controller="Windows" asp-action="Index">Windows</a></li>
                                         <li><a class="dropdown-item" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a></li>

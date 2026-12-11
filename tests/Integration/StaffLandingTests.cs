@@ -10,10 +10,10 @@ public class StaffLandingTests(DatabaseFixture db)
     private const string TestPassword = "Test-Pass1!";
 
     [Theory]
-    [InlineData(Roles.Admin, null, "/Admin/Offices")]
+    [InlineData(Roles.Admin, null, "/Admin/Status")]
     [InlineData(Roles.OfficeRep, null, "/Rep")]
     [InlineData(Roles.Admin, "/Admin/Settings", "/Admin/Settings")]
-    [InlineData(Roles.Admin, "https://evil.example/", "/Admin/Offices")]
+    [InlineData(Roles.Admin, "https://evil.example/", "/Admin/Status")]
     public async Task Login_RedirectsToLocalReturnUrlOrRoleLanding(string role, string? returnUrl, string destination)
     {
         using var client = db.NewClient();

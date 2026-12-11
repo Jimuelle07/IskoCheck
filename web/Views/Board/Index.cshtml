@@ -75,7 +75,7 @@
     </div>
 <p class="board-search-empty" id="board-search-empty" role="status" hidden></p>
 
-@* board.js replaces the contents of this element with GET /Board/Cards (banner + cards). *@
+@* board.js refreshes office headers and the banner; expanded offices load their own cards. *@
 <div id="board-cards" data-cards-url="@Url.Action("Cards", "Board")">
     <partial name="_Cards" model="Model" />
 </div>

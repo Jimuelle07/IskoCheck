@@ -56,6 +56,7 @@
                     </td>
                     <td>
                         <div class="d-flex flex-wrap gap-2">
+                            <a class="btn btn-sm btn-outline-brand" asp-controller="Status" asp-action="Office" asp-route-officeId="@o.Id">Update status</a>
                             <a class="btn btn-sm btn-outline-brand" asp-action="Edit" asp-route-id="@o.Id">Edit</a>
                             <a class="btn btn-sm btn-outline-brand" asp-action="Pin" asp-route-id="@o.Id">Pin</a>
                             @if (o.IsActive)
