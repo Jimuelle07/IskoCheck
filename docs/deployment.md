@@ -212,7 +212,7 @@ Keep any run through a staging Vercel project small: projects in the same Hobby 
 
 4. Wait for `https://iskocheck.onrender.com/healthz` to return `ok`. If the service name is taken, Render assigns `iskocheck-xxxx.onrender.com`; use that exact host as the Vercel rewrite destination (step 5), regenerate both QR codes with the new host using §4's snippet, and update every published link (status page, student council page, social posts, README) to the new onrender host before the next step. Update the printed URL and reprint any existing materials before distributing.
 
-5. Optional informal proxy. In a scratch folder outside the repository, create `vercel.json` and an empty `public/` directory, then link and deploy:
+5. Optional informal proxy. The existing Vercel project `iskocheck` still has its Root Directory set to `vercel`, so either recreate that layout (a scratch folder containing `vercel/vercel.json` and an empty `vercel/public/`, then run the commands below from the scratch folder) or clear the Root Directory in the project settings and run them from a folder holding `vercel.json` and an empty `public/`. Use exactly this `vercel.json`:
 
    ```json
    {
