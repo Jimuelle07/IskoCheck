@@ -1,5 +1,4 @@
 using IskoCheck.Web.Data;
-using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
 using IskoCheck.Web.ViewModels.Admin;
@@ -18,10 +17,7 @@ public class StatusController(
     AppDbContext db,
     UserManager<ApplicationUser> users,
     WindowStatusLoader statuses,
-    ClockService clock,
-    TimeProvider time,
-    BroadcastCoalescer broadcast,
-    ILogger<StatusController> logger) : Controller
+    StatusPostingService posting) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index()
@@ -88,33 +84,12 @@ public class StatusController(
             return RedirectToAction(nameof(Office), new { officeId });
         }
 
-        var note = input.Note?.Trim();
-        var now = time.GetUtcNow().UtcDateTime;
-        var today = clock.Today();
-        foreach (var window in windows)
-        {
-            db.OfficeStatuses.Add(new OfficeStatus
-            {
-                ServiceWindowId = window.Id,
-                State = input.State!.Value,
-                Note = string.IsNullOrEmpty(note) ? null : note,
-                CutoffReached = input.CutoffReached,
-                PostedAtUtc = now,
-                ServiceDate = today,
-                PostedByUserId = user.Id,
-                RoleLabelSnapshot = "Admin"
-            });
-        }
-        await db.SaveChangesAsync();
-        try
-        {
-            if (bulk) await broadcast.BoardChangedAsync();
-            else await broadcast.WindowUpdatedAsync(input.ServiceWindowId);
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Status broadcast failed for office {OfficeId}", officeId);
-        }
+        await posting.PostAsync(
+            windows,
+            new StatusPost(input.State!.Value, input.Note, input.CutoffReached),
+            user,
+            "Admin",
+            HttpContext.RequestAborted);
 
         TempData["StatusMessage"] = bulk
             ? $"{office.Name}: {windows.Count} {(windows.Count == 1 ? "window" : "windows")} set to {input.State}."

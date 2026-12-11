@@ -36,7 +36,7 @@ public class MetricsService(AppDbContext db, ClockService clock)
         ServiceHoursEnd = new TimeOnly(17, 0)
     };
 
-    /// <summary>Reads a complete Monday–Sunday week; other ranges throw ArgumentException.</summary>
+    /// <summary>Reads a complete Monday–Sunday week, excluding admin status posts; other ranges throw ArgumentException.</summary>
     public async Task<WeeklyMetrics> LoadAsync(
         DateOnly weekStart, DateOnly weekEnd, CancellationToken cancellationToken = default)
     {
@@ -49,8 +49,14 @@ public class MetricsService(AppDbContext db, ClockService clock)
             {
                 Type = e.Type, Value = e.Value, DeviceHash = e.DeviceHash, ServiceDate = e.ServiceDate
             }).ToListAsync(cancellationToken);
+        var adminUserIds =
+            from userRole in db.UserRoles
+            join role in db.Roles on userRole.RoleId equals role.Id
+            where role.Name == Roles.Admin
+            select userRole.UserId;
         var statuses = await db.OfficeStatuses.AsNoTracking()
             .Where(s => s.ServiceDate >= weekStart && s.ServiceDate <= weekEnd)
+            .Where(s => !adminUserIds.Contains(s.PostedByUserId))
             .Select(s => new OfficeStatus
             {
                 ServiceWindowId = s.ServiceWindowId, ServiceDate = s.ServiceDate, PostedAtUtc = s.PostedAtUtc
