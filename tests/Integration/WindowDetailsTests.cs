@@ -81,8 +81,8 @@ public class WindowDetailsTests(DatabaseFixture db)
             Name = $"Window details test office {Guid.NewGuid():N}",
             Kind = OfficeKind.Registrar,
             Building = "Main",
-            Latitude = 14.5m,
-            Longitude = 121.0m,
+            Latitude = 14.5979m,
+            Longitude = 121.0085m,
             IsActive = true
         };
         var window = new ServiceWindow

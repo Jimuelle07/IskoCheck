@@ -5,9 +5,9 @@ namespace IskoCheck.Web.Hubs;
 
 /// <summary>
 /// Single gateway for board-changing writes (D3, deployment §3.2). Every write evicts the cached
-/// board right away, so no GET after the write can serve stale cards. Live notifications are
-/// coalesced: at most one <c>windowUpdated</c> per window every <see cref="Interval"/>; a write that
-/// lands inside that gap gets one trailing send at the end of it, so clients still see the final state.
+/// board right away, so no GET after the write can serve stale cards. Structural changes send
+/// <c>boardChanged</c> immediately. Window notifications are coalesced: at most one
+/// <c>windowUpdated</c> per window every <see cref="Interval"/>, with a trailing send for later writes.
 /// </summary>
 public sealed class BroadcastCoalescer(
     IHubContext<StatusHub> hub,
@@ -23,8 +23,18 @@ public sealed class BroadcastCoalescer(
     private readonly Dictionary<int, DateTimeOffset> _lastSent = new();
     private readonly HashSet<int> _scheduled = new();
 
-    public async Task InvalidateBoardAsync(CancellationToken ct = default) =>
+    public async Task BoardChangedAsync(CancellationToken ct = default)
+    {
         await cache.EvictByTagAsync(BoardTag, ct);
+        try
+        {
+            await hub.Clients.All.SendAsync(StatusHub.BoardChanged, ct);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "boardChanged broadcast failed");
+        }
+    }
 
     public async Task WindowUpdatedAsync(int windowId, CancellationToken ct = default)
     {

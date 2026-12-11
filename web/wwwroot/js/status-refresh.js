@@ -46,6 +46,7 @@ window.iskoStatusRefresh = function (update, eventDelay = () => 1000) {
     .build();
   connection.on('windowUpdated', scheduleRefresh);
   connection.on('suspensionChanged', scheduleRefresh);
+  connection.on('boardChanged', scheduleRefresh);
   connection.onreconnected(() => refresh());
 
   // Automatic reconnect does not retry an initial start or an exhausted schedule.

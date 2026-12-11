@@ -137,6 +137,7 @@
       slug: element.dataset.slug,
       toggle: element.querySelector('.office-toggle'),
       list: element.querySelector('.window-list'),
+      words: searchWords(element.dataset.office),
       cards: [...element.querySelectorAll('.window-card')].map(cardElement => ({
         element: cardElement,
         words: searchWords(`${element.dataset.office} ${cardElement.dataset.search}`)
@@ -248,14 +249,16 @@
       card.element.hidden = !matches;
       if (matches) count++;
     }
-    group.element.hidden = count === 0;
+    const visible = count > 0 || (group.cards.length === 0 && !state.status &&
+      tokens.every(token => matchesToken(token, group.words)));
+    group.element.hidden = !visible;
     const countLabel = count === 1 ? 'window' : 'windows';
     group.element.querySelector('.office-count').textContent = `${count} ${countLabel}`;
     group.element.querySelector('.office-summary').hidden = active;
     let open = expansion[group.slug] ?? desktop.matches;
-    if (active && count > 0) open = filteredExpansion[group.slug] ?? true;
+    if (active && visible) open = filteredExpansion[group.slug] ?? true;
     setOfficeExpanded(group, open);
-    return count;
+    return visible ? 1 : 0;
   }
 
   function applyFilters() {

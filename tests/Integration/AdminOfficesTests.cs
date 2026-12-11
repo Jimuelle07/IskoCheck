@@ -103,6 +103,49 @@ public class AdminOfficesTests(DatabaseFixture db)
         Assert.True((await FindOfficeAsync(id))!.IsActive);
     }
 
+    [Fact]
+    public async Task Admin_created_office_without_windows_appears_immediately_on_cached_board()
+    {
+        using var admin = await SignedInClientAsync("Admin");
+        using var anonymous = NewClient();
+        var name = $"Empty office {Guid.NewGuid():N}";
+        await db.ResetBoardCacheAsync();
+        var before = await anonymous.GetStringAsync("/Board/Cards");
+        Assert.DoesNotContain(name, before);
+
+        var created = await PostFormAsync(admin, "/Admin/Offices/Create", "/Admin/Offices/Create", OfficeForm(name));
+        Assert.Equal(HttpStatusCode.Redirect, created.StatusCode);
+
+        var after = await anonymous.GetStringAsync("/Board/Cards");
+        var marker = $"data-office=\"{name}\"";
+        var start = after.IndexOf(marker, StringComparison.Ordinal);
+        Assert.True(start >= 0, "The newly created office is missing from the board.");
+        var end = after.IndexOf("</section>", start, StringComparison.Ordinal);
+        var group = after[start..end];
+        Assert.Contains("0 windows", group);
+        Assert.Contains("No service windows listed yet.", group);
+        Assert.DoesNotContain("window-card", group);
+        Assert.DoesNotContain("No offices are on the board yet.", after);
+    }
+
+    [Fact]
+    public async Task Deactivated_office_without_windows_disappears_immediately_from_cached_board()
+    {
+        using var admin = await SignedInClientAsync("Admin");
+        using var anonymous = NewClient();
+        var id = await CreateOfficeRowAsync();
+        var office = (await FindOfficeAsync(id))!;
+        await db.ResetBoardCacheAsync();
+        var before = await anonymous.GetStringAsync("/Board/Cards");
+        Assert.Contains($"data-office=\"{office.Name}\"", before);
+
+        var response = await PostFormAsync(admin, "/Admin/Offices", $"/Admin/Offices/Deactivate/{id}", []);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+        var after = await anonymous.GetStringAsync("/Board/Cards");
+        Assert.DoesNotContain($"data-office=\"{office.Name}\"", after);
+    }
+
     private HttpClient NewClient() =>
         db.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
@@ -151,8 +194,8 @@ public class AdminOfficesTests(DatabaseFixture db)
             Name = $"Office {Guid.NewGuid():N}",
             Kind = OfficeKind.Other,
             Building = "Annex",
-            Latitude = 14.5m,
-            Longitude = 121.0m,
+            Latitude = 14.5979m,
+            Longitude = 121.0085m,
             IsActive = true
         };
         ctx.Offices.Add(office);

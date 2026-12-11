@@ -249,8 +249,8 @@ public class PostStatusTests(DatabaseFixture db)
             Name = $"Office {suffix}",
             Kind = OfficeKind.Registrar,
             Building = "Main",
-            Latitude = 14.5m,
-            Longitude = 121.0m,
+            Latitude = 14.5979m,
+            Longitude = 121.0085m,
             IsActive = true
         };
         var a = new ServiceWindow { Office = office, Name = $"Window A {suffix}", RoleLabel = RoleLabel, IsActive = true };

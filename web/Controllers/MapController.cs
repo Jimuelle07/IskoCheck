@@ -41,7 +41,9 @@ public class MapController(
     public async Task<IActionResult> Pins()
     {
         var offices = await db.Offices.AsNoTracking()
-            .Where(o => o.IsActive)
+            .Where(o => o.IsActive &&
+                o.Latitude >= CampusBounds.South && o.Latitude <= CampusBounds.North &&
+                o.Longitude >= CampusBounds.West && o.Longitude <= CampusBounds.East)
             .OrderBy(o => o.SortOrder).ThenBy(o => o.Name)
             .ToListAsync();
 

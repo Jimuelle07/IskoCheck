@@ -14,11 +14,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const bannerEl = document.getElementById("map-suspension-banner");
 
-    const map = L.map(mapContainer);
-
-    // Whole Main Campus: the OSM campus outline (way 131706188) plus the west compound
-    // (Engineering, Architecture, Communication, Institute of Technology). Leaflet picks the zoom that fits the screen.
-    map.fitBounds([[14.5959, 121.0040], [14.5999, 121.0130]]);
+    const [south, west, north, east] = mapContainer.dataset.bounds.split(",").map(Number);
+    const bounds = L.latLngBounds([south, west], [north, east]);
+    const map = L.map(mapContainer, { maxBounds: bounds.pad(0.1), maxBoundsViscosity: 1.0, maxZoom: 19 });
+    map.fitBounds(bounds);
+    map.setMinZoom(map.getBoundsZoom(bounds));
+    map.on("resize", () => map.setMinZoom(map.getBoundsZoom(bounds)));
 
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: "© OpenStreetMap contributors",
@@ -289,6 +290,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     connection.on("windowUpdated", scheduleRefresh);
     connection.on("suspensionChanged", scheduleRefresh);
+    connection.on("boardChanged", scheduleRefresh);
     connection.onreconnected(() => fetchPins());
 
     let connectedOnce = false;
