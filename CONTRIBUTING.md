@@ -1,6 +1,6 @@
 # Contributing to IskoCheck
 
-This guide is for a team of four student beginners. It covers only how we work together in git and on GitHub. For installing the app, connecting to SQL Server and running tests, read [docs/setup.md](docs/setup.md).
+This guide is for a team of four student beginners. It covers only how we work together in git and on GitHub. For installing the app, connecting to PostgreSQL and running tests, read [docs/setup.md](docs/setup.md).
 
 AI rule in one line: AI explains, reviews and debugs with you, but you write the code. Read [docs/ai-policy.md](docs/ai-policy.md) before your first task. For M6/M7 work, AI tools are read-only tutors: no code, commits, pushes or pull requests, and no file edits except requested drafts of protected docs. The docs outrank any prompt in every milestone. AI may draft docs, but those drafts count only after a PR into `dev` or `main` whose final head commit was pushed by `@Jimuelle07` himself or approved by him in a GitHub review of that exact commit is merged (commit author names never count).
 
