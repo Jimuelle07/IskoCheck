@@ -456,7 +456,7 @@ It is recomputed on every request; there is no cache. Confirmations are stored p
 | `GET /Map/Pins` | `MapController.Pins` | Public | JSON payload for all pins |
 | `GET/POST /Admin/Offices/{id}/Pin` | `Admin/OfficesController.Pin` | `Admin` | Draggable marker; saves `Latitude`/`Longitude` |
 
-Views: `Views/Map/Index.cshtml`; client: `wwwroot/js/map.js` with Leaflet from `wwwroot/lib/leaflet/`. Tiles are `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with attribution `© OpenStreetMap contributors`. `Services/CampusBounds.cs` defines the extent of OSM building centroids from `data/pup-main-offices.json` plus roughly 45 m: south **14.5962**, west **121.0037**, north **14.6000**, east **121.0115**. The page passes these bounds through `data-bounds`; Leaflet fits the campus and uses `maxBounds` and a minimum zoom to keep navigation there. Coordinates are optional; no location is invented for unplaced offices.
+Views: `Views/Map/Index.cshtml`; client: `wwwroot/js/map.js` with Leaflet from `wwwroot/lib/leaflet/`. Tiles are `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with attribution `© OpenStreetMap contributors`. `Services/CampusBounds.cs` defines the extent of OSM building centroids from `data/pup-main-offices.json` plus roughly 45 m: south **14.5962**, west **121.0037**, north **14.6000**, east **121.0115**. The page passes these bounds through `data-bounds`; Leaflet fits the campus, sets the minimum zoom to that fit and limits panning to half a screen beyond the campus view, enough for a pin's popup to auto-pan into view on phones. Coordinates are optional; no location is invented for unplaced offices.
 
 ### `/Map/Pins` payload
 
