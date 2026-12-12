@@ -24,6 +24,44 @@ public class StaffLandingTests(DatabaseFixture db)
     }
 
     [Fact]
+    public async Task LogoutGet_WhenSignedOut_ShowsFriendlySignedOutPage()
+    {
+        using var client = db.NewClient();
+        using var response = await client.GetAsync("/Account/Logout");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.Contains("You are signed out", html);
+        Assert.DoesNotContain("Something went wrong", html);
+    }
+
+    [Fact]
+    public async Task LogoutGet_WhenSignedIn_AsksToConfirmAndKeepsSession()
+    {
+        using var client = db.NewClient();
+        using var login = await LoginAsync(client, Roles.Admin);
+        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+
+        using var page = await client.GetAsync("/Account/Logout");
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        var html = await page.Content.ReadAsStringAsync();
+        Assert.Contains("Log out?", html);
+        var token = AntiforgeryHelper.ExtractToken(html, "/Account/Logout");
+
+        using var stillSignedIn = await client.GetAsync("/Admin/Status");
+        Assert.Equal(HttpStatusCode.OK, stillSignedIn.StatusCode);
+
+        using var logout = await client.PostAsync("/Account/Logout", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            [AntiforgeryHelper.FieldName] = token
+        }));
+        Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
+        using var afterLogout = await client.GetAsync("/Admin/Status");
+        Assert.Equal(HttpStatusCode.Redirect, afterLogout.StatusCode);
+        Assert.Contains("/Account/Login", afterLogout.Headers.Location!.ToString());
+    }
+
+    [Fact]
     public async Task AdminWindows_LabelsOfficeFilterAndGroupsWindowsByOffice()
     {
         var first = await CreateOfficeWithWindowAsync();
