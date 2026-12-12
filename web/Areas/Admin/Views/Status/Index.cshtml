@@ -5,6 +5,22 @@
 
 <h1 class="h2 fw-bold mb-3">Update status</h1>
 <p>Select an office to update all its windows or set an individual window’s status.</p>
+@if (TempData["StatusMessage"] is string message)
+{
+    <div class="alert alert-success" role="status">@message</div>
+}
+@if (TempData["StatusError"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+<section class="ic-card p-3 mb-4" aria-labelledby="demo-heading">
+    <h2 id="demo-heading" class="h5">Demo data</h2>
+    <p>Posts a random, realistic status to every active window (labelled as the window’s office staff), adds today’s student queue reports and 30 days of “Was it right?” confirmations. Replaces earlier demo data and keeps real posts. Statuses go stale after the staleness threshold or at midnight, so randomize again before each demo.</p>
+    <div class="d-flex flex-wrap gap-2">
+        <form method="post" asp-action="DemoRandomize"><button class="btn btn-brand" type="submit">Randomize demo statuses</button></form>
+        <form method="post" asp-action="DemoClear"><button class="btn btn-outline-danger" type="submit">Clear demo data</button></form>
+    </div>
+</section>
 <div class="mb-3">
     <label for="office-search" class="form-label">Search offices</label>
     <input id="office-search" type="search" class="form-control" placeholder="Office name or building" autocomplete="off" />

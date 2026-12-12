@@ -72,8 +72,16 @@ After saving through `StatusPostingService`, the server requests a coalesced `wi
 | `GET /Admin/Status/{officeId}` | `Admin/StatusController.Office` | Active `Admin` |
 | `POST /Admin/Status/{officeId}/All` | `Admin/StatusController.All` | Active `Admin`, antiforgery |
 | `POST /Admin/Status/{officeId}/Window` | `Admin/StatusController.Window` | Active `Admin`, antiforgery |
+| `POST /Admin/Status/Demo/Randomize` | `Admin/StatusController.DemoRandomize` | Active `Admin`, antiforgery |
+| `POST /Admin/Status/Demo/Clear` | `Admin/StatusController.DemoClear` | Active `Admin`, antiforgery |
 
 Both rep and admin posting use `Services/StatusPostingService.cs`: append the status rows in one save, then broadcast `windowUpdated` for one window or one `boardChanged` for several. Admin posts snapshot the role label `Admin`, never a personal name. Admin posting does not require a rep assignment; rep posting still does. Inactive admins, inactive offices/windows and a window belonging to another office cannot be posted to. Invalid input saves nothing; an office with no active windows shows `This office has no active windows to update.`
+
+#### Demo data
+
+The **Demo data** card on `/Admin/Status` prepares the board for a demonstration (`Services/DemoDataService.cs`). **Randomize demo statuses** posts a random Open, Limited or Closed status to every active window, with occasional notes and cut-off flags, dated up to 60 minutes ago (never before Manila midnight) and labelled with the window's role label like a rep post. Open and Limited windows also get today's student queue reports, and each office gets 6 to 24 "Was it right?" confirmations spread over the last 30 days so reliability shows a percentage. A second click replaces the earlier demo rows. Demo statuses follow the normal freshness rule, so they turn `Unconfirmed today` after the staleness threshold or at midnight; the success message shows the fresh-until time.
+
+Demo rows are tagged so **Clear demo data** removes only them: official posts belong to the inactive, passwordless account `demo-poster@iskocheck.local` (hidden from `/Admin/Users`, deleted on clear), and queue reports and confirmations use a fixed pool of 64 device hashes that salted real hashes never match. While present, a demo post that is newer than a real post wins on the board; clearing restores the real latest post. No public banner marks demo data.
 
 ### UI strings
 

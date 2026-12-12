@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Models;
+using IskoCheck.Web.Services;
 using IskoCheck.Web.ViewModels;
 using IskoCheck.Web.ViewModels.Admin;
 
@@ -34,6 +35,7 @@ public class UsersController : Controller
     public async Task<IActionResult> Index()
     {
         var users = await _db.Users
+            .Where(u => u.Email != DemoDataService.PosterEmail)
             .OrderBy(u => u.Email)
             .Select(u => new { u.Id, u.Email, u.IsActive })
             .ToListAsync();
