@@ -56,6 +56,10 @@ public class AccountController : Controller
         return View(model);
     }
 
+    // Opening /Account/Logout directly shows a confirm (or "signed out") page; signing out stays POST-only.
+    [HttpGet, ActionName(nameof(Logout))]
+    public IActionResult ConfirmLogout() => View(nameof(Logout));
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
