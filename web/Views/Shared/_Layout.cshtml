@@ -8,6 +8,7 @@
     var minimalChrome = ViewData["Chrome"] as string == "minimal";
 }
 @inject IskoCheck.Web.Services.ClockService Clock
+@inject Microsoft.Extensions.Options.IOptions<IskoCheck.Web.Services.DemoOptions> Demo
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -93,6 +94,13 @@
                         <partial name="_Icon" model='"settings"' />
                         <span class="side-label">Settings</span>
                     </a>
+                    @if (Demo.Value.Enabled)
+                    {
+                        <a class="side-link @(area == "Admin" && controller == "Demo" ? "active" : null)" asp-area="Admin" asp-controller="Demo" asp-action="Index" title="Demo data">
+                            <partial name="_Icon" model='"filter-sliders"' />
+                            <span class="side-label">Demo data</span>
+                        </a>
+                    }
                 }
             </nav>
 
@@ -158,6 +166,10 @@
                                         <li><a class="dropdown-item" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a></li>
                                         <li><a class="dropdown-item" asp-area="Admin" asp-controller="Suspensions" asp-action="Index">Suspensions</a></li>
                                         <li><a class="dropdown-item" asp-area="Admin" asp-controller="Settings" asp-action="Index">Settings</a></li>
+                                        @if (Demo.Value.Enabled)
+                                        {
+                                            <li><a class="dropdown-item" asp-area="Admin" asp-controller="Demo" asp-action="Index">Demo data</a></li>
+                                        }
                                     }
                                 </ul>
                             </div>

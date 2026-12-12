@@ -75,6 +75,10 @@ After saving through `StatusPostingService`, the server requests a coalesced `wi
 
 Both rep and admin posting use `Services/StatusPostingService.cs`: append the status rows in one save, then broadcast `windowUpdated` for one window or one `boardChanged` for several. Admin posts snapshot the role label `Admin`, never a personal name. Admin posting does not require a rep assignment; rep posting still does. Inactive admins, inactive offices/windows and a window belonging to another office cannot be posted to. Invalid input saves nothing; an office with no active windows shows `This office has no active windows to update.`
 
+#### Demo data
+
+`GET /Admin/Demo` (`Admin/DemoController`, active `Admin`) exists only when `Demo__Enabled=true`; otherwise every `/Admin/Demo` route returns 404 and no nav link shows. **Randomize statuses** (`POST /Admin/Demo/Randomize`, antiforgery) replaces any earlier demo rows and posts one status to every active window of an active office (about 65% Open, 25% Limited, 10% Closed, with sample notes and cut-off flags), plus 1 to 4 student queue reports on most Open and Limited windows. Posts are dated within the last 90 minutes of today and labelled `Demo data`, so cards read `Official office · Demo data`. **Remove demo data** (`POST /Admin/Demo/Clear`) deletes them. Real posts and reports are never modified. An active suspension still overrides the board.
+
 ### UI strings
 
 | Context | String |

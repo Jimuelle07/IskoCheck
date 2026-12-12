@@ -22,3 +22,5 @@ services:
         sync: false
       - key: Seed__AdminPassword
         sync: false
+      - key: Demo__Enabled
+        sync: false
