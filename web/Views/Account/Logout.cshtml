@@ -1,0 +1,26 @@
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    ViewData["Title"] = signedIn ? "Log out" : "Signed out";
+    ViewData["Chrome"] = "minimal";
+}
+
+<section class="ic-card auth-card" aria-labelledby="logout-heading">
+    @if (signedIn)
+    {
+        <h1 id="logout-heading" class="h2 fw-bold mb-3">Log out?</h1>
+        <p class="mb-4">You are signed in as <strong>@User.Identity!.Name</strong>.</p>
+        <form method="post" asp-area="" asp-controller="Account" asp-action="Logout" class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-brand">Log out</button>
+            <a class="btn btn-outline-brand" asp-area="" asp-controller="Board" asp-action="Index">Stay signed in</a>
+        </form>
+    }
+    else
+    {
+        <h1 id="logout-heading" class="h2 fw-bold mb-3">You are signed out</h1>
+        <p class="text-muted mb-4">Students never need to sign in. Staff can sign in again any time.</p>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-brand" asp-area="" asp-controller="Board" asp-action="Index">Go to the status board</a>
+            <a class="btn btn-outline-brand" asp-area="" asp-controller="Account" asp-action="Login">Staff sign in</a>
+        </div>
+    }
+</section>
