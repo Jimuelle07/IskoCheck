@@ -1,0 +1,250 @@
+using System.Net;
+using IskoCheck.Web.Data;
+using IskoCheck.Web.Models;
+using IskoCheck.Web.Services;
+using IskoCheck.Web.ViewModels.Shared;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+[Collection("Integration")]
+public class AdminDemoTests(DatabaseFixture db)
+{
+    [Fact]
+    public async Task Randomize_posts_one_fresh_demo_status_per_eligible_window()
+    {
+        db.AdvanceToNextServiceDay(new TimeOnly(10, 0));
+        await using var app = EnabledFactory();
+        using var client = await SignInAsync(app, Roles.Admin);
+        var (_, first, second, inactive) = await CreateOfficeAsync();
+        var (_, closedWindow, _, _) = await CreateOfficeAsync(officeActive: false);
+
+        var response = await PostAsync(client, "Randomize");
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/Admin/Demo", response.Headers.Location!.ToString());
+
+        using var scope = app.Services.CreateScope();
+        var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var today = scope.ServiceProvider.GetRequiredService<ClockService>().Today();
+        var nowUtc = db.Clock.GetUtcNow().UtcDateTime;
+        var threshold = await ctx.SystemSettings.Where(s => s.Id == 1)
+            .Select(s => (int?)s.StalenessThresholdMinutes).SingleOrDefaultAsync() ?? 240;
+
+        var eligible = await ctx.ServiceWindows.Where(w => w.IsActive && w.Office!.IsActive).Select(w => w.Id).ToListAsync();
+        Assert.Contains(first.Id, eligible);
+        Assert.Contains(second.Id, eligible);
+        var demo = await ctx.OfficeStatuses.Where(s => s.RoleLabelSnapshot == DemoDataService.RoleLabel).ToListAsync();
+        Assert.Equal(eligible.Order(), demo.Select(s => s.ServiceWindowId).Order());
+        Assert.DoesNotContain(demo, s => s.ServiceWindowId == inactive.Id || s.ServiceWindowId == closedWindow.Id);
+        Assert.All(demo, s =>
+        {
+            Assert.Equal(today, s.ServiceDate);
+            Assert.InRange(s.PostedAtUtc, nowUtc.AddMinutes(-threshold), nowUtc);
+            Assert.True(s.Note is null || s.Note.Length <= 140);
+        });
+
+        var states = demo.ToDictionary(s => s.ServiceWindowId, s => s.State);
+        var reports = await ctx.QueueReports.Where(r => r.DeviceHash.StartsWith(DemoDataService.DeviceHashPrefix)).ToListAsync();
+        Assert.All(reports, r =>
+        {
+            Assert.Equal(64, r.DeviceHash.Length);
+            Assert.Equal(today, r.ServiceDate);
+            Assert.NotEqual(WindowState.Closed, states[r.ServiceWindowId]);
+        });
+
+        var page = await client.GetStringAsync("/Admin/Demo");
+        Assert.Contains("Demo data created:", page);
+        Assert.DoesNotContain("An official suspension is active", page);
+        var snapshot = await scope.ServiceProvider.GetRequiredService<WindowStatusLoader>().LoadAsync();
+        foreach (var id in new[] { first.Id, second.Id })
+            Assert.Contains(Assert.Single(snapshot.Windows, w => w.Window.Id == id).Status.State,
+                new[] { DisplayState.Open, DisplayState.Limited, DisplayState.Closed });
+
+        // Other tests in the collection read the shared board; leave no demo rows behind.
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Clear")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Randomize_replaces_old_demo_rows_and_clear_keeps_real_rows()
+    {
+        db.AdvanceToNextServiceDay(new TimeOnly(10, 0));
+        await using var app = EnabledFactory();
+        using var client = await SignInAsync(app, Roles.Admin);
+        var (_, window, _, _) = await CreateOfficeAsync();
+        var (realStatusId, realReportId) = await AddRealRowsAsync(app, window.Id);
+
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Randomize")).StatusCode);
+        var once = await DemoStatusCountAsync(app);
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Randomize")).StatusCode);
+        Assert.Equal(once, await DemoStatusCountAsync(app));
+        await AssertRealRowsSurviveAsync(app, realStatusId, realReportId);
+
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Clear")).StatusCode);
+        using (var scope = app.Services.CreateScope())
+        {
+            var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.False(await ctx.OfficeStatuses.AnyAsync(s => s.RoleLabelSnapshot == DemoDataService.RoleLabel));
+            Assert.False(await ctx.QueueReports.AnyAsync(r => r.DeviceHash.StartsWith(DemoDataService.DeviceHashPrefix)));
+        }
+        await AssertRealRowsSurviveAsync(app, realStatusId, realReportId);
+        Assert.Contains("Current demo rows: 0 statuses, 0 reports", await client.GetStringAsync("/Admin/Demo"));
+    }
+
+    [Fact]
+    public async Task Disabled_by_default_returns_404_and_writes_nothing()
+    {
+        using var client = await SignInAsync(db.Factory, Roles.Admin);
+        await CreateOfficeAsync();
+        var before = await DemoStatusCountAsync(db.Factory);
+        var token = AntiforgeryHelper.ExtractToken(await client.GetStringAsync("/Account/Login"), "/Account/Login");
+
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/Admin/Demo")).StatusCode);
+        foreach (var action in new[] { "Randomize", "Clear" })
+        {
+            var response = await client.PostAsync($"/Admin/Demo/{action}", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                [AntiforgeryHelper.FieldName] = token
+            }));
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+        Assert.Equal(before, await DemoStatusCountAsync(db.Factory));
+        Assert.DoesNotContain("Demo data", await client.GetStringAsync("/Admin/Settings"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(Roles.OfficeRep)]
+    public async Task Pages_and_posts_reject_non_admins(string? role)
+    {
+        await using var app = EnabledFactory();
+        using var client = role is null ? NewClient(app) : await SignInAsync(app, role);
+        await CreateOfficeAsync();
+        var before = await DemoStatusCountAsync(app);
+        var token = AntiforgeryHelper.ExtractToken(await client.GetStringAsync("/Account/Login"), "/Account/Login");
+
+        await AssertDeniedAsync(client, await client.GetAsync("/Admin/Demo"), role is null);
+        foreach (var action in new[] { "Randomize", "Clear" })
+        {
+            var response = await client.PostAsync($"/Admin/Demo/{action}", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                [AntiforgeryHelper.FieldName] = token
+            }));
+            await AssertDeniedAsync(client, response, role is null);
+        }
+        Assert.Equal(before, await DemoStatusCountAsync(app));
+    }
+
+    // Shares the fixture's fake clock so the derived host and the fixture agree on "now".
+    private WebApplicationFactory<Program> EnabledFactory() => db.Factory.WithWebHostBuilder(b =>
+    {
+        b.UseSetting("Demo:Enabled", "true");
+        b.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(db.Clock);
+        });
+    });
+
+    private static HttpClient NewClient(WebApplicationFactory<Program> app) =>
+        app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+    private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string action)
+    {
+        var token = AntiforgeryHelper.ExtractToken(await client.GetStringAsync("/Admin/Demo"), "/Admin/Demo");
+        return await client.PostAsync($"/Admin/Demo/{action}", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            [AntiforgeryHelper.FieldName] = token
+        }));
+    }
+
+    private static async Task<HttpClient> SignInAsync(WebApplicationFactory<Program> app, string role)
+    {
+        var email = $"admin-demo-{Guid.NewGuid():N}@test.local";
+        var user = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, IsActive = true };
+        using (var scope = app.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            Assert.True((await users.CreateAsync(user, "Test-Pass1!")).Succeeded);
+            Assert.True((await users.AddToRoleAsync(user, role)).Succeeded);
+        }
+        var client = NewClient(app);
+        var html = await client.GetStringAsync("/Account/Login");
+        var response = await client.PostAsync("/Account/Login", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            [AntiforgeryHelper.FieldName] = AntiforgeryHelper.ExtractToken(html, "/Account/Login"),
+            ["Email"] = email, ["Password"] = "Test-Pass1!"
+        }));
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        return client;
+    }
+
+    private async Task<(Office Office, ServiceWindow First, ServiceWindow Second, ServiceWindow Inactive)> CreateOfficeAsync(bool officeActive = true)
+    {
+        using var scope = db.Factory.Services.CreateScope();
+        var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var office = new Office { Name = $"Demo office {Guid.NewGuid():N}", Kind = OfficeKind.Other, IsActive = officeActive };
+        ServiceWindow NewWindow(bool active) => new()
+        {
+            Office = office, Name = $"Demo window {Guid.NewGuid():N}", RoleLabel = "Office rep", IsActive = active
+        };
+        var first = NewWindow(true);
+        var second = NewWindow(true);
+        var inactive = NewWindow(false);
+        ctx.ServiceWindows.AddRange(first, second, inactive);
+        await ctx.SaveChangesAsync();
+        return (office, first, second, inactive);
+    }
+
+    private async Task<(int StatusId, int ReportId)> AddRealRowsAsync(WebApplicationFactory<Program> app, int windowId)
+    {
+        using var scope = app.Services.CreateScope();
+        var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var email = $"real-poster-{Guid.NewGuid():N}@test.local";
+        var poster = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, IsActive = true };
+        Assert.True((await users.CreateAsync(poster, "Test-Pass1!")).Succeeded);
+        var now = db.Clock.GetUtcNow().UtcDateTime;
+        var today = scope.ServiceProvider.GetRequiredService<ClockService>().Today();
+        var status = new OfficeStatus
+        {
+            ServiceWindowId = windowId, State = WindowState.Open, PostedAtUtc = now.AddMinutes(-120),
+            ServiceDate = today, PostedByUserId = poster.Id, RoleLabelSnapshot = "Admin"
+        };
+        var report = new QueueReport
+        {
+            ServiceWindowId = windowId, Level = QueueLevel.Short, CreatedAtUtc = now.AddMinutes(-120),
+            ServiceDate = today, DeviceHash = new string('a', 64)
+        };
+        ctx.OfficeStatuses.Add(status);
+        ctx.QueueReports.Add(report);
+        await ctx.SaveChangesAsync();
+        return (status.Id, report.Id);
+    }
+
+    private static async Task AssertRealRowsSurviveAsync(WebApplicationFactory<Program> app, int statusId, int reportId)
+    {
+        using var scope = app.Services.CreateScope();
+        var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.True(await ctx.OfficeStatuses.AnyAsync(s => s.Id == statusId));
+        Assert.True(await ctx.QueueReports.AnyAsync(r => r.Id == reportId));
+    }
+
+    private static async Task<int> DemoStatusCountAsync(WebApplicationFactory<Program> app)
+    {
+        using var scope = app.Services.CreateScope();
+        var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await ctx.OfficeStatuses.CountAsync(s => s.RoleLabelSnapshot == DemoDataService.RoleLabel);
+    }
+
+    private static async Task AssertDeniedAsync(HttpClient client, HttpResponseMessage response, bool anonymous)
+    {
+        if (response.StatusCode == HttpStatusCode.Forbidden && !anonymous) return;
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains(anonymous ? "/Account/Login" : "/Account/AccessDenied", response.Headers.Location!.ToString());
+        if (!anonymous)
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(response.Headers.Location)).StatusCode);
+    }
+}

@@ -1,0 +1,38 @@
+@model IskoCheck.Web.Areas.Admin.Controllers.DemoViewModel
+@{
+    ViewData["Title"] = "Demo data";
+}
+
+<div class="mb-4">
+    <h1 class="h2 fw-bold mb-1">Demo data</h1>
+</div>
+
+@if (TempData["StatusMessage"] is string msg)
+{
+    <div class="alert alert-success" role="status">@msg</div>
+}
+@if (TempData["StatusError"] is string error)
+{
+    <div class="alert alert-warning" role="alert">@error</div>
+}
+
+<div class="row">
+    <div class="col-12 col-lg-10 col-xl-8">
+        <div class="ic-card">
+            <p>
+                Fills every active window with random official statuses (65% Open, 25% Limited, 10% Closed)
+                and student queue reports, as if the offices were open now. Posts are labelled "Demo data"
+                and stay fresh for about 2½ hours with the default staleness setting. Real posts are never modified.
+            </p>
+            <p class="mb-4">Current demo rows: @Model.Statuses statuses, @Model.Reports reports</p>
+            <div class="d-flex flex-wrap gap-2">
+                <form asp-area="Admin" asp-controller="Demo" asp-action="Randomize" method="post">
+                    <button type="submit" class="btn btn-brand">Randomize statuses</button>
+                </form>
+                <form asp-area="Admin" asp-controller="Demo" asp-action="Clear" method="post">
+                    <button type="submit" class="btn btn-outline-secondary">Remove demo data</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
