@@ -23,10 +23,6 @@
             <button id="map-panel-close" class="map-panel__close" type="button" aria-label="Close">×</button>
         </div>
         <div id="map-panel-chips" class="map-panel__chips" aria-label="Offices at this location" hidden></div>
-        <div class="map-panel__summary-row">
-            <p id="map-panel-summary" class="map-panel__summary"></p>
-            <div id="map-panel-bar" class="map-panel__bar" role="img" aria-label="Window status counts"></div>
-        </div>
         <a id="map-panel-board-link" class="map-panel__board-link" href="/">Open on board ›</a>
         <div id="map-panel-cards" class="map-panel__cards"></div>
     </aside>
@@ -35,23 +31,23 @@
 <div id="map-legend" aria-label="Map legend">
     <ul class="map-legend__list">
         <li class="map-legend__item">
-            <span class="map-legend__swatch map-legend__swatch--open" aria-hidden="true"></span>
+            <span class="map-legend__pin map-pin--open" data-state="Open" aria-hidden="true"></span>
             <span>Open</span>
         </li>
         <li class="map-legend__item">
-            <span class="map-legend__swatch map-legend__swatch--limited" aria-hidden="true"></span>
+            <span class="map-legend__pin map-pin--limited" data-state="Limited" aria-hidden="true"></span>
             <span>Limited</span>
         </li>
         <li class="map-legend__item">
-            <span class="map-legend__swatch map-legend__swatch--closed" aria-hidden="true"></span>
+            <span class="map-legend__pin map-pin--closed" data-state="Closed" aria-hidden="true"></span>
             <span>Closed</span>
         </li>
         <li class="map-legend__item">
-            <span class="map-legend__swatch map-legend__swatch--unconfirmed" aria-hidden="true"></span>
+            <span class="map-legend__pin map-pin--unconfirmed" data-state="Unconfirmed" aria-hidden="true"></span>
             <span>Unconfirmed</span>
         </li>
         <li class="map-legend__item">
-            <span class="map-legend__swatch map-legend__swatch--suspended" aria-hidden="true"></span>
+            <span class="map-legend__pin map-pin--suspended" data-state="Suspended" aria-hidden="true"></span>
             <span>Suspended</span>
         </li>
     </ul>
