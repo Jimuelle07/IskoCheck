@@ -78,7 +78,7 @@ public class BoardController : Controller
             WindowId = w.Window.Id,
             OfficeName = office.Name,
             WindowName = w.Window.Name,
-            WindowDescription = w.Window.Description,
+            WindowDescription = WindowDescriptionText.ForPublic(w.Window.Description),
             OfficeHours = office.Hours ?? snapshot.DefaultOfficeHours,
             Status = w.Status
         }).ToList();
@@ -131,7 +131,7 @@ public class BoardController : Controller
                     WindowId = w.Window.Id,
                     OfficeName = office.Name,
                     WindowName = w.Window.Name,
-                    WindowDescription = w.Window.Description,
+                    WindowDescription = WindowDescriptionText.ForPublic(w.Window.Description),
                     OfficeHours = office.Hours ?? snapshot.DefaultOfficeHours,
                     Status = w.Status
                 }).ToList())
