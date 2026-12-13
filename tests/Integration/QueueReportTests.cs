@@ -92,7 +92,7 @@ public class QueueReportTests(DatabaseFixture db)
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Empty(await ReportsForAsync(windowId));
         var page = await (await client.GetAsync(response.Headers.Location)).Content.ReadAsStringAsync();
-        Assert.Contains("Please complete the human check and try again.", page);
+        Assert.Contains("Your report was not sent. Reload the page and try again.", page);
     }
 
     [Theory]

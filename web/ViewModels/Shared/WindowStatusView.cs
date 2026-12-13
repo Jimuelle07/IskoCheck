@@ -63,10 +63,14 @@ public class WindowStatusView
     public string? SourceLine { get; init; }
     public string AgeText { get; init; } = string.Empty;
     public string? Note { get; init; }
+    public string? NotePostedText { get; init; }
 
     // Unconfirmed only: what the student is waiting for, so a morning board of grey pills reads as expected.
     public string? Hint { get; init; }
     public bool CutoffReached { get; init; }
+    public bool OutsideServiceHours { get; init; }
+    public string? ServiceHours { get; init; }
+    public bool IsStale { get; init; }
     public SuspensionBannerView? SuspensionBanner { get; init; }
     public StudentReportView StudentReport { get; init; } = new();
 

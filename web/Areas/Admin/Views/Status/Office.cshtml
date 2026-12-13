@@ -23,9 +23,13 @@
 }
 else
 {
-    <section class="ic-card p-3 mb-4" aria-labelledby="set-all-heading">
-        <h2 id="set-all-heading" class="h5">Set all windows</h2>
+    <section class="ic-card status-bulk-panel p-3 mb-4" aria-labelledby="set-all-heading">
+        <h2 id="set-all-heading" class="h5">Post to every active window</h2>
         <p>This posts the same status to every active window in this office.</p>
+        @{
+            ViewData["OfficeName"] = Model.Office.Name;
+            ViewData["WindowCount"] = Model.Windows.Count;
+        }
         <partial name="_PostForm" model="new PostStatusInputModel()" />
     </section>
     <h2 class="h4 mb-3">Individual windows</h2>
@@ -43,7 +47,11 @@ else
             {
                 <p>@WindowStatusView.CutoffBadgeText</p>
             }
-            <partial name="_PostForm" model="new PostStatusInputModel { ServiceWindowId = resolved.Window.Id }" />
+            <partial name="_PostForm" model="Model.TodayForms[resolved.Window.Id]" />
         </section>
     }
 }
+@section Scripts {
+    <script src="~/js/admin-status.js" asp-append-version="true" defer></script>
+}
+

@@ -25,7 +25,7 @@
     <section class="ic-card details-status" aria-labelledby="window-heading">
         <p class="kicker">@kicker</p>
         <div id="live-student-report" data-window-id="@Model.WindowId" data-report-url="@Url.Action("StudentReport", "Window", new { id = Model.WindowId })">
-            <partial name="_LiveStatus" model="status" />
+            <partial name="_LiveStatus" model="Model.Status" />
         </div>
     </section>
 
@@ -42,7 +42,8 @@
                     <label class="choice"><input type="radio" asp-for="QueueLevel" value="Long" />Long</label>
                     <label class="choice"><input type="radio" asp-for="QueueLevel" value="NotMoving" />Not moving</label>
                 </div>
-                <div class="cf-turnstile" data-sitekey="@turnstile.Value.SiteKey"></div>
+                <div class="cf-turnstile" data-sitekey="@turnstile.Value.SiteKey" data-error-callback="iskoTurnstileError"></div>
+                <p id="turnstile-error" class="turnstile-error" role="alert" hidden>Your report was not sent. Reload the page and try again. <button type="button" id="turnstile-retry">Try again</button></p>
                 <button class="btn btn-brand btn-arrow btn-block" type="submit">
                     <span>Submit report</span>
                     <partial name="_Icon" model='"arrow-right"' />
@@ -72,7 +73,7 @@
                     </svg>
                     <span>Sign in with Google</span>
                 </a>
-                <p class="student-signin-helper" id="student-signin-helper">Needed only after your first report today.</p>
+                <p class="student-signin-helper" id="student-signin-helper">You can send one report today without signing in. Sign in with Google to send another.</p>
                 <a class="student-account-link" href="@Url.Action("Index", "Student", new { returnUrl = reportReturnUrl })">New here? Create an account</a>
             </div>
         }
@@ -82,7 +83,7 @@
         <p class="section-kicker">After your visit</p>
         <h2 id="confirm-heading" class="section-title">Was it right?</h2>
         <partial name="_SectionFlash" model="WindowController.ConfirmSection" />
-        <form action="/Window/@Model.WindowId/Confirmation" method="post" asp-antiforgery="true">
+        <form action="/Window/@Model.WindowId/Confirmation" method="post" asp-antiforgery="true" data-confirmation-form>
             <fieldset disabled="@confirmed">
                 <legend class="visually-hidden">Did the status match what you saw?</legend>
                 <div class="choice-grid">
@@ -91,6 +92,7 @@
                     <button class="choice-btn @(Model.Matched == false ? "is-selected" : null)" type="submit" name="Matched" value="false"
                             aria-pressed="@(confirmed ? (Model.Matched == false ? "true" : "false") : null)" aria-label="Went today: didn’t match"><small>Went today:</small><strong>didn’t match</strong><span class="selection-check"><partial name="_Icon" model='"check"' /></span></button>
                 </div>
+                <p class="confirmation-saving" role="status" aria-live="polite" hidden>Saving your answer…</p>
             </fieldset>
         </form>
         @if (confirmed)

@@ -31,13 +31,17 @@ public class StatusResolverTests
         Suspension? active = null,
         QueueReport? report = null,
         int reportsToday = 0,
-        DateTime? now = null)
+        DateTime? now = null,
+        string? officeHours = null)
     {
         var at = now ?? Now;
         var clock = new ClockService(new FakeTimeProvider(new DateTimeOffset(at)));
         var resolver = new StatusResolver(clock);
 
-        return resolver.Resolve(Window, post, active, report, reportsToday, at, Settings);
+        var window = officeHours is null
+            ? Window
+            : new ServiceWindow { Id = Window.Id, Name = Window.Name, Office = new Office { Hours = officeHours } };
+        return resolver.Resolve(window, post, active, report, reportsToday, at, Settings);
     }
 
     private static OfficeStatus MakePost(
@@ -121,6 +125,66 @@ public class StatusResolverTests
         Assert.Equal("2 h 0 min ago", view.AgeText);
         Assert.Equal("Back at 3 PM", view.Note);
         Assert.True(view.CutoffReached);
+    }
+
+    [Theory]
+    [InlineData(7, 59, true)]
+    [InlineData(8, 0, false)]
+    [InlineData(17, 0, true)]
+    public void Resolve_OutsideServiceHours_ReflectsManilaTime(int hour, int minute, bool outside)
+    {
+        var now = Manila(2026, 11, 24, hour, minute);
+        var view = Resolve(
+            post: MakePost(now.AddMinutes(-10)),
+            now: now);
+
+        Assert.Equal(outside, view.OutsideServiceHours);
+        Assert.Equal(Settings.DefaultOfficeHours, view.ServiceHours);
+    }
+
+    [Fact]
+    public void Resolve_OfficeHours_ApplyDayAndTimeRanges()
+    {
+        var outsideAfterClose = Resolve(
+            post: MakePost(Manila(2026, 11, 25, 15, 30)),
+            now: Manila(2026, 11, 25, 15, 30),
+            officeHours: "Wed–Sat, 9:00 AM–3:00 PM");
+        var outsideMonday = Resolve(
+            post: MakePost(Manila(2026, 11, 23, 10, 0)),
+            now: Manila(2026, 11, 23, 10, 0),
+            officeHours: "Wed–Sat, 9:00 AM–3:00 PM");
+        var inside = Resolve(
+            post: MakePost(Manila(2026, 11, 25, 10, 0)),
+            now: Manila(2026, 11, 25, 10, 0),
+            officeHours: "Wed–Sat, 9:00 AM–3:00 PM");
+
+        Assert.True(outsideAfterClose.OutsideServiceHours);
+        Assert.True(outsideMonday.OutsideServiceHours);
+        Assert.False(inside.OutsideServiceHours);
+        Assert.Equal("Wed–Sat, 9:00 AM–3:00 PM", inside.ServiceHours);
+    }
+
+    [Fact]
+    public void Resolve_UnparseableOfficeHours_FallsBackToSettings()
+    {
+        var inside = Resolve(
+            post: MakePost(Manila(2026, 11, 25, 16, 0)),
+            now: Manila(2026, 11, 25, 16, 0),
+            officeHours: "Hours unavailable");
+
+        Assert.False(inside.OutsideServiceHours);
+        Assert.Equal("Hours unavailable", inside.ServiceHours);
+    }
+
+    [Fact]
+    public void Resolve_PostOlderThanOneHour_WithinThreshold_ShowsStaleFlag()
+    {
+        var stale = Resolve(post: MakePost(Now.AddMinutes(-61)));
+        var current = Resolve(post: MakePost(Now.AddMinutes(-60)));
+
+        Assert.True(stale.IsStale);
+        Assert.False(current.IsStale);
+        Assert.Equal(DisplayState.Open, stale.State);
     }
 
     [Fact]

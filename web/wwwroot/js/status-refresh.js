@@ -7,7 +7,15 @@ window.iskoStatusRefresh = function (update, eventDelay = () => 1000, options = 
   function setBackstop(connected) {
     clearInterval(backstopTimer);
     backstopTimer = setInterval(refresh, connected ? 300000 : 60000);
+    if (connectionStatus) connectionStatus.hidden = connected;
   }
+
+  const connectionStatus = document.createElement('p');
+  connectionStatus.className = 'live-updates-status';
+  connectionStatus.setAttribute('role', 'status');
+  connectionStatus.textContent = 'Live updates paused — refreshing every minute';
+  const statusHost = document.querySelector('.app-header') || document.querySelector('.app-main');
+  if (statusHost) statusHost.append(connectionStatus);
 
   async function refresh() {
     if (inFlight) {

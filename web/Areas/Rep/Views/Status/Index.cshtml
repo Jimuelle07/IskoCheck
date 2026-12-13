@@ -34,9 +34,12 @@ else
                         <p class="window-meta text-break">@window.OfficeName</p>
                     </div>
                     @* The posting form: one per card, filled with that card's window id. *@
-                    <partial name="_PostForm" model="new PostStatusInputModel { ServiceWindowId = window.WindowId }" />
+                    <partial name="_PostForm" model="window.PostForm" />
                 </div>
             </div>
         }
     </div>
+}
+@section Scripts {
+    <script src="~/js/admin-status.js" asp-append-version="true" defer></script>
 }

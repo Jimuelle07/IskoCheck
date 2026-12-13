@@ -121,7 +121,6 @@
             </nav>
 
             <div class="side-bottom">
-                <partial name="_IconSound" model='"side"' />
                 @if (!signedIn)
                 {
                     <a class="btn btn-brand side-action" href="@studentUrl" title="@studentLabel">
@@ -156,7 +155,6 @@
                     <a class="brand" asp-area="" asp-controller="Board" asp-action="Index" aria-label="Back to status board">
                         <img src="~/img/iskocheck-logo-small.webp" asp-append-version="true" alt="" width="34" height="31" />
                     </a>
-                    <partial name="_IconSound" model='"compact"' />
                     <a class="btn btn-outline-brand btn-sm" asp-area="" asp-controller="Board" asp-action="Index">
                         <partial name="_Icon" model='"arrow-left"' />
                         Back<span class="visually-hidden"> to the status board</span>
@@ -171,7 +169,6 @@
                     <span>IskoCheck</span>
                 </a>
                 <div class="header-actions">
-                    <partial name="_IconSound" model='"compact"' />
                     <a class="btn btn-outline-brand header-map @(string.IsNullOrEmpty(area) && controller == "Map" ? "active" : null)" asp-area="" asp-controller="Map" asp-action="Index"
                        aria-current="@(string.IsNullOrEmpty(area) && controller == "Map" ? "page" : null)" title="Campus map">
                         <partial name="_Icon" model='"campus-map"' />
@@ -223,7 +220,7 @@
             </header>
             }
 
-            <main id="main" role="main" class="app-content">
+            <main id="main" role="main" class="app-content" tabindex="-1">
                 @RenderBody()
             </main>
 
@@ -252,7 +249,7 @@
                                 <li><a href="https://www.pup.edu.ph/" rel="external">Website<partial name="_Icon" model='"external"' /></a></li>
                                 <li><a href="https://www.pup.edu.ph/announcements/" rel="external">Announcements<partial name="_Icon" model='"external"' /></a></li>
                                 <li><a href="https://www.pup.edu.ph/about/contactinformation" rel="external">Contact directory<partial name="_Icon" model='"external"' /></a></li>
-                                <li><a href="https://sisstudents.pup.edu.ph/" rel="external">Student portal (SIS)<partial name="_Icon" model='"external"' /></a></li>
+                                <li><a href="https://sisstudents.pup.edu.ph/" rel="external">Student Information System (SIS)<partial name="_Icon" model='"external"' /></a></li>
                                 <li><a href="https://www.facebook.com/ThePUPOfficial" rel="external">Facebook<partial name="_Icon" model='"external"' /></a></li>
                             </ul>
                         </nav>
@@ -260,7 +257,7 @@
                 </div>
                 <div class="footer-base">
                     <div class="footer-base-inner">
-                        <p class="footer-notice">Not an official PUP service</p>
+                        <p class="footer-notice"><a href="/Privacy#status-sources">Not an official PUP service</a></p>
                         @if (!signedIn)
                         {
                             <a class="d-lg-none" href="@studentUrl">@studentLabel</a>
