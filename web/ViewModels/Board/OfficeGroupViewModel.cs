@@ -6,6 +6,10 @@ namespace IskoCheck.Web.ViewModels.Board;
 public partial class OfficeGroupViewModel
 {
     public int Id { get; init; }
+    public string? Building { get; init; }
+
+    // Only offices with a pin can open on the map.
+    public bool HasMapPin { get; init; }
     public string Name { get; }
     public string Slug { get; }
     public IReadOnlyList<BoardCardViewModel> Windows { get; }
