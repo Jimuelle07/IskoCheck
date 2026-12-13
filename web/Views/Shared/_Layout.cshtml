@@ -58,6 +58,11 @@
                     }
                     </div>
                 </form>
+                <a class="side-link @(string.IsNullOrEmpty(area) && controller == "Map" ? "active" : null)" asp-area="" asp-controller="Map" asp-action="Index"
+                   aria-current="@(string.IsNullOrEmpty(area) && controller == "Map" ? "page" : null)" title="Campus map">
+                    <partial name="_Icon" model='"map-pin"' />
+                    <span class="side-label">Campus map</span>
+                </a>
 
                 @if (isRep)
                 {
