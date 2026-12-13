@@ -1,7 +1,6 @@
 @{
     Layout = null;
     const string statusUses = "Board legend and office counts · Live window status · Admin Windows · Campus map pins, legend and grouped offices";
-    const string switches = "Sound switch in the sidebar, mobile header, sign-in page and this sheet";
     var icons = new (string Group, string Key, string Label, string Uses)[]
     {
         ("Navigation", "grid", "Status board", "Sidebar · Opens the campus status board"),
@@ -41,9 +40,7 @@
         ("Status & notices", "alert-triangle", "Suspended", statusUses + " · Admin Suspensions"),
         ("Status & notices", "clock", "Hours", "Office hours and status hints on cards · Privacy retention"),
         ("Status & notices", "info", "Information", "Board legend · Privacy: Why we use it"),
-        ("Status & notices", "alert-circle", "Notice", "Card and live summaries · Student report conflicts · Privacy notices on Student and window pages"),
-        ("Sound", "sound-off", "Muted", switches + " · Sounds off"),
-        ("Sound", "sound-on", "Sound on", switches + " · Sounds on")
+        ("Status & notices", "alert-circle", "Notice", "Card and live summaries · Student report conflicts · Privacy notices on Student and window pages")
     };
     DisplayState?[] pins = [DisplayState.Open, DisplayState.Limited, DisplayState.Closed, DisplayState.Unconfirmed, DisplayState.Suspended, null];
     var total = icons.Length + pins.Length;
@@ -65,15 +62,11 @@
         h1, h2, p { margin: 0; }
         button { font: inherit; cursor: pointer; color: inherit; }
         button:focus-visible { outline: 2px solid var(--ic-maroon); outline-offset: 2px; }
-        .mast, .sound, .identity, .sample, .headline { display: flex; align-items: center; gap: .65rem; }
+        .mast, .identity, .sample, .headline { display: flex; align-items: center; gap: .65rem; }
         .mast, .headline { justify-content: space-between; }
         .identity { font-weight: 650; letter-spacing: -.03em; }
         .identity span { border-left: 1px solid var(--ic-border); padding-left: .85rem; font-weight: 400; font-size: .9rem; letter-spacing: 0; color: var(--ic-muted); }
-        .sound, .headline p, footer { font-size: .85rem; color: var(--ic-muted); }
-        .sound:has([hidden]) { display: none; }
-        .sound button { gap: .55rem; border-radius: 24px; padding: 0 1rem; border: 1px solid var(--ic-border); background: white; color: var(--ic-ink); }
-        .sound button::after { content: 'Icon sounds'; }
-        .sound button[aria-pressed=true] { color: var(--ic-maroon); background: var(--ic-maroon-soft); border-color: var(--ic-maroon-border); }
+        .headline p, footer { font-size: .85rem; color: var(--ic-muted); }
         .headline { margin: 2.5rem 0 1.25rem; }
         h1 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 650; line-height: 1.25; letter-spacing: -.045em; }
         .library { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(238px, 1fr); gap: clamp(1.5rem, 5vw, 4rem); }
@@ -118,7 +111,7 @@
             main { width: min(94%, 550px); padding-top: .75rem; }
             .headline { margin: 1.25rem 0 1rem; }
             .headline p { font-size: .75rem; }
-            .identity span, .sound > span { display: none; }
+            .identity span { display: none; }
             .library { display: flex; flex-direction: column; gap: 1.25rem; }
             .proof { width: 100%; display: grid; grid-template-columns: 28% 1fr; gap: .75rem; align-items: center; }
             .stage { min-height: 0; aspect-ratio: 1; border-radius: 21%; }
@@ -142,7 +135,6 @@
 <main>
     <header class="mast">
         <div class="identity"><img src="~/img/iskocheck-logo-small.webp" asp-append-version="true" width="34" height="31" alt="" />IskoCheck<span>Icon library</span></div>
-        <div class="sound"><span>Turn on sound, then click any icon.</span><partial name="_IconSound" model='"compact"' /></div>
     </header>
     <div class="headline">
         <h1>Folded campus</h1>

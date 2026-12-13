@@ -17,7 +17,7 @@ namespace IskoCheck.Web.Controllers;
 public class WindowController : Controller
 {
     private const int SettingsId = 1;
-    public const string HumanCheckFailedMessage = "Please complete the human check and try again.";
+    public const string HumanCheckFailedMessage = "Your report was not sent. Reload the page and try again.";
     public const string ConfirmHumanCheckFailedMessage = "Your answer was not sent. Reload the page and try again.";
     public const string SignInRequiredMessage = "You already reported today. Sign in with Google to report again.";
     public const string SignedInCooldownMessage = "You reported this window in the last 5 minutes.";
@@ -196,6 +196,7 @@ public class WindowController : Controller
     public async Task<IActionResult> StudentReport(int id, [FromServices] WindowStatusLoader loader)
     {
         var window = await _db.ServiceWindows.AsNoTracking()
+            .Include(w => w.Office)
             .SingleOrDefaultAsync(w => w.Id == id && w.IsActive && w.Office!.IsActive);
         if (window is null)
             return NotFound();

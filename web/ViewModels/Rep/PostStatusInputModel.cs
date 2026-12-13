@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using IskoCheck.Web.Models;
 
 namespace IskoCheck.Web.ViewModels.Rep;
@@ -17,4 +18,7 @@ public class PostStatusInputModel
     public string? Note { get; set; }
 
     public bool CutoffReached { get; set; }
+
+    [BindNever]
+    public string CurrentStatusText { get; set; } = "No post yet today";
 }

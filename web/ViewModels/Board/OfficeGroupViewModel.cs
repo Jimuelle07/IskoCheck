@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using IskoCheck.Web.Models;
 using IskoCheck.Web.ViewModels.Shared;
 
 namespace IskoCheck.Web.ViewModels.Board;
@@ -7,6 +8,8 @@ public partial class OfficeGroupViewModel
 {
     public int Id { get; init; }
     public string? Building { get; init; }
+    public OfficeKind Kind { get; init; }
+    public bool HasMapPin { get; init; }
     public string Name { get; }
     public string Slug { get; }
     public IReadOnlyList<BoardCardViewModel> Windows { get; }

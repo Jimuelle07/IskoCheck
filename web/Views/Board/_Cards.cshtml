@@ -29,11 +29,21 @@ else
     {
         var count = office.Windows.Count;
         var slug = office.Slug;
-        <section class="office-group" id="office-@slug" aria-label="@office.Name" data-office="@office.Name" data-slug="@slug" data-office-url="@Url.Action("Office", "Board", new { id = office.Id })" data-search="@office.Building @string.Join(" ", office.Windows.Select(card => $"{card.WindowName} {card.WindowDescription}"))" data-states="@string.Join(" ", office.StateCounts.Select(state => state.CssName))">
+        <section class="office-group" id="office-@slug" aria-label="@office.Name" data-office="@office.Name" data-kind="@office.Kind" data-slug="@slug" data-window-names="@string.Join(" ", office.Windows.Select(card => card.WindowName))" data-office-url="@Url.Action("Office", "Board", new { id = office.Id })" data-search="@office.Building @string.Join(" ", office.Windows.Select(card => $"{card.WindowName} {card.WindowDescription}"))" data-states="@string.Join(" ", office.StateCounts.Select(state => state.CssName))">
             <div class="office-head">
                 <h2>
                     <a class="office-toggle" href="@Url.Action("Office", "Board", new { id = office.Id })" aria-expanded="false" aria-controls="office-@slug-windows">
-                        <span class="office-name">@office.Name</span>
+                        <span class="office-name">
+                            @office.Name
+                            @if (office.Kind == OfficeKind.Registrar)
+                            {
+                                <span class="office-purpose">Student records, transcripts (TOR), enrollment</span>
+                            }
+                            else if (office.Kind == OfficeKind.Cashier)
+                            {
+                                <span class="office-purpose">Payments and fees</span>
+                            }
+                        </span>
                         @if (office.Building is { } building)
                         {
                             <span class="office-location"><partial name="_Icon" model='"map-pin"' />@building</span>
@@ -49,6 +59,10 @@ else
                         </span>
                         <span class="office-indicator"><partial name="_Icon" model='"chevron-down"' /></span>
                     </a>
+                    @if (office.HasMapPin)
+                    {
+                        <a class="office-map-link" href="/Map?office=@office.Id">Show on map</a>
+                    }
                 </h2>
             </div>
             <div class="window-list" id="office-@slug-windows" hidden></div>

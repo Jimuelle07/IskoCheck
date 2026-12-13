@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Text.RegularExpressions;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.ViewModels;
 using IskoCheck.Web.ViewModels.Shared;
@@ -61,6 +62,8 @@ public class StatusResolver
                 AgeText = suspensionAge,
                 Note = null,
                 CutoffReached = false,
+                OutsideServiceHours = IsOutsideServiceHours(window, nowUtc, settings),
+                ServiceHours = FormatServiceHours(window, settings),
                 SuspensionBanner = new SuspensionBannerView
                 {
                     Title = active.Title,
@@ -90,7 +93,11 @@ public class StatusResolver
                 SourceLine = OfficeSourcePrefix + latest.RoleLabelSnapshot,
                 AgeText = FormatAge(latest.PostedAtUtc, today, nowUtc),
                 Note = latest.Note,
+                NotePostedText = string.IsNullOrWhiteSpace(latest.Note) ? null : $"Posted {_clock.ToManila(latest.PostedAtUtc).ToString("h:mm tt", CultureInfo.InvariantCulture)} today",
                 CutoffReached = latest.CutoffReached,
+                OutsideServiceHours = IsOutsideServiceHours(window, nowUtc, settings),
+                ServiceHours = FormatServiceHours(window, settings),
+                IsStale = nowUtc - latest.PostedAtUtc > TimeSpan.FromMinutes(60),
                 StudentReport = state == DisplayState.Closed
                     ? WithConflict(student, latestReport, latest.PostedAtUtc, StudentReportView.AfterClosedText)
                     : student
@@ -104,11 +111,90 @@ public class StatusResolver
                 window,
                 LastPostPrefix + FormatAge(latest.PostedAtUtc, today, nowUtc),
                 hint,
-                student);
+                student,
+                nowUtc,
+                settings);
         }
 
-        return Unconfirmed(window, NoPostText, hint: null, student);
+        return Unconfirmed(window, NoPostText, hint: null, student, nowUtc, settings);
     }
+
+    private bool IsOutsideServiceHours(ServiceWindow window, DateTime nowUtc, SystemSettings settings)
+    {
+        var officeHours = window.Office?.Hours ?? settings.DefaultOfficeHours;
+        if (!TryParseOfficeHours(officeHours, out var days, out var opensAt, out var closesAt))
+        {
+            opensAt = settings.ServiceHoursStart;
+            closesAt = settings.ServiceHoursEnd;
+            days = null;
+        }
+
+        var local = _clock.ToManila(nowUtc);
+        var time = TimeOnly.FromDateTime(local);
+        return (days is not null && !days.Contains(local.DayOfWeek))
+            || time < opensAt
+            || time >= closesAt;
+    }
+
+    private static string FormatServiceHours(ServiceWindow window, SystemSettings settings) =>
+        window.Office?.Hours ?? settings.DefaultOfficeHours;
+
+    private static bool TryParseOfficeHours(
+        string text, out HashSet<DayOfWeek>? days, out TimeOnly opensAt, out TimeOnly closesAt)
+    {
+        days = null;
+        opensAt = default;
+        closesAt = default;
+
+        var parts = text.Split(',', 2, StringSplitOptions.TrimEntries);
+        var timeRange = parts.Length == 2 ? parts[1] : parts[0];
+        var timeMatch = Regex.Match(timeRange, @"^(\d{1,2}:\d{2}\s+[AP]M)\s*[-–]\s*(\d{1,2}:\d{2}\s+[AP]M)$",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (!timeMatch.Success
+            || !TimeOnly.TryParseExact(timeMatch.Groups[1].Value, "h:mm tt", CultureInfo.InvariantCulture, DateTimeStyles.None, out opensAt)
+            || !TimeOnly.TryParseExact(timeMatch.Groups[2].Value, "h:mm tt", CultureInfo.InvariantCulture, DateTimeStyles.None, out closesAt))
+        {
+            return false;
+        }
+
+        if (parts.Length == 1)
+        {
+            return true;
+        }
+
+        var dayMatch = Regex.Match(parts[0], @"^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:\s*[-–]\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun))?$",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (!dayMatch.Success)
+        {
+            return false;
+        }
+
+        var start = ParseDay(dayMatch.Groups[1].Value);
+        var end = dayMatch.Groups[2].Success ? ParseDay(dayMatch.Groups[2].Value) : start;
+        days = [];
+        for (var day = start; ; day = (DayOfWeek)(((int)day + 1) % 7))
+        {
+            days.Add(day);
+            if (day == end)
+            {
+                break;
+            }
+        }
+
+        return true;
+    }
+
+    private static DayOfWeek ParseDay(string day) => day.ToLowerInvariant() switch
+    {
+        "mon" => DayOfWeek.Monday,
+        "tue" => DayOfWeek.Tuesday,
+        "wed" => DayOfWeek.Wednesday,
+        "thu" => DayOfWeek.Thursday,
+        "fri" => DayOfWeek.Friday,
+        "sat" => DayOfWeek.Saturday,
+        "sun" => DayOfWeek.Sunday,
+        _ => throw new ArgumentOutOfRangeException(nameof(day))
+    };
 
     // Only promise an update while the office is serving: before opening say when it
     // starts, after closing say nothing (an overnight "waiting" would never resolve).
@@ -126,19 +212,21 @@ public class StatusResolver
         return latest.ServiceDate == today ? WaitingFreshText : WaitingFirstText;
     }
 
-    private static WindowStatusView Unconfirmed(
-        ServiceWindow window, string secondaryText, string? hint, StudentReportView student) => new()
+    private WindowStatusView Unconfirmed(
+        ServiceWindow window, string secondaryText, string? hint, StudentReportView student, DateTime nowUtc, SystemSettings settings) => new()
         {
-            WindowId = window.Id,
-            WindowName = window.Name,
-            State = DisplayState.Unconfirmed,
-            Label = UnconfirmedLabel,
-            SourceLine = null,
-            AgeText = secondaryText,
-            Note = null,
-            Hint = hint,
-            CutoffReached = false,
-            StudentReport = student
+        WindowId = window.Id,
+        WindowName = window.Name,
+        State = DisplayState.Unconfirmed,
+        OutsideServiceHours = IsOutsideServiceHours(window, nowUtc, settings),
+        ServiceHours = FormatServiceHours(window, settings),
+        Label = UnconfirmedLabel,
+        SourceLine = null,
+        AgeText = secondaryText,
+        Note = null,
+        Hint = hint,
+        CutoffReached = false,
+        StudentReport = student
         };
 
     private static StudentReportView BuildStudentBlock(

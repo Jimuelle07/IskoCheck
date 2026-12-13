@@ -5,6 +5,7 @@
         <h1 id="window-heading" class="window-title fs-1">@Model.WindowName</h1>
         <partial name="_StatusPill" model="Model" />
     </div>
+    <p class="section-kicker">Office says</p>
     @if (Model.Summary is { } summary)
     {
         <p class="card-summary"><partial name="_Icon" model='"alert-circle"' /> @summary</p>
@@ -25,6 +26,18 @@
         @if (!string.IsNullOrWhiteSpace(Model.Note))
         {
             <p class="window-note mb-2">@Model.Note</p>
+            @if (Model.NotePostedText is not null)
+            {
+                <p class="window-note-time">@Model.NotePostedText</p>
+            }
+        }
+        @if (Model.OutsideServiceHours)
+        {
+            <p class="window-hint">Outside office hours now (@Model.ServiceHours)</p>
+        }
+        @if (Model.IsStale)
+        {
+            <p class="window-hint">Over an hour old — may have changed</p>
         }
         @if (!string.IsNullOrWhiteSpace(Model.Hint))
         {
@@ -33,6 +46,7 @@
         @if (Model.CutoffReached)
         {
             <p class="cutoff mb-2">@WindowStatusView.CutoffBadgeText</p>
+            <p class="cutoff-consequence">No new people are being added to the line today.</p>
         }
         <p class="window-meta">
             @if (!string.IsNullOrWhiteSpace(Model.SourceLine))
@@ -44,7 +58,7 @@
     }
 </div>
 <div data-live-part="student">
-    <div id="live-student-announcer" aria-live="polite">
+    <div id="live-student-announcer" role="region" aria-live="polite" aria-label="Students report (queue)">
         <partial name="_StudentReport" model="Model.StudentReport" />
     </div>
 </div>
