@@ -77,7 +77,7 @@ Both rep and admin posting use `Services/StatusPostingService.cs`: append the st
 
 #### Demo data
 
-`GET /Admin/Demo` (`Admin/DemoController`, active `Admin`) exists only when `Demo__Enabled=true`; otherwise every `/Admin/Demo` route returns 404 and no nav link shows. **Randomize statuses** (`POST /Admin/Demo/Randomize`, antiforgery) replaces earlier demo rows; about 8% of eligible windows (at least one when there are five or more) stay Unconfirmed, with half having no demo post and half retaining a yesterday-dated post. Remaining windows receive fresh statuses (about 65% Open, 25% Limited, 10% Closed), sample notes and cut-off flags, plus 1 to 4 queue reports on most Open and Limited windows and 6 to 24 "Was it right?" confirmations per office over the last 30 days. Fresh posts are labelled `Demo data`; while any demo statuses exist, `Services/DemoRefreshService.cs` re-randomizes them at startup and every `Demo__RefreshMinutes` (default 120), as the admin who started the demo. **Typhoon simulation** (`POST /Admin/Demo/Typhoon`) creates a one-hour demo suspension that shows the official-suspension banner and Suspended (official) status to everyone; **End simulation** (`POST /Admin/Demo/TyphoonEnd`) ends it. **Remove demo data** (`POST /Admin/Demo/Clear`) deletes demo posts, reports, confirmations and demo suspensions. Real posts, reports and suspensions are never modified.
+`GET /Admin/Demo` (`Admin/DemoController`, active `Admin`) exists only when `Demo__Enabled=true`; otherwise every `/Admin/Demo` route returns 404 and no nav link shows. **Randomize statuses** (`POST /Admin/Demo/Randomize`, antiforgery) replaces earlier demo rows; about 8% of eligible windows (at least one when there are five or more) stay Unconfirmed, with half having no demo post and half retaining a yesterday-dated post. Remaining windows receive fresh statuses (about 65% Open, 25% Limited, 10% Closed), sample notes and cut-off flags, plus 1 to 4 queue reports on most Open and Limited windows and 6 to 24 "Was it right?" confirmations per office over the last 30 days. Fresh posts are labelled `Demo data`; while any demo statuses exist, `Services/DemoRefreshService.cs` re-randomizes them at startup and every `Demo__RefreshMinutes` (default 120), as the admin who started the demo. **Typhoon simulation** (`POST /Admin/Demo/Typhoon`) creates a one-hour demo suspension that shows the official-suspension banner and Suspended (official) status to everyone and hides student queue reports on cards, window pages and map pins while it runs (real suspensions keep showing them); **End simulation** (`POST /Admin/Demo/TyphoonEnd`) ends it. **Remove demo data** (`POST /Admin/Demo/Clear`) deletes demo posts, reports, confirmations and demo suspensions. Real posts, reports and suspensions are never modified.
 
 ### UI strings
 
@@ -460,7 +460,7 @@ It is recomputed on every request; there is no cache. Confirmations are stored p
 | `GET /Map/Pins` | `MapController.Pins` | Public | JSON payload for all pins |
 | `GET/POST /Admin/Offices/{id}/Pin` | `Admin/OfficesController.Pin` | `Admin` | Draggable marker; saves `Latitude`/`Longitude` |
 
-Views: `Views/Map/Index.cshtml`; client: `wwwroot/js/map.js` with Leaflet from `wwwroot/lib/leaflet/`. Tiles are `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with attribution `© OpenStreetMap contributors`. `Services/CampusBounds.cs` defines the extent of OSM building centroids from `data/pup-main-offices.json` plus roughly 45 m: south **14.5962**, west **121.0037**, north **14.6000**, east **121.0115**. The page passes these bounds through `data-bounds`; Leaflet fits the campus, sets the minimum zoom to that fit and limits panning to half a screen beyond the campus view. Coordinates are optional; no location is invented for unplaced offices.
+Views: `Views/Map/Index.cshtml`; client: `wwwroot/js/map.js` with Leaflet from `wwwroot/lib/leaflet/`. Tiles are CARTO Positron (`https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png`, OpenStreetMap data) with attribution `© OpenStreetMap contributors © CARTO`; the admin pin page uses the same layer. `Services/CampusBounds.cs` defines the extent of OSM building centroids from `data/pup-main-offices.json` plus roughly 45 m: south **14.5962**, west **121.0037**, north **14.6000**, east **121.0115**. The page passes these bounds through `data-bounds`; Leaflet fits the campus, sets the minimum zoom to that fit and limits panning to half a screen beyond the campus view. Coordinates are optional; no location is invented for unplaced offices.
 
 ### `/Map/Pins` payload
 
@@ -553,7 +553,7 @@ Selecting a single-office marker opens a panel with the office, its building and
 | Legend state labels | `Open`, `Limited`, `Closed`, `Unconfirmed` |
 | Legend suspension label | `Suspended (official)` |
 | Suspension source in banner | `Official suspension` |
-| Attribution | `© OpenStreetMap contributors` |
+| Attribution | `© OpenStreetMap contributors © CARTO` |
 
 ## Out of scope (Won't stories)
 

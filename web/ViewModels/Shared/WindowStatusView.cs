@@ -28,6 +28,9 @@ public class StudentReportView
     public const string DuringSuspensionText = "Reported during the official suspension";
 
     public bool HasRecentReport { get; init; }
+
+    // True during the demo typhoon simulation: the student block is not shown at all.
+    public bool Hidden { get; init; }
     public string? Message { get; init; }
     public QueueLevel? Level { get; init; }
     public string? LevelText { get; init; }

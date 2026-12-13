@@ -21,9 +21,12 @@
         {
             <p class="small text-break mb-2">@banner.Title</p>
         }
-        <p class="small fw-bold mb-1">Student queue</p>
-        @if (status.StudentReport.HasRecentReport)
+        @if (status.StudentReport.Hidden)
         {
+        }
+        else if (status.StudentReport.HasRecentReport)
+        {
+            <p class="small fw-bold mb-1">Student queue</p>
             <p class="mb-1">@status.StudentReport.LevelText</p>
             <p class="small text-muted mb-1">@status.StudentReport.SourceLabel · @status.StudentReport.AgeText · @status.StudentReport.CountText</p>
             @if (status.StudentReport.ConflictNote is { } conflict)
@@ -33,6 +36,7 @@
         }
         else
         {
+            <p class="small fw-bold mb-1">Student queue</p>
             <p class="small text-muted mb-0">@status.StudentReport.Message</p>
         }
     }

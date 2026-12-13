@@ -69,7 +69,9 @@ public class StatusResolver
                     SourceUrl = active.SourceUrl,
                     AgeText = suspensionAge
                 },
-                StudentReport = WithConflict(student, latestReport, active.StartsAtUtc, StudentReportView.DuringSuspensionText)
+                StudentReport = active.ExternalId.StartsWith(DemoDataService.TyphoonExternalIdPrefix, StringComparison.Ordinal)
+                    ? new StudentReportView { Hidden = true }
+                    : WithConflict(student, latestReport, active.StartsAtUtc, StudentReportView.DuringSuspensionText)
             };
         }
 
