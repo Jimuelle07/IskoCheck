@@ -2811,7 +2811,6 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
 
 .map-pin-wrap.map-pin--selected .map-pin-art {
     transform: scale(1.2);
-    filter: drop-shadow(0 0 4px var(--ic-maroon));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2971,17 +2970,10 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
     min-height: 56px;
     padding: 0.55rem 0.65rem;
     border: 1px solid var(--ic-border);
-    border-left: 4px solid currentColor;
-    border-radius: 0.6rem;
+    border-radius: var(--ic-radius);
     background: var(--ic-surface);
     text-align: left;
-    color: var(--map-status-unconfirmed);
 }
-
-.map-panel__office.map-pin--open { color: var(--map-status-open); }
-.map-panel__office.map-pin--limited { color: var(--map-status-limited); }
-.map-panel__office.map-pin--closed { color: var(--map-status-closed); }
-.map-panel__office.map-pin--suspended { color: var(--map-status-suspended); }
 
 .map-panel__office:hover {
     background: var(--ic-paper);

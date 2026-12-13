@@ -183,7 +183,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const item = document.createElement("li");
             const row = document.createElement("button");
             row.type = "button";
-            row.className = `map-panel__office ${pinClassByState[office.worstState] ?? "map-pin--unconfirmed"}`;
+            row.className = "map-panel__office";
             const pin = document.createElement("span");
             pin.className = `map-legend__pin ${pinClassByState[office.worstState] ?? "map-pin--unconfirmed"}`;
             pin.setAttribute("aria-hidden", "true");
