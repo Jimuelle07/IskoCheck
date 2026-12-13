@@ -90,7 +90,7 @@ Both rep and admin posting use `Services/StatusPostingService.cs`: append the st
 
 ## F-002 Public status board
 
-**What it does.** Any visitor with no account opens `/` and sees every active office, collapsed by default. Each office header shows its building (when set), active-window count and per-state counts; each window card shows the office hours (the office's own, or the Settings default `{ServiceDays}, {start}–{end}`, initially `Tue–Sat, 8:00 AM–5:00 PM`) and the office contact number when set; expanding it loads window cards with the current displayed state, note, cut-off badge, source label and age. An active official suspension is pinned above the offices.
+**What it does.** Any visitor with no account opens `/` and sees every active office, collapsed by default. Each office header shows its building (when set), active-window count and per-state counts. Expanding an office loads its window cards with the office hours (the office's own, or the Settings default `{ServiceDays}, {start}–{end}`, initially `Tue–Sat, 8:00 AM–5:00 PM`), current displayed state, note, cut-off badge, source label and age. An active official suspension is pinned above the offices.
 
 ### User stories
 

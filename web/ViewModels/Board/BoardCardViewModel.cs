@@ -27,7 +27,6 @@ public class BoardCardViewModel
     }
     public string? WindowDescription { get; set; }
     public string? OfficeHours { get; set; }
-    public string? OfficeContact { get; set; }
     public WindowStatusView Status { get; set; } = new();
 
     private const int TitleSeparatorLength = 3;
