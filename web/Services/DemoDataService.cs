@@ -29,7 +29,16 @@ public sealed class DemoDataService(AppDbContext db, TimeProvider time, ClockSer
     private static readonly string[] ClosedNotes =
         ["Closed for lunch break, back at 1:00 PM", "System maintenance, check back later", "Staff meeting, reopening this afternoon"];
 
-    public async Task<DemoResult> RandomizeAsync(ApplicationUser by, CancellationToken ct = default)
+    // Re-randomizes only while a demo is running (demo rows exist), as the poster who started it.
+    // Returns null when there is nothing to refresh, so "Remove demo data" also stops the refresh.
+    public async Task<DemoResult?> RefreshAsync(CancellationToken ct = default)
+    {
+        var posterId = await DemoStatuses().OrderByDescending(s => s.PostedAtUtc)
+            .Select(s => s.PostedByUserId).FirstOrDefaultAsync(ct);
+        return posterId is null ? null : await RandomizeAsync(posterId, ct);
+    }
+
+    public async Task<DemoResult> RandomizeAsync(string postedByUserId, CancellationToken ct = default)
     {
         var rng = Random.Shared;
         var nowUtc = time.GetUtcNow().UtcDateTime;
@@ -88,7 +97,7 @@ public sealed class DemoDataService(AppDbContext db, TimeProvider time, ClockSer
                 CutoffReached = state == WindowState.Limited && rng.Next(100) < 35,
                 PostedAtUtc = MinutesAgo(rng.Next(minAge, maxAge + 1)),
                 ServiceDate = today,
-                PostedByUserId = by.Id,
+                PostedByUserId = postedByUserId,
                 RoleLabelSnapshot = RoleLabel
             });
 
