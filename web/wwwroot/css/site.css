@@ -380,6 +380,13 @@ body {
   margin-left: auto;
 }
 
+.header-map {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 44px;
+}
+
 .app-content {
   flex: 1 0 auto;
   width: 100%;
@@ -2598,6 +2605,23 @@ body:has(.back-to-top) .footer-base-inner > * {
   .header-actions .btn-arrow {
     gap: .35rem;
     padding-inline: .5rem;
+  }
+  .header-actions {
+    gap: .35rem;
+  }
+  .header-map {
+    justify-content: center;
+    min-width: 44px;
+    padding-inline: .6rem;
+  }
+  /* Icon only on phones so the staff buttons keep one line; the label stays for screen readers. */
+  .header-map-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
   .app-header .brand {
     font-size: 1.2rem;
