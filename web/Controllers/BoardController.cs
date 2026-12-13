@@ -69,6 +69,7 @@ public class BoardController : Controller
         if (office is null) return NotFound();
 
         var windows = await _db.ServiceWindows.AsNoTracking()
+            .Include(w => w.Office)
             .Where(w => w.OfficeId == id && w.IsActive)
             .OrderBy(w => w.SortOrder).ThenBy(w => w.Name)
             .ToListAsync();

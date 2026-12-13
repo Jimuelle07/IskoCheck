@@ -198,6 +198,7 @@ public class WindowController : Controller
     public async Task<IActionResult> StudentReport(int id, [FromServices] WindowStatusLoader loader)
     {
         var window = await _db.ServiceWindows.AsNoTracking()
+            .Include(w => w.Office)
             .SingleOrDefaultAsync(w => w.Id == id && w.IsActive && w.Office!.IsActive);
         if (window is null)
             return NotFound();
