@@ -22,12 +22,13 @@
   const wideControls = matchMedia('(min-width: 576px)');
   const synonyms = {};
   for (const [keys, terms] of [
-    ['pay payment payments bayad', 'cashier payment assessment'],
-    ['enrol enroll enrollment enrolment', 'enrollment'],
-    ['tor', 'transcript'],
-    ['id', 'id'],
+    ['pay payment payments bayad', 'cashier payment collection'],
+    ['enrol enroll enrollment enrolment', 'enrollment registrar admission registration'],
+    ['tor', 'transcript registrar'],
+    ['transcript', 'registrar'],
+    ['id', 'registrar authentication'],
     ['clinic doctor medical dental', 'clinic medical dental'],
-    ['clearance', 'clearance'],
+    ['clearance', 'clearance registrar library collection'],
     ['refund', 'refund'],
     ['scholar scholarship', 'scholarship'],
     ['library lib', 'library'],
