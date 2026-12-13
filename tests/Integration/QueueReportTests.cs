@@ -161,11 +161,20 @@ public class QueueReportTests(DatabaseFixture db)
         var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var (token, _) = await OpenDetailsAsync(client, windowId);
 
+        using var observer = factory.CreateClient();
+        var reportBefore = await observer.GetStringAsync($"/Window/{windowId}/StudentReport");
+        Assert.Contains("No recent student reports", reportBefore);
+        Assert.DoesNotContain("Long", reportBefore);
+
         Assert.Equal(HttpStatusCode.Redirect, (await PostReportAsync(client, windowId, token, "Long")).StatusCode);
 
         var call = Assert.Single(hub.Calls);
         Assert.Equal(StatusHub.WindowUpdated, call.Method);
         Assert.Equal(new object?[] { windowId }, call.Args);
+
+        var reportAfter = await observer.GetStringAsync($"/Window/{windowId}/StudentReport");
+        Assert.Contains("Long", reportAfter);
+        Assert.DoesNotContain("No recent student reports", reportAfter);
 
         // A rejected duplicate and an invalid level save nothing, so they must not broadcast.
         await PostReportAsync(client, windowId, token, "Short");
@@ -182,6 +191,9 @@ public class QueueReportTests(DatabaseFixture db)
         var response = await PostReportAsync(client, int.MaxValue, token, "Long");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        using var fragment = await client.GetAsync($"/Window/{int.MaxValue}/StudentReport");
+        Assert.Equal(HttpStatusCode.NotFound, fragment.StatusCode);
     }
 
     // GETs the details page: it issues the ic_did cookie and renders the antiforgery token.
