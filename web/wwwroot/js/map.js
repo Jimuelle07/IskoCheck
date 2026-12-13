@@ -5,7 +5,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const panel = document.getElementById("map-office-panel");
     const panelHeading = document.getElementById("map-panel-heading");
     const panelBuilding = document.getElementById("map-panel-building");
-    const panelChips = document.getElementById("map-panel-chips");
+    const panelBack = document.getElementById("map-panel-back");
+    const panelOffices = document.getElementById("map-panel-offices");
     const panelBoardLink = document.getElementById("map-panel-board-link");
     const panelCards = document.getElementById("map-panel-cards");
     const panelClose = document.getElementById("map-panel-close");
@@ -45,8 +46,9 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     const statePriority = { Suspended: 0, Open: 1, Limited: 2, Closed: 3, Unconfirmed: 4 };
     const markers = L.layerGroup().addTo(map);
+    // Panel shows either a building (every office at one pin) or one office's window cards.
+    let selectedGroupKey = null;
     let selectedOfficeId = null;
-    let selectedPin = null;
     let selectedMarker = null;
     let cardsRequestId = 0;
     let debounceTimer = null;
@@ -95,8 +97,8 @@ document.addEventListener("DOMContentLoaded", () => {
     function closePanel(returnFocus = true) {
         if (panel.hidden) return;
         panel.hidden = true;
+        selectedGroupKey = null;
         selectedOfficeId = null;
-        selectedPin = null;
         selectedMarker = null;
         markers.eachLayer((marker) => marker.setIcon(createPinIcon(marker._mapPinState, false, marker._mapPinCount)));
         invalidateMap();
@@ -150,51 +152,122 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    function renderPanel(pin, group, fetchCards) {
-        selectedPin = pin;
-        panelHeading.textContent = pin.name || "Office";
-        const first = group.offices[0];
-        const building = typeof first.building === "string" && first.building.trim() &&
-            group.offices.every((office) => office.building === first.building) ? first.building : "";
+    function sharedBuilding(group) {
+        const first = group.offices[0].building;
+        return typeof first === "string" && first.trim() &&
+            group.offices.every((office) => office.building === first) ? first : "";
+    }
+
+    function officeSummary(office) {
+        if (office.worstState === "Suspended") return "Suspended";
+        const windows = Array.isArray(office.windows) ? office.windows : [];
+        if (windows.length === 0) return "No active windows";
+        const open = windows.filter((w) => w.displayState === "Open" || w.displayState === "Limited").length;
+        const noun = windows.length === 1 ? "window" : "windows";
+        return open === 0 ? `${windows.length} ${noun} · none serving now` : `${windows.length} ${noun} · ${open} serving now`;
+    }
+
+    function renderBuilding(group, focusOfficeId = null) {
+        const building = sharedBuilding(group);
+        panelBuilding.textContent = `${group.offices.length} offices here`;
+        panelBuilding.hidden = false;
+        panelHeading.textContent = building || "This location";
+        panelBack.hidden = true;
+        panelBoardLink.hidden = true;
+        panelCards.hidden = true;
+        panelCards.replaceChildren();
+        const sorted = [...group.offices].sort((a, b) =>
+            (statePriority[a.worstState] ?? 9) - (statePriority[b.worstState] ?? 9) || (a.name || "").localeCompare(b.name || ""));
+        let focusTarget = null;
+        panelOffices.replaceChildren(...sorted.map((office) => {
+            const item = document.createElement("li");
+            const row = document.createElement("button");
+            row.type = "button";
+            row.className = "map-panel__office";
+            const pin = document.createElement("span");
+            pin.className = `map-legend__pin ${pinClassByState[office.worstState] ?? "map-pin--unconfirmed"}`;
+            pin.setAttribute("aria-hidden", "true");
+            pin.innerHTML = pinSvg(office.worstState);
+            const text = document.createElement("span");
+            text.className = "map-panel__office-text";
+            const name = document.createElement("span");
+            name.className = "map-panel__office-name";
+            name.textContent = office.name || "Office";
+            const meta = document.createElement("span");
+            meta.className = "map-panel__office-meta";
+            meta.textContent = officeSummary(office);
+            text.append(name, meta);
+            const chevron = document.createElement("span");
+            chevron.className = "map-panel__office-chevron";
+            chevron.setAttribute("aria-hidden", "true");
+            chevron.textContent = "›";
+            row.append(pin, text, chevron);
+            row.dataset.officeId = String(office.officeId);
+            row.addEventListener("click", () => openOffice(office, group));
+            item.appendChild(row);
+            if (office.officeId === focusOfficeId) focusTarget = row;
+            return item;
+        }));
+        panelOffices.hidden = false;
+        return focusTarget;
+    }
+
+    function renderOffice(pin, group, fetchCards) {
+        const multiple = group.offices.length > 1;
+        const building = sharedBuilding(group) || (typeof pin.building === "string" ? pin.building : "");
         panelBuilding.textContent = building;
         panelBuilding.hidden = !building;
+        panelHeading.textContent = pin.name || "Office";
+        panelOffices.hidden = true;
+        panelOffices.replaceChildren();
+        panelBack.hidden = !multiple;
+        panelBack.textContent = multiple ? `All ${group.offices.length} offices here` : "";
+        panelBoardLink.hidden = false;
         panelBoardLink.href = `/?q=${encodeURIComponent(pin.name || "")}`;
-        panelChips.replaceChildren();
-        const hasMultiple = group.offices.length > 1;
-        panelChips.hidden = !hasMultiple;
-        if (hasMultiple) {
-            group.offices.forEach((office) => {
-                const chip = document.createElement("button");
-                chip.type = "button";
-                chip.className = "map-panel__chip";
-                chip.setAttribute("aria-pressed", String(office.officeId === pin.officeId));
-                const dot = document.createElement("span");
-                dot.className = `map-panel__chip-dot ${pinClassByState[office.worstState] ?? "map-pin--unconfirmed"}`;
-                dot.setAttribute("aria-hidden", "true");
-                const name = document.createElement("span");
-                name.textContent = office.name || "Office";
-                chip.append(dot, name);
-                chip.addEventListener("click", () => {
-                    selectedOfficeId = office.officeId;
-                    if (selectedMarker) selectedMarker.setIcon(createPinIcon(selectedMarker._mapPinState, true, selectedMarker._mapPinCount));
-                    renderPanel(office, group, true);
-                });
-                panelChips.appendChild(chip);
-            });
-        }
+        panelCards.hidden = false;
         if (fetchCards) {
-            const cardsExist = panelCards.childNodes.length > 0;
-            if (!cardsExist) panelCards.textContent = "Loading office windows…";
+            if (panelCards.childNodes.length === 0) panelCards.textContent = "Loading office windows…";
             loadOfficeCards(pin);
         }
     }
 
-    function selectOffice(pin, group, marker) {
-        selectedOfficeId = pin.officeId;
+    function openOffice(office, group) {
+        selectedOfficeId = office.officeId;
+        panelCards.replaceChildren();
+        renderOffice(office, group, true);
+        panel.scrollTop = 0;
+        panelHeading.focus();
+    }
+
+    let currentGroup = null;
+    panelBack.addEventListener("click", () => {
+        if (!currentGroup) return;
+        const previous = selectedOfficeId;
+        selectedOfficeId = null;
+        cardsRequestId++;
+        panel.scrollTop = 0;
+        const row = renderBuilding(currentGroup, previous);
+        (row ?? panelHeading).focus();
+    });
+
+    function selectGroup(group, marker) {
+        if (selectedMarker && selectedMarker !== marker)
+            selectedMarker.setIcon(createPinIcon(selectedMarker._mapPinState, false, selectedMarker._mapPinCount));
+        selectedGroupKey = group.key;
         selectedMarker = marker;
-        selectedMarker.setIcon(createPinIcon(marker._mapPinState, true, marker._mapPinCount));
+        currentGroup = group;
+        marker.setIcon(createPinIcon(marker._mapPinState, true, marker._mapPinCount));
         panel.hidden = false;
-        renderPanel(pin, group, true);
+        panel.scrollTop = 0;
+        panelCards.replaceChildren();
+        if (group.offices.length > 1) {
+            selectedOfficeId = null;
+            cardsRequestId++;
+            renderBuilding(group);
+        } else {
+            selectedOfficeId = group.offices[0].officeId;
+            renderOffice(group.offices[0], group, true);
+        }
         invalidateMap();
         panelHeading.focus();
     }
@@ -244,7 +317,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const key = `${pin.lat},${pin.lng}`;
             let group = groups.get(key);
             if (!group) {
-                group = { lat: pin.lat, lng: pin.lng, offices: [], state: "Unconfirmed" };
+                group = { key, lat: pin.lat, lng: pin.lng, offices: [], state: "Unconfirmed" };
                 groups.set(key, group);
             }
             group.offices.push(pin);
@@ -252,34 +325,39 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         let activeGroup = null;
-        let activePin = null;
         markers.clearLayers();
         groups.forEach((group) => {
             const officeCount = group.offices.length;
             const officeNames = group.offices.map((pin) => pin.name).filter(Boolean).join(", ") || "Campus office";
             const accessibleName = officeCount > 1 ? `${officeNames} (${officeCount} offices)` : officeNames;
             const marker = L.marker([group.lat, group.lng], {
-                icon: createPinIcon(group.state, group.offices.some((pin) => pin.officeId === selectedOfficeId), officeCount),
+                icon: createPinIcon(group.state, group.key === selectedGroupKey, officeCount),
                 title: accessibleName,
                 alt: accessibleName
             }).addTo(markers);
             marker._mapPinState = group.state;
             marker._mapPinCount = officeCount;
-            if (group.offices.some((pin) => pin.officeId === selectedOfficeId)) {
+            if (group.key === selectedGroupKey) {
                 activeGroup = group;
-                activePin = group.offices.find((pin) => pin.officeId === selectedOfficeId);
                 selectedMarker = marker;
             }
-            marker.on("click", () => selectOffice(group.offices[0], group, marker));
+            marker.on("click", () => selectGroup(group, marker));
         });
-        if (selectedOfficeId != null) {
-            if (!activePin) {
-                closePanel(false);
-            } else {
-                selectedPin = activePin;
-                renderPanel(activePin, activeGroup, true);
-            }
+        if (selectedGroupKey == null) return;
+        const activeOffice = activeGroup && selectedOfficeId != null
+            ? activeGroup.offices.find((pin) => pin.officeId === selectedOfficeId) : null;
+        if (!activeGroup || (selectedOfficeId != null && !activeOffice)) {
+            closePanel(false);
+            return;
         }
+        currentGroup = activeGroup;
+        if (activeOffice) {
+            renderOffice(activeOffice, activeGroup, true);
+            return;
+        }
+        const focusedRow = panelOffices.contains(document.activeElement) ? document.activeElement : null;
+        const row = renderBuilding(activeGroup, focusedRow ? Number(focusedRow.dataset.officeId) : null);
+        if (focusedRow && row) row.focus();
     }
 
     function setBackstop(connected) {

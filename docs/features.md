@@ -507,7 +507,7 @@ The same `StatusResolver` produces these values, so a pin can never disagree wit
 
 "Most favourable" means one open window keeps the office green even if a sibling window is closed. A grouped marker uses the most favourable state across its offices; a suspension makes every marker purple. A legend with all five colours is always visible.
 
-Selecting a marker opens a panel listing the office at that coordinate, its building when shared by the group, a window-status summary and the same status-board cards. For grouped markers, horizontally scrollable office chips switch the panel between offices. On phones the panel is a scrollable bottom sheet; on desktop it docks beside the map. Each card links to `/Window/{id}`, which hosts the queue report and confirmation forms (FR-018).
+Selecting a single-office marker opens a panel with the office, its building and the same status-board cards. Selecting a grouped marker first lists every office at that coordinate (status pin, name and how many windows are serving now, open offices first); choosing one shows its cards with a back button to the list. Live refreshes keep the open view. On phones the panel is a scrollable bottom sheet; on desktop it docks beside the map. Each card links to `/Window/{id}`, which hosts the queue report and confirmation forms (FR-018).
 
 ### Real-time refresh
 
@@ -546,7 +546,9 @@ Selecting a marker opens a panel listing the office at that coordinate, its buil
 | Context | String |
 |---|---|
 | Map office panel card link | `/Window/{id}` |
-| Grouped-marker office chip | Office name with status-coloured dot |
+| Grouped-marker panel kicker | `{n} offices here` |
+| Grouped-marker office row | Status pin, office name, `{n} windows · {k} serving now` / `none serving now` / `Suspended` |
+| Office view back button | `All {n} offices here` |
 | Office panel board link | `Open on board ›` |
 | Legend state labels | `Open`, `Limited`, `Closed`, `Unconfirmed` |
 | Legend suspension label | `Suspended (official)` |
