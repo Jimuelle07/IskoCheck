@@ -121,7 +121,6 @@
             </nav>
 
             <div class="side-bottom">
-                <partial name="_IconSound" model='"side"' />
                 @if (!signedIn)
                 {
                     <a class="btn btn-brand side-action" href="@studentUrl" title="@studentLabel">
@@ -156,7 +155,6 @@
                     <a class="brand" asp-area="" asp-controller="Board" asp-action="Index" aria-label="Back to status board">
                         <img src="~/img/iskocheck-logo-small.webp" asp-append-version="true" alt="" width="34" height="31" />
                     </a>
-                    <partial name="_IconSound" model='"compact"' />
                     <a class="btn btn-outline-brand btn-sm" asp-area="" asp-controller="Board" asp-action="Index">
                         <partial name="_Icon" model='"arrow-left"' />
                         Back<span class="visually-hidden"> to the status board</span>
@@ -171,7 +169,6 @@
                     <span>IskoCheck</span>
                 </a>
                 <div class="header-actions">
-                    <partial name="_IconSound" model='"compact"' />
                     <a class="btn btn-outline-brand header-map @(string.IsNullOrEmpty(area) && controller == "Map" ? "active" : null)" asp-area="" asp-controller="Map" asp-action="Index"
                        aria-current="@(string.IsNullOrEmpty(area) && controller == "Map" ? "page" : null)" title="Campus map">
                         <partial name="_Icon" model='"campus-map"' />
