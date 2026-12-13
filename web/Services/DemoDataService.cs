@@ -6,9 +6,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IskoCheck.Web.Services;
 
-public sealed record DemoResult(int Windows, int Open, int Limited, int Closed, int Reports, int Confirmations, bool SuspensionActive);
+public sealed record DemoResult(int Windows, int Open, int Limited, int Closed, int Unconfirmed, int Reports, int Confirmations, bool SuspensionActive);
 
-public sealed record DemoCounts(int Statuses, int Reports, int Confirmations);
+public sealed record DemoCounts(int Statuses, int Reports, int Confirmations, DateTime? TyphoonEndsAtUtc);
 
 // Fills the board with labelled fake posts and reports for demos; enabled only by Demo:Enabled.
 public sealed class DemoDataService(AppDbContext db, TimeProvider time, ClockService clock, BroadcastCoalescer broadcast)
@@ -67,9 +67,30 @@ public sealed class DemoDataService(AppDbContext db, TimeProvider time, ClockSer
             return at < startOfToday ? startOfToday : at;
         }
 
-        int open = 0, limited = 0, closed = 0, reports = 0, confirmations = 0;
+        int open = 0, limited = 0, closed = 0, unconfirmed = 0, reports = 0, confirmations = 0;
+        var unconfirmedCount = windows.Count >= 5 ? Math.Max(1, (int)Math.Round(windows.Count * 0.08, MidpointRounding.AwayFromZero)) : 0;
+        var unconfirmedWindows = windows.Select(w => w.Id).OrderBy(_ => rng.Next()).Take(unconfirmedCount).ToHashSet();
         foreach (var id in windows.Select(w => w.Id))
         {
+            if (unconfirmedWindows.Contains(id))
+            {
+                unconfirmed++;
+                if (rng.Next(2) == 0) continue;
+
+                var yesterday = today.AddDays(-1);
+                var yesterdayAt = clock.ToUtc(yesterday.ToDateTime(new TimeOnly(rng.Next(15, 19), rng.Next(60))));
+                db.OfficeStatuses.Add(new OfficeStatus
+                {
+                    ServiceWindowId = id,
+                    State = (WindowState)rng.Next(3),
+                    PostedAtUtc = yesterdayAt,
+                    ServiceDate = yesterday,
+                    PostedByUserId = postedByUserId,
+                    RoleLabelSnapshot = RoleLabel
+                });
+                continue;
+            }
+
             var roll = rng.Next(100);
             var state = roll < 65 ? WindowState.Open : roll < 90 ? WindowState.Limited : WindowState.Closed;
             string? note;
@@ -144,25 +165,69 @@ public sealed class DemoDataService(AppDbContext db, TimeProvider time, ClockSer
         await broadcast.BoardChangedAsync(ct);
 
         var suspended = await db.Suspensions.AsNoTracking().ActiveAt(nowUtc).AnyAsync(ct);
-        return new DemoResult(windows.Count, open, limited, closed, reports, confirmations, suspended);
+        return new DemoResult(windows.Count, open, limited, closed, unconfirmed, reports, confirmations, suspended);
+    }
+
+    public async Task<DateTime> StartTyphoonAsync(string homeUrl, CancellationToken ct = default)
+    {
+        var now = time.GetUtcNow().UtcDateTime;
+        await DeleteDemoSuspensionsAsync(ct);
+        var endsAt = now.AddHours(1);
+        db.Suspensions.Add(new Suspension
+        {
+            SourceKind = SuspensionSource.Pup,
+            Type = SuspensionType.ClassesAndWork,
+            Title = "Typhoon simulation (demo): classes and work suspended",
+            SourceUrl = homeUrl,
+            StartsAtUtc = now,
+            EndsAtUtc = endsAt,
+            PublishedAtUtc = now,
+            IngestedAtUtc = now,
+            Origin = SuspensionOrigin.ManualEntry,
+            ExternalId = "demo-typhoon-" + Guid.NewGuid().ToString("N")
+        });
+        await db.SaveChangesAsync(ct);
+        await broadcast.SuspensionChangedAsync(ct);
+        return endsAt;
+    }
+
+    public async Task<int> EndTyphoonAsync(CancellationToken ct = default)
+    {
+        var deleted = await DeleteDemoSuspensionsAsync(ct);
+        if (deleted > 0) await broadcast.SuspensionChangedAsync(ct);
+        return deleted;
     }
 
     public async Task<int> ClearAsync(CancellationToken ct = default)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var deleted = await DeleteDemoRowsAsync(ct);
+        var suspensions = await DeleteDemoSuspensionsAsync(ct);
         await tx.CommitAsync(ct);
         await broadcast.BoardChangedAsync(ct);
-        return deleted;
+        if (suspensions > 0) await broadcast.SuspensionChangedAsync(ct);
+        return deleted + suspensions;
     }
 
-    public async Task<DemoCounts> CountAsync(CancellationToken ct = default) =>
-        new(await DemoStatuses().CountAsync(ct), await DemoReports().CountAsync(ct), await DemoConfirmations().CountAsync(ct));
+    public async Task<DemoCounts> CountAsync(CancellationToken ct = default)
+    {
+        var now = time.GetUtcNow().UtcDateTime;
+        var activeTyphoon = await DemoSuspensions().Where(s => s.StartsAtUtc <= now && s.EndsAtUtc > now)
+            .OrderByDescending(s => s.PublishedAtUtc).Select(s => (DateTime?)s.EndsAtUtc).FirstOrDefaultAsync(ct);
+        return new DemoCounts(await DemoStatuses().CountAsync(ct), await DemoReports().CountAsync(ct),
+            await DemoConfirmations().CountAsync(ct), activeTyphoon);
+    }
 
     private async Task<int> DeleteDemoRowsAsync(CancellationToken ct) =>
         await DemoStatuses().ExecuteDeleteAsync(ct)
         + await DemoReports().ExecuteDeleteAsync(ct)
         + await DemoConfirmations().ExecuteDeleteAsync(ct);
+
+    private IQueryable<Suspension> DemoSuspensions() =>
+        db.Suspensions.Where(s => s.ExternalId.StartsWith("demo-"));
+
+    private Task<int> DeleteDemoSuspensionsAsync(CancellationToken ct) =>
+        DemoSuspensions().ExecuteDeleteAsync(ct);
 
     // Random suffix: unique per row, so the (window, service date, device) confirmation index cannot collide.
     private static string NewDeviceHash() => DeviceHashPrefix + RandomNumberGenerator.GetHexString(60, lowercase: true);

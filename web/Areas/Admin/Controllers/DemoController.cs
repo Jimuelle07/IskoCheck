@@ -13,7 +13,8 @@ namespace IskoCheck.Web.Areas.Admin.Controllers;
 public class DemoController(
     DemoDataService demo,
     UserManager<ApplicationUser> users,
-    IOptions<DemoOptions> options) : Controller
+    IOptions<DemoOptions> options,
+    ClockService clock) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index()
@@ -32,7 +33,7 @@ public class DemoController(
 
         var r = await demo.RandomizeAsync(user.Id, HttpContext.RequestAborted);
         TempData["StatusMessage"] =
-            $"Demo data created: {r.Windows} windows ({r.Open} open, {r.Limited} limited, {r.Closed} closed), {r.Reports} student reports and {r.Confirmations} confirmations.";
+            $"Demo data created: {r.Windows} windows ({r.Open} open, {r.Limited} limited, {r.Closed} closed, {r.Unconfirmed} unconfirmed), {r.Reports} student reports and {r.Confirmations} confirmations.";
         if (r.SuspensionActive)
             TempData["StatusError"] =
                 "An official suspension is active, so the board still shows Suspended (official). Suspensions cannot be removed.";
@@ -47,6 +48,30 @@ public class DemoController(
 
         var n = await demo.ClearAsync(HttpContext.RequestAborted);
         TempData["StatusMessage"] = $"Removed {n} demo rows.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost("Typhoon"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Typhoon()
+    {
+        if (!options.Value.Enabled) return NotFound();
+        if (await ActiveAdminAsync() is null) return Forbid();
+
+        var homeUrl = Url.Action("Index", "Board", null, Request.Scheme)!;
+        var endsAtUtc = await demo.StartTyphoonAsync(homeUrl, HttpContext.RequestAborted);
+        var endsAt = clock.ToManila(endsAtUtc).ToString("h:mm tt");
+        TempData["StatusMessage"] = $"Typhoon simulation started: every office shows Suspended (official) until {endsAt} Manila. Open boards and maps update automatically.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost("TyphoonEnd"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> TyphoonEnd()
+    {
+        if (!options.Value.Enabled) return NotFound();
+        if (await ActiveAdminAsync() is null) return Forbid();
+
+        await demo.EndTyphoonAsync(HttpContext.RequestAborted);
+        TempData["StatusMessage"] = "Typhoon simulation ended.";
         return RedirectToAction(nameof(Index));
     }
 
