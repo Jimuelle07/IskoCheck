@@ -1,4 +1,3 @@
-using System.Globalization;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
@@ -18,9 +17,7 @@ public class StatusController(
     AppDbContext db,
     UserManager<ApplicationUser> users,
     WindowStatusLoader statuses,
-    StatusPostingService posting,
-    DemoDataService demo,
-    ClockService clock) : Controller
+    StatusPostingService posting) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index()
@@ -57,33 +54,6 @@ public class StatusController(
 
     [HttpPost("{officeId:int}/Window"), ValidateAntiForgeryToken]
     public Task<IActionResult> Window(int officeId, PostStatusInputModel input) => SaveAsync(officeId, input, bulk: false);
-
-    [HttpPost("Demo/Randomize"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> DemoRandomize()
-    {
-        if (!await IsActiveAdminAsync()) return Forbid();
-
-        var result = await demo.RandomizeAsync(HttpContext.RequestAborted);
-        if (result is null)
-            TempData["StatusError"] = "No active windows to randomize.";
-        else
-            TempData["StatusMessage"] =
-                $"Demo data ready: {result.Windows} windows randomized, {result.QueueReports} queue reports, {result.Confirmations} confirmations. " +
-                $"Statuses stay fresh until {clock.ToManila(result.FreshUntilUtc).ToString("h:mm tt", CultureInfo.InvariantCulture)} (Manila).";
-        return RedirectToAction(nameof(Index));
-    }
-
-    [HttpPost("Demo/Clear"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> DemoClear()
-    {
-        if (!await IsActiveAdminAsync()) return Forbid();
-
-        var result = await demo.ClearAsync(HttpContext.RequestAborted);
-        TempData["StatusMessage"] = result.IsEmpty
-            ? "No demo data to clear."
-            : $"Demo data cleared: {result.Statuses} statuses, {result.QueueReports} queue reports, {result.Confirmations} confirmations removed.";
-        return RedirectToAction(nameof(Index));
-    }
 
     private async Task<bool> IsActiveAdminAsync()
     {

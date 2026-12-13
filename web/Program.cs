@@ -90,8 +90,9 @@ builder.Services.AddSingleton<ClockService>();
 builder.Services.AddSingleton<StatusResolver>();
 builder.Services.AddScoped<WindowStatusLoader>();
 builder.Services.AddScoped<StatusPostingService>();
-builder.Services.AddScoped<DemoDataService>();
 builder.Services.AddScoped<MetricsService>();
+builder.Services.Configure<DemoOptions>(builder.Configuration.GetSection(DemoOptions.SectionName));
+builder.Services.AddScoped<DemoDataService>();
 
 builder.Services.AddSingleton<DeviceHasher>();
 
