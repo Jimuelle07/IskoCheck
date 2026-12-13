@@ -1,45 +1,52 @@
 @model IskoCheck.Web.ViewModels.Shared.WindowStatusView
 
-<div class="window-card-head mb-2">
-    <h1 id="window-heading" class="window-title fs-1">@Model.WindowName</h1>
-    <partial name="_StatusPill" model="Model" />
-</div>
-@if (Model.Summary is { } summary)
-{
-    <p class="card-summary"><partial name="_Icon" model='"alert-circle"' /> @summary</p>
-}
-
-<h2 id="official-status-heading" class="visually-hidden">Official status</h2>
-@if (Model.SuspensionBanner is { } suspension)
-{
-    <div class="suspension-banner mb-0" role="status">
-        <strong>@suspension.Title</strong>
-        <div>@Model.Label</div>
-        <small>@Model.SourceLine · @Model.AgeText</small>
-        <a class="d-block mt-2" href="@suspension.SourceUrl" rel="noopener noreferrer" target="_blank">View official announcement</a>
+<div data-live-part="status">
+    <div class="window-card-head mb-2">
+        <h1 id="window-heading" class="window-title fs-1">@Model.WindowName</h1>
+        <partial name="_StatusPill" model="Model" />
     </div>
-}
-else
-{
-    @if (!string.IsNullOrWhiteSpace(Model.Note))
+    @if (Model.Summary is { } summary)
     {
-        <p class="window-note mb-2">@Model.Note</p>
+        <p class="card-summary"><partial name="_Icon" model='"alert-circle"' /> @summary</p>
     }
-    @if (!string.IsNullOrWhiteSpace(Model.Hint))
-    {
-        <p class="window-hint mb-2">@Model.Hint</p>
-    }
-    @if (Model.CutoffReached)
-    {
-        <p class="cutoff mb-2">@WindowStatusView.CutoffBadgeText</p>
-    }
-    <p class="window-meta">
-        @if (!string.IsNullOrWhiteSpace(Model.SourceLine))
-        {
-            <span>@Model.SourceLine · </span>
-        }
-        @Model.AgeText
-    </p>
-}
 
-<partial name="_StudentReport" model="Model.StudentReport" />
+    <h2 id="official-status-heading" class="visually-hidden">Official status</h2>
+    @if (Model.SuspensionBanner is { } suspension)
+    {
+        <div class="suspension-banner mb-0" role="status">
+            <strong>@suspension.Title</strong>
+            <div>@Model.Label</div>
+            <small>@Model.SourceLine · @Model.AgeText</small>
+            <a class="d-block mt-2" href="@suspension.SourceUrl" rel="noopener noreferrer" target="_blank">View official announcement</a>
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(Model.Note))
+        {
+            <p class="window-note mb-2">@Model.Note</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.Hint))
+        {
+            <p class="window-hint mb-2">@Model.Hint</p>
+        }
+        @if (Model.CutoffReached)
+        {
+            <p class="cutoff mb-2">@WindowStatusView.CutoffBadgeText</p>
+        }
+        <p class="window-meta">
+            @if (!string.IsNullOrWhiteSpace(Model.SourceLine))
+            {
+                <span>@Model.SourceLine · </span>
+            }
+            @Model.AgeText
+        </p>
+    }
+</div>
+<div data-live-part="student">
+    <div id="live-student-announcer" aria-live="polite">
+        <partial name="_StudentReport" model="Model.StudentReport" />
+    </div>
+</div>
+
+

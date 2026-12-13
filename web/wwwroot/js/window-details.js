@@ -3,15 +3,30 @@
   const report = document.getElementById('live-student-report');
   if (report) {
     const windowId = Number(report.dataset.windowId);
-    const reportUrl = new URL(`/Window/${windowId}/StudentReport`, location.origin);
-    let lastHtml = report.innerHTML;
+    const reportUrl = new URL(report.dataset.reportUrl, location.origin);
+    const status = report.querySelector('[data-live-part="status"]');
+    const announcer = report.querySelector('#live-student-announcer');
+    let lastStatusHtml = status.innerHTML;
+    let lastStudentHtml = announcer.innerHTML;
+
     window.iskoStatusRefresh(async () => {
       const response = await fetch(reportUrl, { cache: 'no-store' });
       if (!response.ok) return;
-      const html = await response.text();
-      if (html === lastHtml) return;
-      lastHtml = html;
-      report.innerHTML = html;
+      const template = document.createElement('template');
+      template.innerHTML = await response.text();
+      const statusPart = template.content.querySelector('[data-live-part="status"]');
+      const studentPart = template.content.querySelector('[data-live-part="student"]');
+      const nextStatusHtml = statusPart.innerHTML;
+      const nextStudentHtml = studentPart.querySelector('#live-student-announcer').innerHTML;
+
+      if (nextStatusHtml !== lastStatusHtml) {
+        status.innerHTML = nextStatusHtml;
+        lastStatusHtml = nextStatusHtml;
+      }
+      if (nextStudentHtml !== lastStudentHtml) {
+        announcer.innerHTML = nextStudentHtml;
+        lastStudentHtml = nextStudentHtml;
+      }
     }, undefined, { windowId });
   }
 
