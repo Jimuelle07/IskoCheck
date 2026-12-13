@@ -1,18 +1,28 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using IskoCheck.Web.Services;
 
 namespace IskoCheck.Web.Controllers;
 
 [AllowAnonymous]
 [Route("Student")]
-public class StudentController(IConfiguration configuration) : Controller
+public class StudentController(StudentAuthOptions studentAuth) : Controller
 {
+    [HttpGet("")]
+    public async Task<IActionResult> Index(string? returnUrl)
+    {
+        var safeReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl! : "/";
+        ViewData["ReturnUrl"] = safeReturnUrl;
+        ViewData["GoogleEnabled"] = studentAuth.GoogleEnabled;
+        ViewData["SignedIn"] = (await HttpContext.AuthenticateAsync("Student")).Succeeded;
+        return View();
+    }
+
     [HttpGet("SignIn")]
     public IActionResult SignIn(string? returnUrl)
     {
-        if (string.IsNullOrWhiteSpace(configuration["Google:ClientId"])
-            || string.IsNullOrWhiteSpace(configuration["Google:ClientSecret"]))
+        if (!studentAuth.GoogleEnabled)
         {
             return StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
