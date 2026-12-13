@@ -175,6 +175,44 @@ public class MapPinsTests(DatabaseFixture db)
         }
     }
 
+    [Fact]
+    public async Task MapPins_WindowEntriesCarryFullStatus()
+    {
+
+        db.AdvanceToNextServiceDay(new TimeOnly(9, 0));
+        var suffix = Guid.NewGuid().ToString("N");
+        var (repId, _) = await CreateRepAsync();
+
+        var officeId = await AddOfficeAsync($"Full status {suffix}");
+        var windowId = await AddWindowAsync(officeId, "Window 1");
+        await AddPostAsync(windowId, WindowState.Open, Now().AddMinutes(-10), repId,
+            note: "Bring your ID", cutoff: true);
+
+        var client = db.NewClient();
+        var html = await client.GetStringAsync($"/Window/{windowId}");
+        var token = AntiforgeryHelper.ExtractToken(html, $"/Window/{windowId}");
+        var report = await client.PostAsync($"/Window/{windowId}/QueueReport",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["QueueLevel"] = "Long",
+                [AntiforgeryHelper.FieldName] = token
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, report.StatusCode);
+        db.Advance(TimeSpan.FromMinutes(3));
+
+        var pins = await PinsByOfficeAsync();
+
+        var entry = Assert.Single(pins[officeId].GetProperty("windows").EnumerateArray());
+        Assert.Equal(windowId, entry.GetProperty("id").GetInt32());
+        Assert.Equal("Open", entry.GetProperty("displayState").GetString());
+        Assert.Equal("Open", entry.GetProperty("label").GetString());
+        Assert.Equal($"Official office \u00B7 {RoleLabel}", entry.GetProperty("source").GetString());
+        Assert.Equal("13 min ago", entry.GetProperty("age").GetString());
+        Assert.True(entry.GetProperty("cutoff").GetBoolean());
+        Assert.Equal("Bring your ID", entry.GetProperty("note").GetString());
+        Assert.StartsWith("Long \u00B7 3 min ago \u00B7 1 report today",
+            entry.GetProperty("studentReport").GetString());
+    }
     private async Task<(HttpStatusCode, string)> GetPinsAsync()
     {
         // A fresh client with no cookies: the endpoint is anonymous.
