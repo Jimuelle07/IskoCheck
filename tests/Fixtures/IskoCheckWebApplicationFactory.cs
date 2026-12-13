@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using IskoCheck.Web.Services;
 using IskoCheck.Web.Services.Suspensions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -29,11 +30,14 @@ public class IskoCheckWebApplicationFactory : WebApplicationFactory<Program>
         builder.ConfigureServices(services =>
         {
     
-            // Keep tests off the network: tests call SuspensionPollingService.PollOnceAsync themselves.
+            // Keep tests off the network: tests call these services' one-shot methods themselves.
             var hosted = services.Where(d =>
                 d.ServiceType == typeof(IHostedService) &&
-                d.ImplementationType == typeof(SuspensionPollingService)).ToList();
+                (d.ImplementationType == typeof(SuspensionPollingService) ||
+                 d.ImplementationType == typeof(DataRetentionService))).ToList();
             foreach (var d in hosted) services.Remove(d);
+
+            services.AddSingleton<DataRetentionService>();
 
             // fake clock
             services.RemoveAll<TimeProvider>();
