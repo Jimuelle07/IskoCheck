@@ -1,5 +1,5 @@
-// Board and admin pages: coalesces live status events and periodic refreshes.
-window.iskoStatusRefresh = function (update, eventDelay = () => 1000) {
+// Board, admin, and window-detail pages: coalesces live status events and periodic refreshes.
+window.iskoStatusRefresh = function (update, eventDelay = () => 1000, options = {}) {
   let debounceTimer = null;
   let inFlight = false;
   let pending = false;
@@ -49,7 +49,9 @@ window.iskoStatusRefresh = function (update, eventDelay = () => 1000) {
     .withAutomaticReconnect()
     .configureLogging(signalR.LogLevel.Warning)
     .build();
-  connection.on('windowUpdated', scheduleRefresh);
+  connection.on('windowUpdated', (windowId) => {
+    if (options.windowId == null || Number(windowId) === options.windowId) scheduleRefresh();
+  });
   connection.on('suspensionChanged', scheduleRefresh);
   connection.on('boardChanged', scheduleRefresh);
   connection.onreconnecting(() => setBackstop(false));
@@ -60,14 +62,18 @@ window.iskoStatusRefresh = function (update, eventDelay = () => 1000) {
 
   // Automatic reconnect does not retry an initial start or an exhausted schedule.
   let connectedOnce = false;
+  let startFailed = false;
   function start() {
     connection.start()
       .then(() => {
         setBackstop(true);
-        if (connectedOnce) refresh();
+        if (startFailed || connectedOnce || options.windowId != null) refresh();
         connectedOnce = true;
       })
-      .catch(() => setTimeout(start, 10000));
+      .catch(() => {
+        startFailed = true;
+        setTimeout(start, 10000);
+      });
   }
   connection.onclose(() => {
     setBackstop(false);

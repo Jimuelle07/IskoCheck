@@ -1,5 +1,20 @@
 // Window details: restores the same-origin board return link, retaining the server fallback.
 (() => {
+  const report = document.getElementById('live-student-report');
+  if (report) {
+    const windowId = Number(report.dataset.windowId);
+    const reportUrl = new URL(`/Window/${windowId}/StudentReport`, location.origin);
+    let lastHtml = report.innerHTML;
+    window.iskoStatusRefresh(async () => {
+      const response = await fetch(reportUrl, { cache: 'no-store' });
+      if (!response.ok) return;
+      const html = await response.text();
+      if (html === lastHtml) return;
+      lastHtml = html;
+      report.innerHTML = html;
+    }, undefined, { windowId });
+  }
+
   const link = document.querySelector('.back-link');
   if (!link) return;
   try {

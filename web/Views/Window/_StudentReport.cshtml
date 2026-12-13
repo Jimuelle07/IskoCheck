@@ -1,0 +1,21 @@
+@model IskoCheck.Web.ViewModels.Shared.StudentReportView
+
+@if (!Model.Hidden)
+{
+    <div class="student-block mt-3" aria-live="polite">
+        <h2 id="student-reports-heading" class="student-label">Student-reported</h2>
+        @if (Model.HasRecentReport)
+        {
+            <p class="student-level">@Model.LevelText</p>
+            <p class="student-line small text-muted">@Model.AgeText · @Model.CountText</p>
+            @if (Model.ConflictNote is { } conflict)
+            {
+                <p class="student-conflict"><partial name="_Icon" model='"alert-circle"' />@conflict</p>
+            }
+        }
+        else
+        {
+            <p class="student-empty">@Model.Message</p>
+        }
+    </div>
+}
