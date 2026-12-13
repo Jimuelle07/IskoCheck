@@ -10,8 +10,27 @@
 
 <div id="map-suspension-banner" class="suspension-banner" role="status" hidden></div>
 
-<div id="campus-map" data-pins-url="@Url.Action("Pins", "Map")"
-     data-bounds="@FormattableString.Invariant($"{CampusBounds.South},{CampusBounds.West},{CampusBounds.North},{CampusBounds.East}")"></div>
+<div class="map-layout">
+    <div id="campus-map" tabindex="0" aria-label="Campus map. Use the keyboard to select a map marker."
+         data-pins-url="@Url.Action("Pins", "Map")"
+         data-bounds="@FormattableString.Invariant($"{CampusBounds.South},{CampusBounds.West},{CampusBounds.North},{CampusBounds.East}")"></div>
+    <aside id="map-office-panel" class="map-panel" aria-label="Selected office and windows" hidden>
+        <div class="map-panel__header">
+            <div class="map-panel__titles">
+                <p id="map-panel-building" class="map-panel__building" hidden></p>
+                <h2 id="map-panel-heading" tabindex="-1"></h2>
+            </div>
+            <button id="map-panel-close" class="map-panel__close" type="button" aria-label="Close">×</button>
+        </div>
+        <div id="map-panel-chips" class="map-panel__chips" aria-label="Offices at this location" hidden></div>
+        <div class="map-panel__summary-row">
+            <p id="map-panel-summary" class="map-panel__summary"></p>
+            <div id="map-panel-bar" class="map-panel__bar" role="img" aria-label="Window status counts"></div>
+        </div>
+        <a id="map-panel-board-link" class="map-panel__board-link" href="/">Open on board ›</a>
+        <div id="map-panel-cards" class="map-panel__cards"></div>
+    </aside>
+</div>
 
 <div id="map-legend" aria-label="Map legend">
     <ul class="map-legend__list">

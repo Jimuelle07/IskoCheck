@@ -400,7 +400,7 @@ Row fields: `ServiceWindowId`, `Level` (`Short` / `Moderate` / `Long` / `NotMovi
 |---|---|---|
 | `POST /Window/{id}/Confirmation` | `WindowController.Confirmation` | Public, policy `public-post`, antiforgery |
 
-The form is on `Views/Window/Details.cshtml` and is reachable from the map popup via the `Details` link (FR-018). The POST saves `Confirmation` with `ServiceWindowId`, `ServiceDate` (today, Manila), `Matched` (bool), `CreatedAtUtc`, `DeviceHash`, then redirects back to `/Window/{id}#confirm` with a message in that card. Missing-choice and duplicate submissions return to the same card with a warning.
+The form is on `Views/Window/Details.cshtml` and is reachable from each map window card via its link to `/Window/{id}` (FR-018). The POST saves `Confirmation` with `ServiceWindowId`, `ServiceDate` (today, Manila), `Matched` (bool), `CreatedAtUtc`, `DeviceHash`, then redirects back to `/Window/{id}#confirm` with a message in that card. Missing-choice and duplicate submissions return to the same card with a warning.
 
 ### Reliability indicator
 
@@ -437,7 +437,7 @@ It is recomputed on every request; there is no cache. Confirmations are stored p
 
 ## F-007 Campus map
 
-**What it does.** `/Map` shows the PUP Main Campus on a bounded Leaflet map. Active offices with confirmed in-campus coordinates appear as markers, grouped when they share a coordinate. Each marker carries the most favourable displayed state of its offices; its popup lists those offices and their windows with resolved status, source, age and links to window details. Unplaced offices remain on the board, not the map. Admins place and move pins without a code change.
+**What it does.** `/Map` shows the PUP Main Campus on a bounded Leaflet map. Active offices with confirmed in-campus coordinates appear as markers, grouped when they share a coordinate. Each marker carries the most favourable displayed state of its offices; selecting it opens a side panel on desktop or a bottom sheet on phones with office windows and links to their details. Unplaced offices remain on the board, not the map. Admins place and move pins without a code change.
 
 ### User stories
 
@@ -460,7 +460,7 @@ It is recomputed on every request; there is no cache. Confirmations are stored p
 | `GET /Map/Pins` | `MapController.Pins` | Public | JSON payload for all pins |
 | `GET/POST /Admin/Offices/{id}/Pin` | `Admin/OfficesController.Pin` | `Admin` | Draggable marker; saves `Latitude`/`Longitude` |
 
-Views: `Views/Map/Index.cshtml`; client: `wwwroot/js/map.js` with Leaflet from `wwwroot/lib/leaflet/`. Tiles are `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with attribution `© OpenStreetMap contributors`. `Services/CampusBounds.cs` defines the extent of OSM building centroids from `data/pup-main-offices.json` plus roughly 45 m: south **14.5962**, west **121.0037**, north **14.6000**, east **121.0115**. The page passes these bounds through `data-bounds`; Leaflet fits the campus, sets the minimum zoom to that fit and limits panning to half a screen beyond the campus view, enough for a pin's popup to auto-pan into view on phones. Coordinates are optional; no location is invented for unplaced offices.
+Views: `Views/Map/Index.cshtml`; client: `wwwroot/js/map.js` with Leaflet from `wwwroot/lib/leaflet/`. Tiles are `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with attribution `© OpenStreetMap contributors`. `Services/CampusBounds.cs` defines the extent of OSM building centroids from `data/pup-main-offices.json` plus roughly 45 m: south **14.5962**, west **121.0037**, north **14.6000**, east **121.0115**. The page passes these bounds through `data-bounds`; Leaflet fits the campus, sets the minimum zoom to that fit and limits panning to half a screen beyond the campus view. Coordinates are optional; no location is invented for unplaced offices.
 
 ### `/Map/Pins` payload
 
@@ -507,7 +507,7 @@ The same `StatusResolver` produces these values, so a pin can never disagree wit
 
 "Most favourable" means one open window keeps the office green even if a sibling window is closed. A grouped marker uses the most favourable state across its offices; a suspension makes every marker purple. A legend with all five colours is always visible.
 
-Tapping a marker opens a popup listing every office at that coordinate, its optional building and its active windows with full resolved status (state/label, source, age, note, cut-off flag, student report). Each window has a `Details` link to `/Window/{id}`, which hosts the queue report and confirmation forms (FR-018).
+Selecting a marker opens a panel listing the office at that coordinate, its building when shared by the group, a window-status summary and the same status-board cards. For grouped markers, horizontally scrollable office chips switch the panel between offices. On phones the panel is a scrollable bottom sheet; on desktop it docks beside the map. Each card links to `/Window/{id}`, which hosts the queue report and confirmation forms (FR-018).
 
 ### Real-time refresh
 
@@ -536,7 +536,7 @@ Tapping a marker opens a popup listing every office at that coordinate, its opti
 - **One marker per distinct coordinate.** Inactive, unplaced and off-campus offices have no pin. Eligible offices with no active windows have state `Unconfirmed` unless suspended.
 - **Suspension wins over all window states** on the pin (FR-017, BR-01), and during it no pin may be Open or Limited.
 - **Stale windows show `Unconfirmed today` on the pin**, never the old state.
-- **Source and age always travel with the state**, even inside a popup (FR-005/FR-017).
+- **Source and age always travel with the state**, including in the selected office's map cards (FR-005/FR-017).
 - **Map is optional to navigation, not to correctness.** If the map is unavailable the board still lists every window; the dependency is a confirmed base map and correct coordinates, not a third-party key.
 - **No turn-by-turn or indoor maps** (out of scope F-102).
 - Tiles are fetched from OpenStreetMap by the browser; no user identifier is sent to the tile server by the application.
@@ -545,11 +545,12 @@ Tapping a marker opens a popup listing every office at that coordinate, its opti
 
 | Context | String |
 |---|---|
-| Pin popup link to the details page | `Details` |
+| Map office panel card link | `/Window/{id}` |
+| Grouped-marker office chip | Office name with status-coloured dot |
+| Office panel board link | `Open on board ›` |
 | Legend state labels | `Open`, `Limited`, `Closed`, `Unconfirmed` |
 | Legend suspension label | `Suspended (official)` |
-| Stale window in popup | `Unconfirmed today` |
-| Suspension source in popup | `Official suspension` |
+| Suspension source in banner | `Official suspension` |
 | Attribution | `© OpenStreetMap contributors` |
 
 ## Out of scope (Won't stories)
@@ -565,7 +566,7 @@ Two FSD user stories are explicitly **Won't** for this release and must not be i
 
 ### FR-013 No personal names
 
-Official posts are identified only by the non-identifying role label snapshotted at post time, e.g. `Registrar window rep` or `Cashier window rep`, rendered as `Official office · {RoleLabelSnapshot}`. No staff or student name appears on any public page (BR-04, INV-004). Enforced by construction: public view models never carry `PostedByUserId`, user name or email; `PostedByUserId` exists only for internal audit; the board, window details, map payload and popups expose only `RoleLabelSnapshot` and `DeviceHash`-based counts. The manual review checklist in [testing.md](testing.md) greps views and view models for `UserName`/`Email` and inspects the public pages. Test reference: `PublicPages_NeverContainRepEmailOrName`.
+Official posts are identified only by the non-identifying role label snapshotted at post time, e.g. `Registrar window rep` or `Cashier window rep`, rendered as `Official office · {RoleLabelSnapshot}`. No staff or student name appears on any public page (BR-04, INV-004). Enforced by construction: public view models never carry `PostedByUserId`, user name or email; `PostedByUserId` exists only for internal audit; the board, window details, map payload and map panel expose only `RoleLabelSnapshot` and `DeviceHash`-based counts. The manual review checklist in [testing.md](testing.md) greps views and view models for `UserName`/`Email` and inspects the public pages. Test reference: `PublicPages_NeverContainRepEmailOrName`.
 
 ### FR-014 No payments
 
