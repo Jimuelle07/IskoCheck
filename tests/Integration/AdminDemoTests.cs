@@ -96,10 +96,18 @@ public class AdminDemoTests(DatabaseFixture db)
         var (_, window, _, _) = await CreateOfficeAsync();
         var real = await AddRealRowsAsync(app, window.Id);
 
-        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Randomize")).StatusCode);
-        var once = await DemoStatusCountAsync(app);
-        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Randomize")).StatusCode);
-        Assert.Equal(once, await DemoStatusCountAsync(app));
+        // Unconfirmed windows are picked at random and only half keep a post, so the total varies per run;
+        // replacement means no window ever accumulates more than one demo status.
+        for (var run = 0; run < 2; run++)
+        {
+            Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Randomize")).StatusCode);
+            using var scope = app.Services.CreateScope();
+            var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.False(await ctx.OfficeStatuses
+                .Where(s => s.RoleLabelSnapshot == DemoDataService.RoleLabel)
+                .GroupBy(s => s.ServiceWindowId)
+                .AnyAsync(g => g.Count() > 1));
+        }
         await AssertRealRowsSurviveAsync(app, real);
 
         Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Clear")).StatusCode);
@@ -142,11 +150,14 @@ public class AdminDemoTests(DatabaseFixture db)
 
             Assert.NotNull(await scope.ServiceProvider.GetRequiredService<DemoDataService>().RefreshAsync());
             var snapshot = await loader.LoadAsync();
-            foreach (var id in new[] { first.Id, second.Id })
-                Assert.Contains(Assert.Single(snapshot.Windows, w => w.Window.Id == id).Status.State,
-                    new[] { DisplayState.Open, DisplayState.Limited, DisplayState.Closed });
+            var today = scope.ServiceProvider.GetRequiredService<ClockService>().Today();
             var demo = await scope.ServiceProvider.GetRequiredService<AppDbContext>().OfficeStatuses
                 .Where(s => s.RoleLabelSnapshot == DemoDataService.RoleLabel).ToListAsync();
+            Assert.Contains(demo, s => s.ServiceDate == today);
+            // A few windows are left Unconfirmed at random; every window that got a fresh post must read fresh.
+            foreach (var id in new[] { first.Id, second.Id }.Where(id => demo.Any(s => s.ServiceWindowId == id && s.ServiceDate == today)))
+                Assert.Contains(Assert.Single(snapshot.Windows, w => w.Window.Id == id).Status.State,
+                    new[] { DisplayState.Open, DisplayState.Limited, DisplayState.Closed });
             Assert.All(demo, s => Assert.Equal(posterId, s.PostedByUserId));
         }
 
