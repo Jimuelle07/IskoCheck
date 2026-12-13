@@ -142,7 +142,7 @@ public class PostStatusTests(DatabaseFixture db)
     }
 
     [Fact]
-    public async Task PostStatus_InactiveRep_Returns403()
+    public async Task PostStatus_InactiveRep_IsSignedOut()
     {
         var (_, windowA, _) = await CreateOfficeWithWindowsAsync();
         var (client, userId, _) = await SignedInClientAsync();
@@ -163,9 +163,13 @@ public class PostStatusTests(DatabaseFixture db)
             ["State"] = "Open"
         });
 
-        await AssertForbiddenAsync(client, response);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("/Account/Login", response.Headers.Location!.ToString());
         Assert.Empty(await StatusesForAsync(windowA));
-        await AssertForbiddenAsync(client, await client.GetAsync("/Rep"));
+
+        var repPage = await client.GetAsync("/Rep");
+        Assert.Equal(HttpStatusCode.Redirect, repPage.StatusCode);
+        Assert.Contains("/Account/Login", repPage.Headers.Location!.ToString());
     }
 
     [Fact]

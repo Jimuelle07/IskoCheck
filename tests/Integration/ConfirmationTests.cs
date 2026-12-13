@@ -1,9 +1,13 @@
 ﻿using System.Net;
+using IskoCheck.Web.Controllers;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 [Collection("Integration")]
 public class ConfirmationTests(DatabaseFixture db)
@@ -53,6 +57,7 @@ public class ConfirmationTests(DatabaseFixture db)
         var fields = new Dictionary<string, string>();
         if (token is not null) fields[AntiforgeryHelper.FieldName] = token;
         if (matched is not null) fields["Matched"] = matched;
+        fields["cf-turnstile-response"] = "test-token";
         return client.PostAsync($"/Window/{windowId}/Confirmation", new FormUrlEncodedContent(fields));
     }
 
@@ -229,6 +234,40 @@ public class ConfirmationTests(DatabaseFixture db)
         Assert.EndsWith($"/Window/{windowId}#confirm", response.Headers.Location!.OriginalString);
         Assert.Contains("Choose whether the status matched what you saw.", await PageAsync(client, response));
         Assert.Empty(await RowsAsync(windowId));
+    }
+
+    [Fact]
+    public async Task Confirmation_FailedHumanCheck_SavesNothing()
+    {
+        var windowId = await CreateWindowAsync();
+        using var factory = db.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(db.Clock);
+            services.AddHttpClient("turnstile")
+                .ConfigurePrimaryHttpMessageHandler(() => new FailedTurnstileHandler());
+        }));
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var (_, token, _) = await OpenDetailsAsync(client, windowId);
+
+        using var response = await PostAsync(client, windowId, token, "true");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.EndsWith($"/Window/{windowId}#confirm", response.Headers.Location!.OriginalString);
+        Assert.Contains(WindowController.ConfirmHumanCheckFailedMessage, await PageAsync(client, response));
+        Assert.Empty(await RowsAsync(windowId));
+    }
+
+    private sealed class FailedTurnstileHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"success":false}""", System.Text.Encoding.UTF8, "application/json")
+            });
     }
 
     [Fact]
