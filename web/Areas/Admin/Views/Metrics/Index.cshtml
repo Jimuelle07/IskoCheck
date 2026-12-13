@@ -1,0 +1,74 @@
+﻿@using System.Globalization
+@model IskoCheck.Web.ViewModels.Admin.MetricsViewModel
+@{
+    ViewData["Title"] = "Metrics";
+    var m = Model.Metrics;
+    var d = m.Decisions;
+    var culture = CultureInfo.InvariantCulture;
+    string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", culture);
+    string Percent(double ratio) =>
+        Math.Round(ratio * 100, MidpointRounding.AwayFromZero).ToString("0", culture) + "%";
+}
+
+<h1>Weekly metrics</h1>
+<p>@m.WeekStart.ToString("ddd, MMM d, yyyy", culture) to @m.WeekEnd.ToString("ddd, MMM d, yyyy", culture) (Manila)</p>
+
+<nav class="d-flex gap-2 mb-3" aria-label="Week">
+    <a class="btn btn-outline-brand" asp-action="Index" asp-route-weekStart="@Iso(m.WeekStart.AddDays(-7))">Previous week</a>
+    <a class="btn btn-outline-brand" asp-action="Index" asp-route-weekStart="@Iso(m.WeekStart.AddDays(7))">Next week</a>
+</nav>
+
+<form method="get" asp-action="Index" class="d-flex gap-2 align-items-end mb-4">
+    <div>
+        <label for="weekStart" class="form-label">Pick a date</label>
+        <input type="date" id="weekStart" name="weekStart" value="@Iso(m.WeekStart)" class="form-control" />
+    </div>
+    <button type="submit" class="btn btn-outline-brand">Show week</button>
+</form>
+
+<h2 class="h4">Pre-trip checks</h2>
+<p>Decisions: @m.PreTripDecisionCount<br />Check days: @m.CheckDayCount</p>
+
+<h2 class="h4">Office post days</h2>
+@if (m.OfficePostDays.Count == 0)
+{
+    <p>No offices to show.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr><th>Office</th><th>Days posted</th><th>Share</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var office in m.OfficePostDays)
+                {
+                    <tr>
+                        <td>@Model.OfficeNames.GetValueOrDefault(office.OfficeId, "Unknown office")</td>
+                        <td>@office.PostDays of @office.Weekdays</td>
+                        <td>@Percent(office.Ratio)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 class="h4">Median status age</h2>
+<p>@(m.MedianStatusAgeMinutes is double age ? $"{age.ToString("0.#", culture)} minutes" : "No data for this week")</p>
+
+<h2 class="h4">Decisions changed</h2>
+@if (d.ChangedShare is double share)
+{
+    <p>@Percent(share) (@d.Changed of @d.Total decisions)</p>
+}
+else
+{
+    <p>No decisions reported this week.</p>
+}
+<ul>
+    <li>Went: @d.Went</li>
+    <li>DidNotGo: @d.DidNotGo</li>
+    <li>WentLater: @d.WentLater</li>
+</ul>

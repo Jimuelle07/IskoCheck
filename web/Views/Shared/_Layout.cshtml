@@ -99,6 +99,10 @@
                         <partial name="_Icon" model='"alert-triangle"' />
                         <span class="side-label">Suspensions</span>
                     </a>
+                    <a class="side-link @(area == "Admin" && controller == "Metrics" ? "active" : null)" asp-area="Admin" asp-controller="Metrics" asp-action="Index" title="Metrics">
+                            <partial name="_Icon" model='"grid"' />
+                            <span class="side-label">Metrics</span>
+                        </a>
                     <a class="side-link @(area == "Admin" && controller == "Settings" ? "active" : null)" asp-area="Admin" asp-controller="Settings" asp-action="Index" title="Settings">
                         <partial name="_Icon" model='"settings"' />
                         <span class="side-label">Settings</span>
@@ -185,7 +189,8 @@
                                         <li><a class="dropdown-item" asp-area="Admin" asp-controller="Windows" asp-action="Index">Windows</a></li>
                                         <li><a class="dropdown-item" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a></li>
                                         <li><a class="dropdown-item" asp-area="Admin" asp-controller="Suspensions" asp-action="Index">Suspensions</a></li>
-                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Settings" asp-action="Index">Settings</a></li>
+                                            <li><a class="dropdown-item" asp-area="Admin" asp-controller="Metrics" asp-action="Index">Metrics</a></li>
+                                         <li><a class="dropdown-item" asp-area="Admin" asp-controller="Settings" asp-action="Index">Settings</a></li>
                                         @if (Demo.Value.Enabled)
                                         {
                                             <li><a class="dropdown-item" asp-area="Admin" asp-controller="Demo" asp-action="Index">Demo data</a></li>
