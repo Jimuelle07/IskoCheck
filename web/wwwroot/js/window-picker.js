@@ -2,6 +2,7 @@
     const initializePicker = (picker) => {
         const offices = Array.from(picker.querySelectorAll("[data-picker-office]"));
         if (offices.length === 0) return;
+        const removeGlyph = picker.querySelector("template[data-picker-remove]").content;
 
         const officeSelect = document.createElement("select");
         officeSelect.className = "form-select";
@@ -31,6 +32,7 @@
         summary.className = "mb-3";
         const summaryHeading = document.createElement("div");
         summaryHeading.className = "fw-semibold small mb-2";
+        summaryHeading.setAttribute("aria-live", "polite");
         summary.append(summaryHeading);
         const chips = document.createElement("div");
         chips.className = "d-flex flex-wrap gap-2";
@@ -81,10 +83,14 @@
                     badge.textContent = inactive.textContent;
                     button.append(" ", badge);
                 }
-                button.append(document.createTextNode(" ×"));
+                button.append(removeGlyph.cloneNode(true));
+                // Rebuilding the chips removes this button, so hand focus to its neighbour.
                 button.addEventListener("click", () => {
+                    const position = Array.from(chips.children).indexOf(button);
                     checkbox.checked = false;
                     update();
+                    const remaining = chips.querySelectorAll("button");
+                    (remaining[Math.min(position, remaining.length - 1)] ?? officeSelect).focus();
                 });
                 chips.append(button);
             });

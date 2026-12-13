@@ -8,5 +8,8 @@
 <div class="ic-card">
     <p class="mb-3">Your account does not have permission to open that page.</p>
     <p class="text-muted mb-4">If you think this is a mistake, ask an IskoCheck admin to check your role.</p>
-    <a class="btn btn-outline-brand" asp-area="" asp-controller="Board" asp-action="Index">Back to the home page</a>
+    <a class="btn btn-outline-brand" asp-area="" asp-controller="Board" asp-action="Index">
+        <partial name="_Icon" model='"arrow-left"' />
+        Back to the home page
+    </a>
 </div>

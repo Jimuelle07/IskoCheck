@@ -20,11 +20,11 @@
                 <p id="map-panel-building" class="map-panel__building" hidden></p>
                 <h2 id="map-panel-heading" tabindex="-1"></h2>
             </div>
-            <button id="map-panel-close" class="map-panel__close" type="button" aria-label="Close">×</button>
+            <button id="map-panel-close" class="map-panel__close" type="button" aria-label="Close"><partial name="_Icon" model='"close"' /></button>
         </div>
-        <button id="map-panel-back" class="map-panel__back" type="button" hidden></button>
+        <button id="map-panel-back" class="map-panel__back" type="button" hidden><partial name="_Icon" model='"arrow-left"' /><span class="map-panel__back-label"></span></button>
         <ul id="map-panel-offices" class="map-panel__offices" aria-label="Offices at this location" hidden></ul>
-        <a id="map-panel-board-link" class="map-panel__board-link" href="/">Open on board ›</a>
+        <a id="map-panel-board-link" class="map-panel__board-link" href="/">Open on board<partial name="_Icon" model='"chevron-right"' /></a>
         <div id="map-panel-cards" class="map-panel__cards"></div>
     </aside>
 </div>
@@ -32,27 +32,29 @@
 <div id="map-legend" aria-label="Map legend">
     <ul class="map-legend__list">
         <li class="map-legend__item">
-            <span class="map-legend__pin map-pin--open" data-state="Open" aria-hidden="true"></span>
+            <span class="map-legend__pin map-pin--open" data-state="Open" aria-hidden="true"><partial name="_MapPin" model="DisplayState.Open" /></span>
             <span>Open</span>
         </li>
         <li class="map-legend__item">
-            <span class="map-legend__pin map-pin--limited" data-state="Limited" aria-hidden="true"></span>
+            <span class="map-legend__pin map-pin--limited" data-state="Limited" aria-hidden="true"><partial name="_MapPin" model="DisplayState.Limited" /></span>
             <span>Limited</span>
         </li>
         <li class="map-legend__item">
-            <span class="map-legend__pin map-pin--closed" data-state="Closed" aria-hidden="true"></span>
+            <span class="map-legend__pin map-pin--closed" data-state="Closed" aria-hidden="true"><partial name="_MapPin" model="DisplayState.Closed" /></span>
             <span>Closed</span>
         </li>
         <li class="map-legend__item">
-            <span class="map-legend__pin map-pin--unconfirmed" data-state="Unconfirmed" aria-hidden="true"></span>
+            <span class="map-legend__pin map-pin--unconfirmed" data-state="Unconfirmed" aria-hidden="true"><partial name="_MapPin" model="DisplayState.Unconfirmed" /></span>
             <span>Unconfirmed</span>
         </li>
         <li class="map-legend__item">
-            <span class="map-legend__pin map-pin--suspended" data-state="Suspended" aria-hidden="true"></span>
+            <span class="map-legend__pin map-pin--suspended" data-state="Suspended" aria-hidden="true"><partial name="_MapPin" model="DisplayState.Suspended" /></span>
             <span>Suspended</span>
         </li>
     </ul>
 </div>
+
+<partial name="_MapZoomIcons" />
 
 @section Scripts {
     <script src="~/lib/leaflet/dist/leaflet.js"></script>

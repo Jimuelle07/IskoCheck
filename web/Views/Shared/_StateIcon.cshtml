@@ -1,0 +1,19 @@
+@model DisplayState
+@switch (Model)
+{
+    case DisplayState.Open:
+        <partial name="_Icon" model='"status-open"' />
+        break;
+    case DisplayState.Limited:
+        <partial name="_Icon" model='"status-limited"' />
+        break;
+    case DisplayState.Closed:
+        <partial name="_Icon" model='"x-circle"' />
+        break;
+    case DisplayState.Unconfirmed:
+        <partial name="_Icon" model='"help-circle"' />
+        break;
+    case DisplayState.Suspended:
+        <partial name="_Icon" model='"alert-triangle"' />
+        break;
+}

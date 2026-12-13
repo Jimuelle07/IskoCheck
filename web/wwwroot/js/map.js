@@ -11,6 +11,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const panelCards = document.getElementById("map-panel-cards");
     const panelClose = document.getElementById("map-panel-close");
     if (!mapContainer || !panel || !panelHeading) return;
+    const panelBackLabel = panelBack.querySelector(".map-panel__back-label");
+    const boardLinkChevron = panelBoardLink.querySelector("svg");
 
     const pinsUrl = mapContainer.dataset.pinsUrl;
     if (!pinsUrl) {
@@ -21,7 +23,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const bannerEl = document.getElementById("map-suspension-banner");
     const [south, west, north, east] = mapContainer.dataset.bounds.split(",").map(Number);
     const bounds = L.latLngBounds([south, west], [north, east]);
-    const map = L.map(mapContainer, { maxBoundsViscosity: 1.0, maxZoom: 19 });
+    const map = L.map(mapContainer, { maxBoundsViscosity: 1.0, maxZoom: 19, zoomControl: false });
+    L.control.zoom({
+        zoomInText: document.getElementById("map-zoom-in").innerHTML,
+        zoomOutText: document.getElementById("map-zoom-out").innerHTML
+    }).addTo(map);
 
     function lockToCampus() {
         const zoom = map.getBoundsZoom(bounds);
@@ -56,16 +62,14 @@ document.addEventListener("DOMContentLoaded", () => {
     let pending = false;
     let backstopTimer = null;
 
-    const pinGlyphs = {
-        Open: '<path d="m12.5 21 3.2 3.2 6.8-7.2"/>',
-        Limited: '<path d="M17 16.5v7"/><circle cx="17" cy="27" r="1.35" fill="white" stroke="none"/>',
-        Closed: '<path d="m13 18 8 8m0-8-8 8"/>',
-        Unconfirmed: '<path d="M14.2 19.5a3 3 0 1 1 5.1 2.1c-1.1 1-2.3 1.5-2.3 3.4"/><circle cx="17" cy="29" r="1.35" fill="white" stroke="none"/>',
-        Suspended: '<path d="M14.5 18v9m5 0v-9"/>'
-    };
+    // Marker art is the server-rendered legend pins (_MapPin), one trusted SVG per state.
+    const pinMarkup = Object.create(null);
+    document.querySelectorAll(".map-legend__pin[data-state] > svg.map-pin__svg").forEach((svg) => {
+        pinMarkup[svg.parentElement.dataset.state] = svg.outerHTML;
+    });
 
     function pinSvg(state) {
-        return `<svg class="map-pin__svg" viewBox="0 0 34 44" aria-hidden="true" focusable="false"><path class="map-pin__body" d="M17 42S3 25.4 3 16.8a14 14 0 1 1 28 0C31 25.4 17 42 17 42Z"/><g class="map-pin__glyph">${pinGlyphs[state] ?? pinGlyphs.Unconfirmed}</g></svg>`;
+        return pinMarkup[state] ?? pinMarkup.Unconfirmed;
     }
 
     function createPinIcon(state, selected, count = 1) {
@@ -78,10 +82,6 @@ document.addEventListener("DOMContentLoaded", () => {
             iconAnchor: [22, 43]
         });
     }
-
-    document.querySelectorAll(".map-legend__pin[data-state]").forEach((pin) => {
-        pin.innerHTML = pinSvg(pin.dataset.state);
-    });
 
     function updatePanelRole() {
         const isPhone = window.matchMedia("(max-width: 991.98px)").matches;
@@ -200,7 +200,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const chevron = document.createElement("span");
             chevron.className = "map-panel__office-chevron";
             chevron.setAttribute("aria-hidden", "true");
-            chevron.textContent = "›";
+            chevron.appendChild(boardLinkChevron.cloneNode(true));
             row.append(pin, text, chevron);
             row.dataset.officeId = String(office.officeId);
             row.addEventListener("click", () => openOffice(office, group));
@@ -221,7 +221,7 @@ document.addEventListener("DOMContentLoaded", () => {
         panelOffices.hidden = true;
         panelOffices.replaceChildren();
         panelBack.hidden = !multiple;
-        panelBack.textContent = multiple ? `All ${group.offices.length} offices here` : "";
+        panelBackLabel.textContent = multiple ? `All ${group.offices.length} offices here` : "";
         panelBoardLink.hidden = false;
         panelBoardLink.href = `/?q=${encodeURIComponent(pin.name || "")}`;
         panelCards.hidden = false;
@@ -342,6 +342,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 selectedMarker = marker;
             }
             marker.on("click", () => selectGroup(group, marker));
+            marker.getElement().addEventListener("keydown", event => {
+                if (event.key === "Enter" && !event.repeat) selectGroup(group, marker);
+            });
         });
         if (selectedGroupKey == null) return;
         const activeOffice = activeGroup && selectedOfficeId != null

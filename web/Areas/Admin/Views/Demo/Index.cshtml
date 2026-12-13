@@ -30,10 +30,16 @@
             <p class="mb-4">Current demo rows: @Model.Statuses statuses, @Model.Reports reports, @Model.Confirmations confirmations</p>
             <div class="d-flex flex-wrap gap-2">
                 <form asp-area="Admin" asp-controller="Demo" asp-action="Randomize" method="post">
-                    <button type="submit" class="btn btn-brand">Randomize statuses</button>
+                    <button type="submit" class="btn btn-brand">
+                        <partial name="_Icon" model='"refresh"' />
+                        Randomize statuses
+                    </button>
                 </form>
                 <form asp-area="Admin" asp-controller="Demo" asp-action="Clear" method="post">
-                    <button type="submit" class="btn btn-outline-secondary">Remove demo data</button>
+                    <button type="submit" class="btn btn-outline-secondary">
+                        <partial name="_Icon" model='"trash"' />
+                        Remove demo data
+                    </button>
                 </form>
             </div>
         </div>
@@ -47,12 +53,18 @@
             }
             <div class="d-flex flex-wrap gap-2">
                 <form asp-area="Admin" asp-controller="Demo" asp-action="Typhoon" method="post">
-                    <button type="submit" class="btn btn-danger">Simulate typhoon suspension</button>
+                    <button type="submit" class="btn btn-danger">
+                        <partial name="_Icon" model='"alert-triangle"' />
+                        Simulate typhoon suspension
+                    </button>
                 </form>
                 @if (Model.TyphoonEndsAtUtc is not null)
                 {
                     <form asp-area="Admin" asp-controller="Demo" asp-action="TyphoonEnd" method="post">
-                        <button type="submit" class="btn btn-outline-secondary">End simulation</button>
+                        <button type="submit" class="btn btn-outline-secondary">
+                            <partial name="_Icon" model='"close"' />
+                            End simulation
+                        </button>
                     </form>
                 }
             </div>

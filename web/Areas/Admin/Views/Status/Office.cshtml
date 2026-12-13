@@ -3,7 +3,10 @@
     ViewData["Title"] = $"Update status · {Model.Office.Name}";
 }
 
-<a asp-action="Index" class="btn btn-outline-brand mb-3">All offices</a>
+<a asp-action="Index" class="btn btn-outline-brand mb-3">
+    <partial name="_Icon" model='"arrow-left"' />
+    All offices
+</a>
 <h1 class="h2 fw-bold">@Model.Office.Name</h1>
 <p class="text-body-secondary">@Model.Windows.Count active @(Model.Windows.Count == 1 ? "window" : "windows"). Current statuses match the public board, including service hours and suspensions.</p>
 @if (TempData["StatusMessage"] is string message)

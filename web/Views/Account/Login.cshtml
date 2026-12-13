@@ -23,7 +23,10 @@
                 <span asp-validation-for="Password" class="text-danger"></span>
             </div>
 
-            <button type="submit" class="btn btn-brand w-100">Log in</button>
+            <button type="submit" class="btn btn-brand w-100">
+                <partial name="_Icon" model='"sign-in"' />
+                Log in
+            </button>
         </form>
 </section>
 
