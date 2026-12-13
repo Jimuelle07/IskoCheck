@@ -134,6 +134,47 @@ public class MapPinsTests(DatabaseFixture db)
         }
     }
 
+    [Fact]
+    public async Task MapPins_ActiveSuspension_NoOpenOrLimitedPin()
+    {
+        var suffix = Guid.NewGuid().ToString("N");
+        var (repId, _) = await CreateRepAsync();
+        var now = Now();
+
+        var first = await AddOfficeAsync($"Suspended A {suffix}");
+        await AddPostAsync(await AddWindowAsync(first, "Window 1"), WindowState.Open, now.AddMinutes(-5), repId);
+        var second = await AddOfficeAsync($"Suspended B {suffix}");
+        await AddPostAsync(await AddWindowAsync(second, "Window 1"), WindowState.Open, now.AddMinutes(-5), repId);
+
+        var pins = await PinsByOfficeAsync();
+        Assert.Equal("Open", pins[first].GetProperty("worstState").GetString());
+        Assert.Equal("Open", pins[second].GetProperty("worstState").GetString());
+
+        var title = $"Classes suspended {suffix}";
+        var suspensionId = await AddSuspensionAsync(title, now);
+        try
+        {
+
+            pins = await PinsByOfficeAsync();
+
+            Assert.All(pins.Values, pin =>
+            {
+                Assert.Equal("Suspended", pin.GetProperty("worstState").GetString());
+                Assert.Equal(JsonValueKind.Object, pin.GetProperty("suspension").ValueKind);
+                Assert.All(pin.GetProperty("windows").EnumerateArray(), w =>
+                    Assert.DoesNotContain(w.GetProperty("displayState").GetString(),
+                        new[] { "Open", "Limited" }));
+            });
+
+            foreach (var id in new[] { first, second })
+                Assert.Equal(title, pins[id].GetProperty("suspension").GetProperty("title").GetString());
+        }
+        finally
+        {
+            await DeleteSuspensionAsync(suspensionId);
+        }
+    }
+
     private async Task<(HttpStatusCode, string)> GetPinsAsync()
     {
         // A fresh client with no cookies: the endpoint is anonymous.
