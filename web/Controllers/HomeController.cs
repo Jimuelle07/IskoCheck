@@ -6,6 +6,10 @@ namespace IskoCheck.Web.Controllers;
 
 public class HomeController : Controller
 {
+    [HttpGet("/design/icons")]
+    public IActionResult Icons([FromServices] IWebHostEnvironment environment) =>
+        environment.IsDevelopment() ? View() : NotFound();
+
     [HttpGet("/Privacy")]
     public IActionResult Privacy() => View();
 

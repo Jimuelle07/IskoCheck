@@ -43,7 +43,7 @@ else
                         <span class="office-summary">
                             @foreach (var state in office.StateCounts)
                             {
-                                <span><span class="state-square state-@state.CssName" aria-hidden="true"></span>@state.Count @state.Label</span>
+                                <span><span class="state-mark state-@state.CssName" aria-hidden="true"><partial name="_StateIcon" model="state.State" /></span>@state.Count @state.Label</span>
                             }
                         </span>
                         </span>

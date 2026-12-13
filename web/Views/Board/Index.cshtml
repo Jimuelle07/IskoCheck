@@ -67,7 +67,7 @@
                 @foreach (var state in Enum.GetValues<DisplayState>())
                 {
                     var label = state == DisplayState.Unconfirmed ? "Unconfirmed today" : state == DisplayState.Suspended ? "Suspended (official)" : state.ToString();
-                    <p><span class="state-square state-@state.ToString().ToLowerInvariant()" aria-hidden="true"></span><strong>@label</strong> — @WindowStatusView.ExplanationFor(state)</p>
+                    <p><span class="state-mark state-@state.ToString().ToLowerInvariant()" aria-hidden="true"><partial name="_StateIcon" model="state" /></span><strong>@label</strong> — @WindowStatusView.ExplanationFor(state)</p>
                 }
                 <p><strong>Students</strong> — what students at the window reported recently. It is separate from the office status.</p>
             </div>

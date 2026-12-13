@@ -1,0 +1,16 @@
+@model DisplayState?
+@* Map marker art: a state-coloured body with a folded side face and a light upper plane.
+   The state glyph sits in a 20×20 viewport; null renders the neutral placement pin. *@
+<svg class="map-pin__svg" viewBox="0 0 34 44" aria-hidden="true" focusable="false">
+    <path class="map-pin__body" d="M17 42S3 25.4 3 16.8a14 14 0 1 1 28 0C31 25.4 17 42 17 42Z" />
+    <path class="map-pin__side" d="M17 42V2.8a14 14 0 0 1 14 14C31 25.4 17 42 17 42Z" />
+    <path class="map-pin__plane" d="M17 2.8A14 14 0 0 0 3 16.8H17Z" />
+    @if (Model is { } state)
+    {
+        <svg class="map-pin__glyph" x="7" y="7" width="20" height="20" viewBox="0 0 20 20" overflow="visible"><partial name="_StateIcon" model="state" /></svg>
+    }
+    else
+    {
+        <circle class="map-pin__cut" cx="17" cy="16.8" r="5.8" /><circle class="map-pin__hole" cx="17.5" cy="17.3" r="2.4" />
+    }
+</svg>

@@ -1,0 +1,223 @@
+@{
+    Layout = null;
+    const string statusUses = "Board legend and office counts · Live window status · Admin Windows · Campus map pins, legend and grouped offices";
+    const string switches = "Sound switch in the sidebar, mobile header, sign-in page and this sheet";
+    var icons = new (string Group, string Key, string Label, string Uses)[]
+    {
+        ("Navigation", "grid", "Status board", "Sidebar · Opens the campus status board"),
+        ("Navigation", "search", "Search & filter", "Sidebar search toggle · Board search field"),
+        ("Navigation", "campus-map", "Campus map", "Sidebar · Mobile map link"),
+        ("Navigation", "map-pin", "Location", "Board campus heading · Office buildings · Footer address"),
+        ("Navigation", "phone", "Telephone", "Footer trunk lines · Privacy contact"),
+        ("Navigation", "external", "Official link", "Official PUP pages in the footer"),
+        ("Navigation", "arrow-up", "Back to top", "Board Top link · Footer Back to top"),
+        ("Navigation", "arrow-left", "Back", "Window details to board · Sign-in page to board · Map office to location"),
+        ("Navigation", "arrow-right", "Continue", "Submit a queue report · Mobile staff sign-in"),
+        ("Campus & staff", "pencil", "Post status", "Admin Update status · Office rep Post status · Sidebar and mobile Staff menu"),
+        ("Campus & staff", "building", "Offices", "Admin Offices · Office and suspension headings on cards · Privacy: Who we are"),
+        ("Campus & staff", "window", "Windows", "Admin Windows in the sidebar and mobile Staff menu"),
+        ("Campus & staff", "user", "Student", "Student sign-in and account · Students on window cards · Privacy: What we collect"),
+        ("Campus & staff", "users", "Users", "Admin Users in the sidebar and mobile Staff menu"),
+        ("Campus & staff", "settings", "Settings", "Admin Settings in the sidebar and mobile Staff menu"),
+        ("Campus & staff", "filter-sliders", "Demo data", "Admin Demo data in the sidebar and mobile Staff menu when enabled"),
+        ("Campus & staff", "sign-in", "Staff sign-in", "Sidebar staff sign-in"),
+        ("Campus & staff", "sign-out", "Log out", "Staff logout in the sidebar and mobile header"),
+        ("Campus & staff", "chart", "Metrics", "Admin Metrics in the sidebar and mobile Staff menu"),
+        ("Campus & staff", "key", "Key", "Change password"),
+        ("Actions", "chevron-right", "View details", "Window cards · Grouped map offices · Open on board"),
+        ("Actions", "chevron-down", "Expand", "Board office disclosures · Mobile Staff menu"),
+        ("Actions", "close", "Close", "Map panel close · Remove an assigned window in Admin Users"),
+        ("Actions", "zoom-in", "Zoom in", "Campus map · Admin office placement map"),
+        ("Actions", "zoom-out", "Zoom out", "Campus map · Admin office placement map"),
+        ("Actions", "check", "Selected", "Board filter chips · Saving forms · Decisions and confirmations · Privacy assurances and rights"),
+        ("Actions", "plus", "Create", "Create office, window, rep and suspension in Admin"),
+        ("Actions", "trash", "Delete", "Delete an office · Remove demo data"),
+        ("Actions", "power", "Deactivate", "Deactivate and reactivate offices, windows and users"),
+        ("Actions", "refresh", "Randomize", "Randomize demo statuses"),
+        ("Status & notices", "status-open", "Open", statusUses),
+        ("Status & notices", "status-limited", "Limited", statusUses),
+        ("Status & notices", "x-circle", "Closed", statusUses),
+        ("Status & notices", "help-circle", "Unconfirmed", statusUses),
+        ("Status & notices", "alert-triangle", "Suspended", statusUses + " · Admin Suspensions"),
+        ("Status & notices", "clock", "Hours", "Office hours and status hints on cards · Privacy retention"),
+        ("Status & notices", "info", "Information", "Board legend · Privacy: Why we use it"),
+        ("Status & notices", "alert-circle", "Notice", "Card and live summaries · Student report conflicts · Privacy notices on Student and window pages"),
+        ("Sound", "sound-off", "Muted", switches + " · Sounds off"),
+        ("Sound", "sound-on", "Sound on", switches + " · Sounds on")
+    };
+    DisplayState?[] pins = [DisplayState.Open, DisplayState.Limited, DisplayState.Closed, DisplayState.Unconfirmed, DisplayState.Suspended, null];
+    var total = icons.Length + pins.Length;
+    var number = 0;
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>IskoCheck · Folded campus</title>
+    <link rel="icon" type="image/png" href="~/img/iskocheck-favicon.png" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script src="~/js/icon-fx.js" asp-append-version="true" defer></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--ic-surface); color: var(--ic-ink); font: 1rem/1.5 var(--bs-font-sans-serif); }
+        main { width: min(960px, 92%); margin: auto; padding: 1.25rem 0 2rem; }
+        h1, h2, p { margin: 0; }
+        button { font: inherit; cursor: pointer; color: inherit; }
+        button:focus-visible { outline: 2px solid var(--ic-maroon); outline-offset: 2px; }
+        .mast, .sound, .identity, .sample, .headline { display: flex; align-items: center; gap: .65rem; }
+        .mast, .headline { justify-content: space-between; }
+        .identity { font-weight: 650; letter-spacing: -.03em; }
+        .identity span { border-left: 1px solid var(--ic-border); padding-left: .85rem; font-weight: 400; font-size: .9rem; letter-spacing: 0; color: var(--ic-muted); }
+        .sound, .headline p, footer { font-size: .85rem; color: var(--ic-muted); }
+        .sound:has([hidden]) { display: none; }
+        .sound button { gap: .55rem; border-radius: 24px; padding: 0 1rem; border: 1px solid var(--ic-border); background: white; color: var(--ic-ink); }
+        .sound button::after { content: 'Icon sounds'; }
+        .sound button[aria-pressed=true] { color: var(--ic-maroon); background: var(--ic-maroon-soft); border-color: var(--ic-maroon-border); }
+        .headline { margin: 2.5rem 0 1.25rem; }
+        h1 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 650; line-height: 1.25; letter-spacing: -.045em; }
+        .library { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(238px, 1fr); gap: clamp(1.5rem, 5vw, 4rem); }
+        #collection {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: clamp(4px, .56vw, 7px);
+            align-content: start;
+        }
+        #collection section { display: contents; }
+        .piece {
+            display: grid;
+            place-items: center;
+            aspect-ratio: 1;
+            padding: 0;
+            border: 0;
+            border-radius: 21%;
+            background: color-mix(in srgb, var(--ic-paper) 52%, #f7f7fa);
+        }
+        .piece:hover { background: var(--ic-muted-surface); }
+        .piece[aria-pressed=true] { background: var(--ic-maroon-soft); box-shadow: inset 0 0 0 1px var(--ic-maroon-border); }
+        .art { display: inline-flex; align-items: center; justify-content: center; flex: none; }
+        .piece .art { width: 50%; height: 50%; }
+        .art > .ic-icon, .art > .map-pin__svg { width: 100%; height: 100%; filter: none; }
+        .art.map-pin--placement { color: var(--ic-maroon); }
+        .piece .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+        .proof { grid-column: 2; grid-row: 1; align-self: start; }
+        .stage { display: grid; place-items: center; min-height: 195px; border-radius: 24px; background: color-mix(in srgb, var(--ic-paper) 70%, white); }
+        .stage .art { width: 110px; height: 110px; }
+        .spec { margin-top: 1.25rem; }
+        .folio, .size { color: var(--ic-muted); font-size: .78rem; font-weight: 500; }
+        .name-line { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .7rem; margin: .3rem 0 .55rem; }
+        #name { font-size: 1.45rem; font-weight: 620; line-height: 1.2; letter-spacing: -.035em; }
+        #key { font: .78rem ui-monospace, Consolas, monospace; color: var(--ic-maroon); overflow-wrap: anywhere; }
+        #uses { color: var(--ic-muted); font-size: .9rem; }
+        .actual { margin-top: 1.5rem; }
+        .sample { margin-top: .45rem; min-height: 46px; border: 1px solid var(--ic-border); border-radius: 12px; padding: .5rem .9rem; font-size: .9rem; font-weight: 550; }
+        .sample .art { width: 1.25em; height: 1.25em; }
+        .sample .map-legend__pin { width: 22px; height: 28px; }
+        footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--ic-border); }
+        @@media (max-width: 760px) {
+            main { width: min(94%, 550px); padding-top: .75rem; }
+            .headline { margin: 1.25rem 0 1rem; }
+            .headline p { font-size: .75rem; }
+            .identity span, .sound > span { display: none; }
+            .library { display: flex; flex-direction: column; gap: 1.25rem; }
+            .proof { width: 100%; display: grid; grid-template-columns: 28% 1fr; gap: .75rem; align-items: center; }
+            .stage { min-height: 0; aspect-ratio: 1; border-radius: 21%; }
+            .stage .art { width: 65%; height: 65%; }
+            .spec, .actual, .sample { margin: 0; }
+            .name-line { margin: .2rem 0; }
+            #name { font-size: 1.12rem; }
+            #uses { font-size: .78rem; }
+            .actual { grid-column: span 2; display: flex; gap: .8rem; align-items: center; }
+            .sample { flex: 1; font-size: .84rem; min-height: 40px; }
+            .size { order: 1; }
+            footer { font-size: .77rem; margin-top: 1.5rem; }
+        }
+        @@media (max-width: 353px) {
+            #collection { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+            .headline { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header class="mast">
+        <div class="identity"><img src="~/img/iskocheck-logo-small.webp" asp-append-version="true" width="34" height="31" alt="" />IskoCheck<span>Icon library</span></div>
+        <div class="sound"><span>Turn on sound, then click any icon.</span><partial name="_IconSound" model='"compact"' /></div>
+    </header>
+    <div class="headline">
+        <h1>Folded campus</h1>
+        <p>@icons.Length icons · @pins.Length pins</p>
+    </div>
+    <div class="library">
+    <section class="proof" aria-label="Selected specimen">
+        <div class="stage" aria-hidden="true">
+            <span class="art"><partial name="_Icon" model="icons[0].Key" /></span>
+        </div>
+        <div class="spec" aria-live="polite" aria-atomic="true">
+            <p class="folio"><span id="category">@icons[0].Group</span> · <span id="plate">01</span> / @total</p>
+            <div class="name-line">
+                <h2 id="name">@icons[0].Label</h2>
+                <code id="key">@icons[0].Key</code>
+            </div>
+            <p id="uses">@icons[0].Uses</p>
+        </div>
+        <div class="actual" aria-hidden="true">
+            <p class="size">At actual size</p>
+            <div class="sample"><span class="art"><partial name="_Icon" model="icons[0].Key" /></span><span id="compact-name">@icons[0].Label</span></div>
+        </div>
+    </section>
+    <div id="collection">
+        @foreach (var group in icons.GroupBy(icon => icon.Group))
+        {
+            <section aria-label="@group.Key">
+                @foreach (var icon in group)
+                {
+                    number++;
+                    <button class="piece" type="button" title="@icon.Label" data-key="@icon.Key" data-uses="@icon.Uses" data-number="@number.ToString("00")" aria-pressed="@(number == 1 ? "true" : "false")">
+                        <span class="art"><partial name="_Icon" model="icon.Key" /></span>
+                        <span class="label">@icon.Label</span>
+                    </button>
+                }
+            </section>
+        }
+        <section aria-label="Map pins">
+            @foreach (var state in pins)
+            {
+                number++;
+                var label = state?.ToString() ?? "Placement";
+                var key = "map-pin--" + label.ToLowerInvariant();
+                var uses = state.HasValue ? "Campus map marker · Legend · Grouped office rows" : "Draggable pin in Admin Offices · Place pin";
+                <button class="piece" type="button" title="@label pin" data-key="@key" data-uses="@uses" data-number="@number.ToString("00")" aria-pressed="false">
+                    <span class="art map-legend__pin @key"><partial name="_MapPin" model="state" /></span>
+                    <span class="label">@label</span>
+                </button>
+            }
+        </section>
+    </div>
+    </div>
+    <footer>The logo, favicon, campus art, Google identity, native form controls and third-party marks keep their original designs.</footer>
+</main>
+<script>
+    const collection = document.getElementById('collection');
+    let selected = collection.querySelector('[aria-pressed="true"]');
+    collection.addEventListener('click', event => {
+        const button = event.target.closest('.piece');
+        if (!button || button === selected) return;
+        selected.setAttribute('aria-pressed', 'false');
+        selected = button;
+        selected.setAttribute('aria-pressed', 'true');
+        const art = button.querySelector('.art').cloneNode(true);
+        art.firstElementChild.classList.remove('is-raised', 'is-pressed');
+        document.querySelector('.stage .art').replaceWith(art);
+        document.querySelector('.sample .art').replaceWith(art.cloneNode(true));
+        const label = button.querySelector('.label').textContent;
+        document.getElementById('name').textContent = label;
+        document.getElementById('compact-name').textContent = label;
+        document.getElementById('plate').textContent = button.dataset.number;
+        document.getElementById('category').textContent = button.closest('section').getAttribute('aria-label');
+        document.getElementById('key').textContent = button.dataset.key;
+        document.getElementById('uses').textContent = button.dataset.uses;
+    });
+</script>
+</body>
+</html>
