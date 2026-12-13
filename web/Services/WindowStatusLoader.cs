@@ -7,7 +7,7 @@ namespace IskoCheck.Web.Services;
 
 public sealed record ResolvedWindow(ServiceWindow Window, WindowStatusView Status);
 
-public sealed record StatusSnapshot(IReadOnlyList<ResolvedWindow> Windows, SuspensionBannerView? Banner);
+public sealed record StatusSnapshot(IReadOnlyList<ResolvedWindow> Windows, SuspensionBannerView? Banner, string DefaultOfficeHours);
 
 /// <summary>
 /// Loads every active window of every active office in a fixed number of queries and resolves each
@@ -89,7 +89,7 @@ public class WindowStatusLoader(AppDbContext db, StatusResolver resolver, ClockS
             ? null
             : resolver.Resolve(new ServiceWindow(), null, active, null, 0, nowUtc, settings).SuspensionBanner;
 
-        return new StatusSnapshot(resolved, banner);
+        return new StatusSnapshot(resolved, banner, settings.DefaultOfficeHours);
     }
 }
 

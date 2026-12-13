@@ -50,13 +50,6 @@ else
                         <span class="office-indicator"><partial name="_Icon" model='"chevron-down"' /></span>
                     </a>
                 </h2>
-                @if (office.HasMapPin)
-                {
-                    <a class="btn btn-outline-brand office-map-link" href="/Map?office=@office.Id" aria-label="Show @office.Name on the campus map">
-                        <partial name="_Icon" model='"map-pin"' />
-                        <span>Map</span>
-                    </a>
-                }
             </div>
             <div class="window-list" id="office-@slug-windows" hidden></div>
         </section>

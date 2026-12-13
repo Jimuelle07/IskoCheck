@@ -1,4 +1,6 @@
-﻿namespace IskoCheck.Web.Models;
+﻿using System.Globalization;
+
+namespace IskoCheck.Web.Models;
 
 /// <summary>
 /// Singleton: the table always holds exactly one row, with Id = 1.
@@ -15,4 +17,13 @@ public class SystemSettings
     public int StalenessThresholdMinutes { get; set; }
     public TimeOnly ServiceHoursStart { get; set; }
     public TimeOnly ServiceHoursEnd { get; set; }
+
+    /// <summary>Days offices serve, shown before the service hours, e.g. "Tue–Sat".</summary>
+    public string ServiceDays { get; set; } = DefaultServiceDays;
+
+    public const string DefaultServiceDays = "Tue–Sat";
+
+    /// <summary>Hours shown on window cards for offices without their own hours.</summary>
+    public string DefaultOfficeHours =>
+        $"{ServiceDays}, {ServiceHoursStart.ToString("h:mm tt", CultureInfo.InvariantCulture)}–{ServiceHoursEnd.ToString("h:mm tt", CultureInfo.InvariantCulture)}";
 }

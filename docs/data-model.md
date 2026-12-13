@@ -20,6 +20,8 @@ erDiagram
         string Name
         int Kind
         string Building "nullable"
+        string Hours "nullable"
+        string ContactNumber "nullable"
         decimal Latitude "nullable"
         decimal Longitude "nullable"
         bool IsActive
@@ -90,6 +92,7 @@ erDiagram
         int StalenessThresholdMinutes
         time ServiceHoursStart
         time ServiceHoursEnd
+        string ServiceDays
     }
 
     UsageEvent {
@@ -128,6 +131,8 @@ Types are PostgreSQL types mapped by the Npgsql EF Core provider (enums stored a
 | `Name` | `citext` | Required, case-insensitive unique; maximum 120 characters |
 | `Kind` | `int` | `OfficeKind` |
 | `Building` | `character varying(120)` | Nullable |
+| `Hours` | `character varying(120)` | Nullable; free text shown on window cards; empty uses the Settings default |
+| `ContactNumber` | `character varying(80)` | Nullable; shown on window cards when set |
 | `Latitude` | `decimal(9,6)` | Nullable |
 | `Longitude` | `decimal(9,6)` | Nullable |
 | `IsActive` | `boolean` | Required; deactivation is soft |
@@ -226,6 +231,7 @@ Add-only official suspension record.
 | `StalenessThresholdMinutes` | `int` | Default `240`; admin range 30–720 |
 | `ServiceHoursStart` | `time` | Default `08:00` |
 | `ServiceHoursEnd` | `time` | Default `17:00` |
+| `ServiceDays` | `character varying(40)` | Required; default `Tue–Sat`; with the service hours forms the default office hours on window cards |
 
 ### UsageEvent
 
