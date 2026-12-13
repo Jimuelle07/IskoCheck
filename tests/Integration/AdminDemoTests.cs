@@ -106,6 +106,48 @@ public class AdminDemoTests(DatabaseFixture db)
     }
 
     [Fact]
+    public async Task Refresh_re_randomizes_only_while_a_demo_is_running()
+    {
+        db.AdvanceToNextServiceDay(new TimeOnly(9, 0));
+        await using var app = EnabledFactory();
+        using var client = await SignInAsync(app, Roles.Admin);
+        var (_, first, second, _) = await CreateOfficeAsync();
+
+        using (var scope = app.Services.CreateScope())
+            Assert.Null(await scope.ServiceProvider.GetRequiredService<DemoDataService>().RefreshAsync());
+        Assert.Equal(0, await DemoStatusCountAsync(app));
+
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Randomize")).StatusCode);
+        string posterId;
+        using (var scope = app.Services.CreateScope())
+            posterId = (await scope.ServiceProvider.GetRequiredService<AppDbContext>().OfficeStatuses
+                .FirstAsync(s => s.RoleLabelSnapshot == DemoDataService.RoleLabel)).PostedByUserId;
+
+        // Past the 240-minute threshold the demo posts have gone stale; a refresh makes them fresh again.
+        db.Advance(TimeSpan.FromHours(5));
+        using (var scope = app.Services.CreateScope())
+        {
+            var loader = scope.ServiceProvider.GetRequiredService<WindowStatusLoader>();
+            Assert.Equal(DisplayState.Unconfirmed,
+                Assert.Single((await loader.LoadAsync()).Windows, w => w.Window.Id == first.Id).Status.State);
+
+            Assert.NotNull(await scope.ServiceProvider.GetRequiredService<DemoDataService>().RefreshAsync());
+            var snapshot = await loader.LoadAsync();
+            foreach (var id in new[] { first.Id, second.Id })
+                Assert.Contains(Assert.Single(snapshot.Windows, w => w.Window.Id == id).Status.State,
+                    new[] { DisplayState.Open, DisplayState.Limited, DisplayState.Closed });
+            var demo = await scope.ServiceProvider.GetRequiredService<AppDbContext>().OfficeStatuses
+                .Where(s => s.RoleLabelSnapshot == DemoDataService.RoleLabel).ToListAsync();
+            Assert.All(demo, s => Assert.Equal(posterId, s.PostedByUserId));
+        }
+
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Clear")).StatusCode);
+        using (var scope = app.Services.CreateScope())
+            Assert.Null(await scope.ServiceProvider.GetRequiredService<DemoDataService>().RefreshAsync());
+        Assert.Equal(0, await DemoStatusCountAsync(app));
+    }
+
+    [Fact]
     public async Task Disabled_by_default_returns_404_and_writes_nothing()
     {
         using var client = await SignInAsync(db.Factory, Roles.Admin);
@@ -149,7 +191,8 @@ public class AdminDemoTests(DatabaseFixture db)
         Assert.Equal(before, await DemoStatusCountAsync(app));
     }
 
-    // Shares the fixture's fake clock so the derived host and the fixture agree on "now".
+    // Shares the fixture's fake clock so the derived host and the fixture agree on "now". Tests call
+    // DemoDataService.RefreshAsync themselves, so the background refresh loop is removed.
     private WebApplicationFactory<Program> EnabledFactory() => db.Factory.WithWebHostBuilder(b =>
     {
         b.UseSetting("Demo:Enabled", "true");
@@ -157,6 +200,8 @@ public class AdminDemoTests(DatabaseFixture db)
         {
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(db.Clock);
+            foreach (var d in services.Where(d => d.ImplementationType == typeof(DemoRefreshService)).ToList())
+                services.Remove(d);
         });
     });
 

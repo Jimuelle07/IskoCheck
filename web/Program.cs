@@ -93,6 +93,7 @@ builder.Services.AddScoped<StatusPostingService>();
 builder.Services.AddScoped<MetricsService>();
 builder.Services.Configure<DemoOptions>(builder.Configuration.GetSection(DemoOptions.SectionName));
 builder.Services.AddScoped<DemoDataService>();
+builder.Services.AddHostedService<DemoRefreshService>();
 
 builder.Services.AddSingleton<DeviceHasher>();
 

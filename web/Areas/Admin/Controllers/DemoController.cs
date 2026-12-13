@@ -30,7 +30,7 @@ public class DemoController(
         if (!options.Value.Enabled) return NotFound();
         if (await ActiveAdminAsync() is not { } user) return Forbid();
 
-        var r = await demo.RandomizeAsync(user, HttpContext.RequestAborted);
+        var r = await demo.RandomizeAsync(user.Id, HttpContext.RequestAborted);
         TempData["StatusMessage"] =
             $"Demo data created: {r.Windows} windows ({r.Open} open, {r.Limited} limited, {r.Closed} closed), {r.Reports} student reports and {r.Confirmations} confirmations.";
         if (r.SuspensionActive)
