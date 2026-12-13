@@ -26,6 +26,7 @@ Key regression suites:
 | `CampusBoundsTests` | Out-of-campus coordinates rejected on create; legacy off-campus offices omitted from pins |
 | `UnplacedOfficeTests` | Unknown locations remain on the board, can be placed with the pin tool, and reject incomplete coordinate pairs |
 | `AdminStatusTests` | Bulk active-window updates, individual overrides, authorization, inactive targets, input validation and antiforgery |
+| `AdminDemoTests` | Demo randomize fills eligible windows with fresh labelled posts, reports and past confirmations, replaces earlier demo rows; clear removes only demo rows; 404 unless `Demo:Enabled`; non-admins rejected |
 | `MetricsTests` | Admin-role posts excluded from office post-days, ratios and median status age, including users who also have the rep role |
 | `StaffLandingTests` | Local return URLs and role-specific sign-in destinations, including `/Admin/Status` |
 | `MapPinsTests`, `AdminOfficePinTests` | Pin payloads, state precedence and admin location updates |

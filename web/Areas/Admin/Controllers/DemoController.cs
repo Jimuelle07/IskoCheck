@@ -7,8 +7,6 @@ using Microsoft.Extensions.Options;
 
 namespace IskoCheck.Web.Areas.Admin.Controllers;
 
-public sealed record DemoViewModel(int Statuses, int Reports);
-
 [Area("Admin")]
 [Route("Admin/Demo")]
 [Authorize(Roles = Roles.Admin)]
@@ -23,8 +21,7 @@ public class DemoController(
         if (!options.Value.Enabled) return NotFound();
         if (await ActiveAdminAsync() is null) return Forbid();
 
-        var (statuses, reports) = await demo.CountAsync(HttpContext.RequestAborted);
-        return View(new DemoViewModel(statuses, reports));
+        return View(await demo.CountAsync(HttpContext.RequestAborted));
     }
 
     [HttpPost("Randomize"), ValidateAntiForgeryToken]
@@ -35,7 +32,7 @@ public class DemoController(
 
         var r = await demo.RandomizeAsync(user, HttpContext.RequestAborted);
         TempData["StatusMessage"] =
-            $"Demo data created: {r.Windows} windows ({r.Open} open, {r.Limited} limited, {r.Closed} closed) and {r.Reports} student reports.";
+            $"Demo data created: {r.Windows} windows ({r.Open} open, {r.Limited} limited, {r.Closed} closed), {r.Reports} student reports and {r.Confirmations} confirmations.";
         if (r.SuspensionActive)
             TempData["StatusError"] =
                 "An official suspension is active, so the board still shows Suspended (official). Suspensions cannot be removed.";
