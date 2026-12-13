@@ -3,7 +3,6 @@ using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 
 [Collection("Integration")]
 public class DataRetentionTests(DatabaseFixture fixture)
@@ -55,8 +54,7 @@ public class DataRetentionTests(DatabaseFixture fixture)
         int purged;
         using (var scope = fixture.Factory.Services.CreateScope())
         {
-            var service = scope.ServiceProvider.GetServices<IHostedService>()
-                .OfType<DataRetentionService>().Single();
+            var service = scope.ServiceProvider.GetRequiredService<DataRetentionService>();
             purged = await service.PurgeOnceAsync(CancellationToken.None);
         }
 
