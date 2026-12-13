@@ -18,67 +18,9 @@
 
     <section class="ic-card details-status" aria-labelledby="window-heading">
         <p class="kicker">@kicker</p>
-        <div class="window-card-head mb-2">
-            <h1 id="window-heading" class="window-title fs-1">@Model.WindowName</h1>
-            <partial name="_StatusPill" model="status" />
+        <div id="live-student-report" data-window-id="@Model.WindowId" data-report-url="@Url.Action("StudentReport", "Window", new { id = Model.WindowId })">
+            <partial name="_LiveStatus" model="status" />
         </div>
-        @if (status.Summary is { } summary)
-        {
-            <p class="card-summary"><partial name="_Icon" model='"alert-circle"' /> @summary</p>
-        }
-
-        <h2 id="official-status-heading" class="visually-hidden">Official status</h2>
-        @if (status.SuspensionBanner is { } suspension)
-        {
-            <div class="suspension-banner mb-0" role="status">
-                <strong>@suspension.Title</strong>
-                <div>@status.Label</div>
-                <small>@status.SourceLine · @status.AgeText</small>
-                <a class="d-block mt-2" href="@suspension.SourceUrl" rel="noopener noreferrer" target="_blank">View official announcement</a>
-            </div>
-        }
-        else
-        {
-            @if (!string.IsNullOrWhiteSpace(status.Note))
-            {
-                <p class="window-note mb-2">@status.Note</p>
-            }
-            @if (!string.IsNullOrWhiteSpace(status.Hint))
-            {
-                <p class="window-hint mb-2">@status.Hint</p>
-            }
-            @if (status.CutoffReached)
-            {
-                <p class="cutoff mb-2">@WindowStatusView.CutoffBadgeText</p>
-            }
-            <p class="window-meta">
-                @if (!string.IsNullOrWhiteSpace(status.SourceLine))
-                {
-                    <span>@status.SourceLine · </span>
-                }
-                @status.AgeText
-            </p>
-        }
-
-        @if (!status.StudentReport.Hidden)
-        {
-            <div class="student-block mt-3">
-                <h2 id="student-reports-heading" class="student-label">Student-reported</h2>
-                @if (status.StudentReport.HasRecentReport)
-                {
-                    <p class="student-level">@status.StudentReport.LevelText</p>
-                    <p class="student-line small text-muted">@status.StudentReport.AgeText · @status.StudentReport.CountText</p>
-                    @if (status.StudentReport.ConflictNote is { } conflict)
-                    {
-                        <p class="student-conflict"><partial name="_Icon" model='"alert-circle"' />@conflict</p>
-                    }
-                }
-                else
-                {
-                    <p class="student-empty">@status.StudentReport.Message</p>
-                }
-            </div>
-        }
     </section>
 
     <section class="ic-card section-anchor" id="@WindowController.ReportSection" aria-labelledby="report-heading">
@@ -145,5 +87,7 @@
 </div>
 
 @section Scripts {
+    <script src="~/lib/signalr/dist/browser/signalr.min.js" asp-append-version="true" defer></script>
+    <script src="~/js/status-refresh.js" asp-append-version="true" defer></script>
     <script src="~/js/window-details.js" asp-append-version="true" defer></script>
 }

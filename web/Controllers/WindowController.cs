@@ -155,6 +155,18 @@ public class WindowController : Controller
         return BackTo(id, DecisionSection, DecisionThanksMessage, success: true);
     }
 
+    [HttpGet("{id:int}/StudentReport")]
+    public async Task<IActionResult> StudentReport(int id, [FromServices] WindowStatusLoader loader)
+    {
+        var window = await _db.ServiceWindows.AsNoTracking()
+            .SingleOrDefaultAsync(w => w.Id == id && w.IsActive && w.Office!.IsActive);
+        if (window is null)
+            return NotFound();
+
+        var snapshot = await loader.LoadAsync([window]);
+        return PartialView("_LiveStatus", snapshot.Windows[0].Status);
+    }
+
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Details(int id)
     {
