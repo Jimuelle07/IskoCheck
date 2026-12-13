@@ -3,7 +3,8 @@
     var side = Model == "side";
 }
 <button type="button" class="btn btn-outline-brand icon-sound @(side ? "side-action" : "icon-sound--compact")"
-        data-icon-sound aria-label="Icon sounds" aria-pressed="false" title="Turn on icon sounds" hidden>
+        data-icon-sound aria-label="Icon sounds. Plays a short sound when you tap status icons. Off by default." aria-pressed="false"
+        title="Plays a short sound when you tap status icons. Off by default." hidden>
     <span class="icon-sound__state icon-sound__off"><partial name="_Icon" model='"sound-off"' /></span>
     <span class="icon-sound__state icon-sound__on"><partial name="_Icon" model='"sound-on"' /></span>
     @if (side)

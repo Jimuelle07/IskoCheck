@@ -1,4 +1,6 @@
 @using IskoCheck.Web.Services
+@using IskoCheck.Web.ViewModels.Map
+@model MapPageViewModel
 @{
     ViewData["Title"] = "Campus map";
 }
@@ -8,11 +10,26 @@
 <h1>Campus map</h1>
 <p>Pin colours indicate each office's current status.</p>
 
+<div class="map-office-search">
+    <label for="map-office-search">Find an office on the map</label>
+    <select id="map-office-search" aria-describedby="map-office-search-status">
+        <option value="">Choose an office</option>
+        @foreach (var office in Model.Offices)
+        {
+            <option value="@office.Id"
+                    data-has-map-pin="@office.HasMapPin.ToString().ToLowerInvariant()"
+                    data-building="@office.Building">@office.Name</option>
+        }
+    </select>
+    <p id="map-office-search-status" class="visually-hidden" role="status" aria-live="polite"></p>
+</div>
+
 <div id="map-suspension-banner" class="suspension-banner" role="status" hidden></div>
 
 <div class="map-layout">
     <div id="campus-map" tabindex="0" aria-label="Campus map. Use the keyboard to select a map marker."
          data-pins-url="@Url.Action("Pins", "Map")"
+         data-office-id="@Model.OfficeId"
          data-bounds="@FormattableString.Invariant($"{CampusBounds.South},{CampusBounds.West},{CampusBounds.North},{CampusBounds.East}")"></div>
     <aside id="map-office-panel" class="map-panel" aria-label="Selected office and windows" hidden>
         <div class="map-panel__header">

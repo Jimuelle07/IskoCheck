@@ -43,11 +43,23 @@
             </div>
             <div class="card-halves">
                 <div class="card-half office-half">
-                    <p class="half-kicker"><partial name="_Icon" model='"building"' />@(status.State == DisplayState.Suspended ? "Official suspension" : "Office")</p>
+                    <p class="half-kicker"><partial name="_Icon" model='"building"' />@(status.State == DisplayState.Suspended ? "Official suspension" : "Office says")</p>
                     <p class="office-state">@status.Label</p>
                     @if (!string.IsNullOrEmpty(status.Note))
                     {
                         <p class="window-note">@status.Note</p>
+                        @if (status.NotePostedText is not null)
+                        {
+                            <p class="window-note-time">@status.NotePostedText</p>
+                        }
+                    }
+                    @if (status.OutsideServiceHours)
+                    {
+                        <p class="window-hint">Outside office hours now (@status.ServiceHours)</p>
+                    }
+                    @if (status.IsStale)
+                    {
+                        <p class="window-hint">Over an hour old — may have changed</p>
                     }
                     @if (!string.IsNullOrEmpty(status.Hint))
                     {
@@ -56,6 +68,7 @@
                     @if (status.CutoffReached)
                     {
                         <p class="cutoff">@WindowStatusView.CutoffBadgeText</p>
+                        <p class="cutoff-consequence">No new people are being added to the line today.</p>
                     }
                     <p class="window-meta">@detail</p>
                     @if (!student.HasRecentReport && !student.Hidden)
@@ -67,7 +80,7 @@
                 {
                     var level = (int)student.Level!.Value;
                     <div class="card-half student-half">
-                        <p class="half-kicker"><partial name="_Icon" model='"user"' />Students</p>
+                            <p class="half-kicker"><partial name="_Icon" model='"user"' />Students report (queue)</p>
                         <p class="student-level">@student.LevelText</p>
                         <div class="queue-meter" data-level="@level" aria-hidden="true">
                             @for (var segment = 0; segment < 4; segment++)

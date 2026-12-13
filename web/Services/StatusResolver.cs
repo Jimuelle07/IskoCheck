@@ -61,6 +61,8 @@ public class StatusResolver
                 AgeText = suspensionAge,
                 Note = null,
                 CutoffReached = false,
+                OutsideServiceHours = IsOutsideServiceHours(nowUtc, settings),
+                ServiceHours = FormatServiceHours(settings),
                 SuspensionBanner = new SuspensionBannerView
                 {
                     Title = active.Title,
@@ -90,7 +92,11 @@ public class StatusResolver
                 SourceLine = OfficeSourcePrefix + latest.RoleLabelSnapshot,
                 AgeText = FormatAge(latest.PostedAtUtc, today, nowUtc),
                 Note = latest.Note,
+                NotePostedText = string.IsNullOrWhiteSpace(latest.Note) ? null : $"Posted {_clock.ToManila(latest.PostedAtUtc).ToString("h:mm tt", CultureInfo.InvariantCulture)} today",
                 CutoffReached = latest.CutoffReached,
+                OutsideServiceHours = IsOutsideServiceHours(nowUtc, settings),
+                ServiceHours = FormatServiceHours(settings),
+                IsStale = nowUtc - latest.PostedAtUtc > TimeSpan.FromMinutes(60),
                 StudentReport = state == DisplayState.Closed
                     ? WithConflict(student, latestReport, latest.PostedAtUtc, StudentReportView.AfterClosedText)
                     : student
@@ -104,11 +110,22 @@ public class StatusResolver
                 window,
                 LastPostPrefix + FormatAge(latest.PostedAtUtc, today, nowUtc),
                 hint,
-                student);
+                student,
+                nowUtc,
+                settings);
         }
 
-        return Unconfirmed(window, NoPostText, hint: null, student);
+        return Unconfirmed(window, NoPostText, hint: null, student, nowUtc, settings);
     }
+
+    private bool IsOutsideServiceHours(DateTime nowUtc, SystemSettings settings)
+    {
+        var localTime = TimeOnly.FromDateTime(_clock.ToManila(nowUtc));
+        return localTime < settings.ServiceHoursStart || localTime >= settings.ServiceHoursEnd;
+    }
+
+    private static string FormatServiceHours(SystemSettings settings) =>
+        $"{settings.ServiceHoursStart.ToString("h:mm tt", CultureInfo.InvariantCulture)}–{settings.ServiceHoursEnd.ToString("h:mm tt", CultureInfo.InvariantCulture)}";
 
     // Only promise an update while the office is serving: before opening say when it
     // starts, after closing say nothing (an overnight "waiting" would never resolve).
@@ -126,12 +143,14 @@ public class StatusResolver
         return latest.ServiceDate == today ? WaitingFreshText : WaitingFirstText;
     }
 
-    private static WindowStatusView Unconfirmed(
-        ServiceWindow window, string secondaryText, string? hint, StudentReportView student) => new()
+    private WindowStatusView Unconfirmed(
+        ServiceWindow window, string secondaryText, string? hint, StudentReportView student, DateTime nowUtc, SystemSettings settings) => new()
         {
-            WindowId = window.Id,
-            WindowName = window.Name,
-            State = DisplayState.Unconfirmed,
+        WindowId = window.Id,
+        WindowName = window.Name,
+        State = DisplayState.Unconfirmed,
+        OutsideServiceHours = IsOutsideServiceHours(nowUtc, settings),
+        ServiceHours = FormatServiceHours(settings),
             Label = UnconfirmedLabel,
             SourceLine = null,
             AgeText = secondaryText,

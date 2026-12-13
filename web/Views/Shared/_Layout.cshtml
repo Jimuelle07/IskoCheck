@@ -223,7 +223,7 @@
             </header>
             }
 
-            <main id="main" role="main" class="app-content">
+            <main id="main" role="main" class="app-content" tabindex="-1">
                 @RenderBody()
             </main>
 
@@ -252,7 +252,7 @@
                                 <li><a href="https://www.pup.edu.ph/" rel="external">Website<partial name="_Icon" model='"external"' /></a></li>
                                 <li><a href="https://www.pup.edu.ph/announcements/" rel="external">Announcements<partial name="_Icon" model='"external"' /></a></li>
                                 <li><a href="https://www.pup.edu.ph/about/contactinformation" rel="external">Contact directory<partial name="_Icon" model='"external"' /></a></li>
-                                <li><a href="https://sisstudents.pup.edu.ph/" rel="external">Student portal (SIS)<partial name="_Icon" model='"external"' /></a></li>
+                                <li><a href="https://sisstudents.pup.edu.ph/" rel="external">Student Information System (SIS)<partial name="_Icon" model='"external"' /></a></li>
                                 <li><a href="https://www.facebook.com/ThePUPOfficial" rel="external">Facebook<partial name="_Icon" model='"external"' /></a></li>
                             </ul>
                         </nav>
@@ -260,7 +260,7 @@
                 </div>
                 <div class="footer-base">
                     <div class="footer-base-inner">
-                        <p class="footer-notice">Not an official PUP service</p>
+                        <p class="footer-notice"><a href="/Privacy#status-sources">Not an official PUP service</a></p>
                         @if (!signedIn)
                         {
                             <a class="d-lg-none" href="@studentUrl">@studentLabel</a>

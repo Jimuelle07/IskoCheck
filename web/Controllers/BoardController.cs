@@ -137,7 +137,9 @@ public class BoardController : Controller
                 }).ToList())
             {
                 Id = office.Id,
-                Building = string.IsNullOrWhiteSpace(office.Building) ? null : office.Building.Trim()
+                Building = string.IsNullOrWhiteSpace(office.Building) ? null : office.Building.Trim(),
+                Kind = office.Kind,
+                HasMapPin = office.Latitude.HasValue && office.Longitude.HasValue
             }).ToList()
         };
     }

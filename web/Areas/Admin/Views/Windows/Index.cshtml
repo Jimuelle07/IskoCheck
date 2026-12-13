@@ -51,28 +51,32 @@
                             <partial name="_BoardStatus" model="window" />
                         </td>
                         <td>
-                            <div class="d-flex flex-wrap gap-2">
-                                <a class="btn btn-sm btn-outline-brand" asp-action="Edit" asp-route-id="@window.Id">
-                                    <partial name="_Icon" model='"settings"' />
-                                    Edit
-                                </a>
+                            <div class="admin-actions">
+                                <div class="admin-action-group">
+                                    <a class="btn btn-sm btn-outline-brand admin-action" asp-action="Edit" asp-route-id="@window.Id">
+                                        <partial name="_Icon" model='"settings"' />
+                                        Edit
+                                    </a>
+                                    @if (!window.IsActive)
+                                    {
+                                        <form method="post" asp-action="Reactivate" asp-route-id="@window.Id">
+                                            <button type="submit" class="btn btn-sm btn-outline-brand admin-action">
+                                                <partial name="_Icon" model='"power"' />
+                                                Reactivate
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
                                 @if (window.IsActive)
                                 {
-                                    <form method="post" asp-action="Deactivate" asp-route-id="@window.Id" data-confirm="Deactivate @window.Name? It disappears from the public board.">
-                                        <button type="submit" class="btn btn-sm btn-outline-brand">
-                                            <partial name="_Icon" model='"power"' />
-                                            Deactivate
-                                        </button>
-                                    </form>
-                                }
-                                else
-                                {
-                                    <form method="post" asp-action="Reactivate" asp-route-id="@window.Id">
-                                        <button type="submit" class="btn btn-sm btn-outline-brand">
-                                            <partial name="_Icon" model='"power"' />
-                                            Reactivate
-                                        </button>
-                                    </form>
+                                    <div class="admin-action-group admin-action-group--destructive">
+                                        <form method="post" asp-action="Deactivate" asp-route-id="@window.Id" data-confirm="Deactivate @window.Name? It disappears from the public board.">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger admin-action">
+                                                <partial name="_Icon" model='"power"' />
+                                                Deactivate
+                                            </button>
+                                        </form>
+                                    </div>
                                 }
                             </div>
                         </td>

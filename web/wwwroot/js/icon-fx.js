@@ -167,7 +167,7 @@
     document.querySelectorAll('[data-icon-sound]').forEach(toggle => {
       toggle.hidden = !AudioCtor;
       toggle.setAttribute('aria-pressed', String(enabled));
-      toggle.title = enabled ? 'Turn off icon sounds' : 'Turn on icon sounds';
+      toggle.title = `Plays a short sound when you tap status icons. Off by default. ${enabled ? 'Turn off icon sounds.' : 'Turn on icon sounds.'}`;
     });
   }
 

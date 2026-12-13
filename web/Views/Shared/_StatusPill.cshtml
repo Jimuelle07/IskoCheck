@@ -9,7 +9,7 @@
         _ => "status-unconfirmed"
     };
 }
-<span class="status-pill @css">
-    <partial name="_StateIcon" model="Model.State" />
+<span class="status-pill @css" aria-label="@Model.Label">
+    <span aria-hidden="true"><partial name="_StateIcon" model="Model.State" /></span>
     @Model.Label
 </span>

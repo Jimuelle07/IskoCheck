@@ -123,6 +123,32 @@ public class StatusResolverTests
         Assert.True(view.CutoffReached);
     }
 
+    [Theory]
+    [InlineData(7, 59, true)]
+    [InlineData(8, 0, false)]
+    [InlineData(17, 0, true)]
+    public void Resolve_OutsideServiceHours_ReflectsManilaTime(int hour, int minute, bool outside)
+    {
+        var now = Manila(2026, 11, 23, hour, minute);
+        var view = Resolve(
+            post: MakePost(now.AddMinutes(-10)),
+            now: now);
+
+        Assert.Equal(outside, view.OutsideServiceHours);
+        Assert.Equal("8:00 AM–5:00 PM", view.ServiceHours);
+    }
+
+    [Fact]
+    public void Resolve_PostOlderThanOneHour_WithinThreshold_ShowsStaleFlag()
+    {
+        var stale = Resolve(post: MakePost(Now.AddMinutes(-61)));
+        var current = Resolve(post: MakePost(Now.AddMinutes(-60)));
+
+        Assert.True(stale.IsStale);
+        Assert.False(current.IsStale);
+        Assert.Equal(DisplayState.Open, stale.State);
+    }
+
     [Fact]
     public void Resolve_ActiveSuspension_NeverOpenOrLimited()
     {
