@@ -34,17 +34,10 @@
                 {
                     <p class="window-sub">@card.WindowDescription</p>
                 }
-                @if (card.OfficeHours is not null || card.OfficeContact is not null)
+                @if (card.OfficeHours is { } hours)
                 {
-                    <p class="window-contact">
-                        @if (card.OfficeHours is { } hours)
-                        {
-                            <span><partial name="_Icon" model='"clock"' /><span class="visually-hidden">Office hours: </span>@hours</span>
-                        }
-                        @if (card.OfficeContact is { } contact)
-                        {
-                            <span><partial name="_Icon" model='"phone"' /><span class="visually-hidden">Contact number: </span>@contact</span>
-                        }
+                    <p class="window-hours">
+                        <partial name="_Icon" model='"clock"' /><span><span class="visually-hidden">Office hours: </span>@hours</span>
                     </p>
                 }
             </div>

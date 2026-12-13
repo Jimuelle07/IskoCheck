@@ -62,7 +62,7 @@ public class BoardCardsTests(DatabaseFixture db)
     }
 
     [Fact]
-    public async Task Window_cards_show_office_hours_and_contact_or_the_default_hours()
+    public async Task Window_cards_show_custom_or_default_hours_without_contact_numbers()
     {
         int ownId, defaultId;
         string defaultHours;
@@ -88,12 +88,11 @@ public class BoardCardsTests(DatabaseFixture db)
 
         var ownCards = WebUtility.HtmlDecode(await client.GetStringAsync($"/Board/Office/{ownId}"));
         Assert.Contains("Wed–Sat, 9:00 AM–3:00 PM", ownCards);
-        Assert.Contains("(02) 5335-1787 · Local 6287", ownCards);
+        Assert.DoesNotContain("(02) 5335-1787 · Local 6287", ownCards);
+        Assert.DoesNotContain("Contact number:", ownCards);
 
         var defaultCards = WebUtility.HtmlDecode(await client.GetStringAsync($"/Board/Office/{defaultId}"));
-        Assert.Contains("window-contact", defaultCards);
         Assert.Contains(defaultHours, defaultCards);
-        Assert.DoesNotContain("Contact number:", defaultCards);
     }
 
     [Fact]

@@ -90,7 +90,7 @@ Both rep and admin posting use `Services/StatusPostingService.cs`: append the st
 
 ## F-002 Public status board
 
-**What it does.** Any visitor with no account opens `/` and sees every active office, collapsed by default. Each office header shows its building (when set), active-window count and per-state counts; each window card shows the office hours (the office's own, or the Settings default `{ServiceDays}, {start}–{end}`, initially `Tue–Sat, 8:00 AM–5:00 PM`) and the office contact number when set; expanding it loads window cards with the current displayed state, note, cut-off badge, source label and age. An active official suspension is pinned above the offices.
+**What it does.** Any visitor with no account opens `/` and sees every active office, collapsed by default. Each office header shows its building (when set), active-window count and per-state counts. Expanding an office loads its window cards with the office hours (the office's own, or the Settings default `{ServiceDays}, {start}–{end}`, initially `Tue–Sat, 8:00 AM–5:00 PM`), current displayed state, note, cut-off badge, source label and age. An active official suspension is pinned above the offices.
 
 ### User stories
 
@@ -460,7 +460,7 @@ It is recomputed on every request; there is no cache. Confirmations are stored p
 | `GET /Map/Pins` | `MapController.Pins` | Public | JSON payload for all pins |
 | `GET/POST /Admin/Offices/{id}/Pin` | `Admin/OfficesController.Pin` | `Admin` | Draggable marker; saves `Latitude`/`Longitude` |
 
-Views: `Views/Map/Index.cshtml`; client: `wwwroot/js/map.js` with Leaflet from `wwwroot/lib/leaflet/`. Tiles are CARTO Positron (`https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png`, OpenStreetMap data) with attribution `© OpenStreetMap contributors © CARTO`; the admin pin page uses the same layer. `Services/CampusBounds.cs` defines the extent of OSM building centroids from `data/pup-main-offices.json` plus roughly 45 m: south **14.5962**, west **121.0037**, north **14.6000**, east **121.0115**. The page passes these bounds through `data-bounds`; Leaflet fits the campus, sets the minimum zoom to that fit and limits panning to half a screen beyond the campus view. Coordinates are optional; no location is invented for unplaced offices.
+Views: `Views/Map/Index.cshtml`; client: `wwwroot/js/map.js` with Leaflet from `wwwroot/lib/leaflet/`. The public map uses CARTO Positron and switches to OpenStreetMap Standard tiles if a CARTO tile fails to load. The admin pin page uses CARTO Positron. `Services/CampusBounds.cs` defines the extent of OSM building centroids from `data/pup-main-offices.json` plus roughly 45 m: south **14.5962**, west **121.0037**, north **14.6000**, east **121.0115**. The page passes these bounds through `data-bounds`; Leaflet fits the campus, sets the minimum zoom to that fit and limits panning to half a screen beyond the campus view. Coordinates are optional; no location is invented for unplaced offices.
 
 ### `/Map/Pins` payload
 
@@ -553,7 +553,7 @@ Selecting a single-office marker opens a panel with the office, its building and
 | Legend state labels | `Open`, `Limited`, `Closed`, `Unconfirmed` |
 | Legend suspension label | `Suspended (official)` |
 | Suspension source in banner | `Official suspension` |
-| Attribution | `© OpenStreetMap contributors © CARTO` |
+| Map attribution | `© OpenStreetMap contributors © CARTO`, or `© OpenStreetMap contributors` on the fallback layer |
 
 ## Out of scope (Won't stories)
 

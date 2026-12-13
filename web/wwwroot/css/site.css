@@ -1088,24 +1088,17 @@ body {
   margin: .5rem 0 0;
 }
 
-.window-contact {
+.window-hours {
   display: flex;
-  flex-wrap: wrap;
-  gap: .2rem 1rem;
+  align-items: center;
+  gap: .3rem;
   margin: .4rem 0 0;
   font-size: .85rem;
   color: var(--ic-muted);
-}
-
-.window-contact > span {
-  display: inline-flex;
-  align-items: center;
-  gap: .3rem;
-  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.window-contact .ic-icon {
+.window-hours .ic-icon {
   flex: none;
   color: var(--ic-maroon);
 }
@@ -3079,12 +3072,12 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
     line-height: 1.2;
 }
 
-.map-panel__cards .window-card .window-sub,
-.map-panel__cards .window-card .window-contact {
+.map-panel__cards .window-card .window-sub {
     margin-top: 0.25rem;
 }
 
-.map-panel__cards .window-card .window-contact {
+.map-panel__cards .window-card .window-hours {
+    margin-top: 0.25rem;
     font-size: 0.75rem;
 }
 
