@@ -195,7 +195,8 @@ public class MapPinsTests(DatabaseFixture db)
             new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["QueueLevel"] = "Long",
-                [AntiforgeryHelper.FieldName] = token
+                [AntiforgeryHelper.FieldName] = token,
+                ["cf-turnstile-response"] = "test-token"
             }));
         Assert.Equal(HttpStatusCode.Redirect, report.StatusCode);
         db.Advance(TimeSpan.FromMinutes(3));

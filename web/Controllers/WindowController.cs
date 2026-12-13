@@ -4,6 +4,7 @@ using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
 using IskoCheck.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +17,9 @@ namespace IskoCheck.Web.Controllers;
 public class WindowController : Controller
 {
     private const int SettingsId = 1;
-    public const string DuplicateReportMessage = "You already reported this window in the last 15 minutes.";
+    public const string HumanCheckFailedMessage = "Please complete the human check and try again.";
+    public const string SignInRequiredMessage = "You already reported today. Sign in with Google to report again.";
+    public const string SignedInCooldownMessage = "You reported this window in the last 5 minutes.";
     public const string ReportThanksMessage = "Thanks, your report is in.";
     public const string NoLevelMessage = "Choose how long the queue is, then submit.";
     public const string ConfirmThanksMessage = "Thanks, your answer helps the next student.";
@@ -31,7 +34,7 @@ public class WindowController : Controller
     public const string DecisionSection = "decide";
     public static string FlashKey(string section) => $"Flash.{section}";
     public static string FlashKindKey(string section) => $"FlashKind.{section}";
-    private static readonly TimeSpan ReportCooldown = TimeSpan.FromMinutes(15);
+
     private static readonly HashSet<string> DecisionValues = new(StringComparer.Ordinal) { "Went", "DidNotGo", "WentLater" };
 
     private static readonly SystemSettings DefaultSettings = new()
@@ -48,6 +51,7 @@ public class WindowController : Controller
     private readonly TimeProvider _time;
     private readonly DeviceHasher _deviceHasher;
     private readonly BroadcastCoalescer _broadcast;
+    private readonly TurnstileVerifier _turnstile;
     private readonly ILogger<WindowController> _logger;
 
     public WindowController(
@@ -57,6 +61,7 @@ public class WindowController : Controller
         TimeProvider time,
         DeviceHasher deviceHasher,
         BroadcastCoalescer broadcast,
+        TurnstileVerifier turnstile,
         ILogger<WindowController> logger)
     {
         _db = db;
@@ -65,6 +70,7 @@ public class WindowController : Controller
         _time = time;
         _deviceHasher = deviceHasher;
         _broadcast = broadcast;
+        _turnstile = turnstile;
         _logger = logger;
     }
 
@@ -90,16 +96,47 @@ public class WindowController : Controller
             return BadRequest();
         }
 
-        var nowUtc = _time.GetUtcNow().UtcDateTime;
-        var deviceHash = _deviceHasher.Hash(HttpContext);
-        var since = nowUtc - ReportCooldown;
-
-        // shortcut: two simultaneous posts from one device can both pass this check; a time window can't be a unique index.
-        var reportedRecently = await _db.QueueReports.AnyAsync(r =>
-            r.ServiceWindowId == id && r.DeviceHash == deviceHash && r.CreatedAtUtc > since);
-        if (reportedRecently)
+        var turnstileResponse = Request.HasFormContentType
+            ? Request.Form["cf-turnstile-response"].ToString()
+            : string.Empty;
+        if (!await _turnstile.VerifyAsync(turnstileResponse))
         {
-            return BackTo(id, ReportSection, DuplicateReportMessage, success: false);
+            return BackTo(id, ReportSection, HumanCheckFailedMessage, success: false);
+        }
+
+        var nowUtc = _time.GetUtcNow().UtcDateTime;
+        var today = _clock.Today();
+        var deviceHash = _deviceHasher.Hash(HttpContext);
+        var studentAuth = await HttpContext.AuthenticateAsync("Student");
+        var studentHash = studentAuth.Succeeded
+            ? studentAuth.Principal?.FindFirst("student")?.Value
+            : null;
+
+        var lockKey = studentHash is null
+            ? $"report:device:{deviceHash}:{today}"
+            : $"report:student:{studentHash}:{id}";
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        await _db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))");
+
+        if (studentHash is null)
+        {
+            var alreadyReportedToday = await _db.QueueReports.AnyAsync(r =>
+                r.DeviceHash == deviceHash && r.ServiceDate == today);
+            if (alreadyReportedToday)
+            {
+                return BackTo(id, ReportSection, SignInRequiredMessage, success: false);
+            }
+        }
+        else
+        {
+            var since = nowUtc - TimeSpan.FromMinutes(5);
+            var reportedRecently = await _db.QueueReports.AnyAsync(r =>
+                r.ServiceWindowId == id && r.StudentHash == studentHash && r.CreatedAtUtc > since);
+            if (reportedRecently)
+            {
+                return BackTo(id, ReportSection, SignedInCooldownMessage, success: false);
+            }
         }
 
         _db.QueueReports.Add(new QueueReport
@@ -107,10 +144,12 @@ public class WindowController : Controller
             ServiceWindowId = id,
             Level = level,
             CreatedAtUtc = nowUtc,
-            ServiceDate = _clock.Today(),
-            DeviceHash = deviceHash
+            ServiceDate = today,
+            DeviceHash = deviceHash,
+            StudentHash = studentHash
         });
         await _db.SaveChangesAsync();
+        await tx.CommitAsync();
 
         // Same pattern as StatusController: broadcast only after the save, and never fail the post over it.
         try

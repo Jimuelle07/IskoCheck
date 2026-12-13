@@ -126,7 +126,7 @@
                         <span class="side-label">Staff sign in</span>
                     </a>
                 }
-                <p class="side-foot" title="No student sign-in required"><span class="dot dot-success" aria-hidden="true"></span><span class="side-label">No student sign-in required</span></p>
+                <p class="side-foot" title="No sign-in for your first report"><span class="dot dot-success" aria-hidden="true"></span><span class="side-label">No sign-in for your first report</span></p>
             </div>
         </aside>
         }
@@ -237,9 +237,10 @@
                 <div class="footer-base">
                     <div class="footer-base-inner">
                         <p class="footer-notice">Not an official PUP service</p>
-                        <p class="d-lg-none">No student sign-in required</p>
+                        <p class="d-lg-none">No sign-in for your first report</p>
                         <p>&copy; @Clock.Today().Year IskoCheck</p>
                         <a href="https://www.openstreetmap.org/copyright" rel="external">Map &copy; OpenStreetMap contributors</a>
+                        <a href="/Privacy">Privacy</a>
                         @await RenderSectionAsync("PhotoUtilities", required: false)
                         @if (!string.IsNullOrEmpty(area) || controller != "Board")
                         {
