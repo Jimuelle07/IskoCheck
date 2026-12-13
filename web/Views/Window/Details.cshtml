@@ -91,6 +91,10 @@
                     <button class="choice-btn @(Model.Matched == false ? "is-selected" : null)" type="submit" name="Matched" value="false"
                             aria-pressed="@(confirmed ? (Model.Matched == false ? "true" : "false") : null)" aria-label="Went today: didn’t match"><small>Went today:</small><strong>didn’t match</strong><span class="selection-check"><partial name="_Icon" model='"check"' /></span></button>
                 </div>
+                @if (!confirmed)
+                {
+                    <div class="cf-turnstile" data-sitekey="@turnstile.Value.SiteKey"></div>
+                }
             </fieldset>
         </form>
         @if (confirmed)

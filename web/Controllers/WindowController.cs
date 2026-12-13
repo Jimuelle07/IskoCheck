@@ -18,6 +18,7 @@ public class WindowController : Controller
 {
     private const int SettingsId = 1;
     public const string HumanCheckFailedMessage = "Please complete the human check and try again.";
+    public const string ConfirmHumanCheckFailedMessage = "Your answer was not sent. Reload the page and try again.";
     public const string SignInRequiredMessage = "You already reported today. Sign in with Google to report again.";
     public const string SignedInCooldownMessage = "You reported this window in the last 5 minutes.";
     public const string ReportThanksMessage = "Thanks, your report is in.";
@@ -96,10 +97,7 @@ public class WindowController : Controller
             return BadRequest();
         }
 
-        var turnstileResponse = Request.HasFormContentType
-            ? Request.Form["cf-turnstile-response"].ToString()
-            : string.Empty;
-        if (!await _turnstile.VerifyAsync(turnstileResponse))
+        if (!await HumanCheckPassedAsync())
         {
             return BackTo(id, ReportSection, HumanCheckFailedMessage, success: false);
         }
@@ -318,6 +316,11 @@ public class WindowController : Controller
             return BackTo(id, ConfirmSection, NoMatchChoiceMessage, success: false);
         }
 
+        if (!await HumanCheckPassedAsync())
+        {
+            return BackTo(id, ConfirmSection, ConfirmHumanCheckFailedMessage, success: false);
+        }
+
         var today = _clock.Today();
         var deviceHash = _deviceHasher.Hash(HttpContext);
 
@@ -350,6 +353,10 @@ public class WindowController : Controller
 
         return BackTo(id, ConfirmSection, ConfirmThanksMessage, success: true);
     }
+
+    private Task<bool> HumanCheckPassedAsync() => _turnstile.VerifyAsync(
+        Request.HasFormContentType ? Request.Form["cf-turnstile-response"].ToString() : string.Empty,
+        HttpContext.RequestAborted);
 
     private RedirectToActionResult BackTo(int id, string section, string message, bool success)
     {
