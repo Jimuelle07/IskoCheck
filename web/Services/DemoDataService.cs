@@ -6,7 +6,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IskoCheck.Web.Services;
 
-public sealed record DemoResult(int Windows, int Open, int Limited, int Closed, int Reports, bool SuspensionActive);
+public sealed record DemoResult(int Windows, int Open, int Limited, int Closed, int Reports, int Confirmations, bool SuspensionActive);
+
+public sealed record DemoCounts(int Statuses, int Reports, int Confirmations);
 
 // Fills the board with labelled fake posts and reports for demos; enabled only by Demo:Enabled.
 public sealed class DemoDataService(AppDbContext db, TimeProvider time, ClockService clock, BroadcastCoalescer broadcast)
@@ -37,9 +39,9 @@ public sealed class DemoDataService(AppDbContext db, TimeProvider time, ClockSer
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await DeleteDemoRowsAsync(ct);
 
-        var ids = await db.ServiceWindows.AsNoTracking()
+        var windows = await db.ServiceWindows.AsNoTracking()
             .Where(w => w.IsActive && w.Office!.IsActive)
-            .Select(w => w.Id)
+            .Select(w => new { w.Id, w.OfficeId })
             .ToListAsync(ct);
 
         var threshold = await db.SystemSettings.AsNoTracking()
@@ -56,8 +58,8 @@ public sealed class DemoDataService(AppDbContext db, TimeProvider time, ClockSer
             return at < startOfToday ? startOfToday : at;
         }
 
-        int open = 0, limited = 0, closed = 0, reports = 0;
-        foreach (var id in ids)
+        int open = 0, limited = 0, closed = 0, reports = 0, confirmations = 0;
+        foreach (var id in windows.Select(w => w.Id))
         {
             var roll = rng.Next(100);
             var state = roll < 65 ? WindowState.Open : roll < 90 ? WindowState.Limited : WindowState.Closed;
@@ -100,10 +102,32 @@ public sealed class DemoDataService(AppDbContext db, TimeProvider time, ClockSer
                     Level = state == WindowState.Open ? OpenLevel(rng.Next(100)) : LimitedLevel(rng.Next(100)),
                     CreatedAtUtc = MinutesAgo(rng.Next(1, maxReportAge + 1)),
                     ServiceDate = today,
-                    DeviceHash = DeviceHashPrefix + RandomNumberGenerator.GetHexString(60, lowercase: true)
+                    DeviceHash = NewDeviceHash()
                 });
             }
             reports += count;
+        }
+
+        // Past days' "Was it right?" answers, at least ReliabilityService's minimum of five per office,
+        // so office cards show a reliability percentage instead of "Not enough confirmations yet".
+        foreach (var office in windows.GroupBy(w => w.OfficeId))
+        {
+            var officeWindows = office.ToList();
+            var accuracy = 0.70 + rng.NextDouble() * 0.27;
+            var count = rng.Next(6, 25);
+            for (var i = 0; i < count; i++)
+            {
+                var serviceDate = today.AddDays(-rng.Next(1, 31));
+                db.Confirmations.Add(new Confirmation
+                {
+                    ServiceWindowId = officeWindows[rng.Next(officeWindows.Count)].Id,
+                    ServiceDate = serviceDate,
+                    Matched = rng.NextDouble() < accuracy,
+                    CreatedAtUtc = clock.ToUtc(serviceDate.ToDateTime(new TimeOnly(8, 0)).AddMinutes(rng.Next(0, 540))),
+                    DeviceHash = NewDeviceHash()
+                });
+            }
+            confirmations += count;
         }
 
         await db.SaveChangesAsync(ct);
@@ -111,7 +135,7 @@ public sealed class DemoDataService(AppDbContext db, TimeProvider time, ClockSer
         await broadcast.BoardChangedAsync(ct);
 
         var suspended = await db.Suspensions.AsNoTracking().ActiveAt(nowUtc).AnyAsync(ct);
-        return new DemoResult(ids.Count, open, limited, closed, reports, suspended);
+        return new DemoResult(windows.Count, open, limited, closed, reports, confirmations, suspended);
     }
 
     public async Task<int> ClearAsync(CancellationToken ct = default)
@@ -123,17 +147,25 @@ public sealed class DemoDataService(AppDbContext db, TimeProvider time, ClockSer
         return deleted;
     }
 
-    public async Task<(int Statuses, int Reports)> CountAsync(CancellationToken ct = default) =>
-        (await DemoStatuses().CountAsync(ct), await DemoReports().CountAsync(ct));
+    public async Task<DemoCounts> CountAsync(CancellationToken ct = default) =>
+        new(await DemoStatuses().CountAsync(ct), await DemoReports().CountAsync(ct), await DemoConfirmations().CountAsync(ct));
 
     private async Task<int> DeleteDemoRowsAsync(CancellationToken ct) =>
-        await DemoStatuses().ExecuteDeleteAsync(ct) + await DemoReports().ExecuteDeleteAsync(ct);
+        await DemoStatuses().ExecuteDeleteAsync(ct)
+        + await DemoReports().ExecuteDeleteAsync(ct)
+        + await DemoConfirmations().ExecuteDeleteAsync(ct);
+
+    // Random suffix: unique per row, so the (window, service date, device) confirmation index cannot collide.
+    private static string NewDeviceHash() => DeviceHashPrefix + RandomNumberGenerator.GetHexString(60, lowercase: true);
 
     private IQueryable<OfficeStatus> DemoStatuses() =>
         db.OfficeStatuses.Where(s => s.RoleLabelSnapshot == RoleLabel);
 
     private IQueryable<QueueReport> DemoReports() =>
         db.QueueReports.Where(r => r.DeviceHash.StartsWith(DeviceHashPrefix));
+
+    private IQueryable<Confirmation> DemoConfirmations() =>
+        db.Confirmations.Where(c => c.DeviceHash.StartsWith(DeviceHashPrefix));
 
     private static QueueLevel OpenLevel(int roll) =>
         roll < 60 ? QueueLevel.Short : roll < 95 ? QueueLevel.Moderate : QueueLevel.Long;

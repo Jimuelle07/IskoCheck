@@ -55,6 +55,17 @@ public class AdminDemoTests(DatabaseFixture db)
             Assert.NotEqual(WindowState.Closed, states[r.ServiceWindowId]);
         });
 
+        var demoConfirmations = await ctx.Confirmations
+            .Where(c => c.DeviceHash.StartsWith(DemoDataService.DeviceHashPrefix)).ToListAsync();
+        Assert.All(demoConfirmations, c =>
+        {
+            Assert.Equal(64, c.DeviceHash.Length);
+            Assert.Contains(c.ServiceWindowId, eligible);
+            Assert.InRange(c.ServiceDate, today.AddDays(-30), today.AddDays(-1));
+        });
+        // ReliabilityService needs five confirmations per office to show a percentage.
+        Assert.InRange(demoConfirmations.Count(c => c.ServiceWindowId == first.Id || c.ServiceWindowId == second.Id), 6, 24);
+
         var page = await client.GetStringAsync("/Admin/Demo");
         Assert.Contains("Demo data created:", page);
         Assert.DoesNotContain("An official suspension is active", page);
@@ -74,13 +85,13 @@ public class AdminDemoTests(DatabaseFixture db)
         await using var app = EnabledFactory();
         using var client = await SignInAsync(app, Roles.Admin);
         var (_, window, _, _) = await CreateOfficeAsync();
-        var (realStatusId, realReportId) = await AddRealRowsAsync(app, window.Id);
+        var real = await AddRealRowsAsync(app, window.Id);
 
         Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Randomize")).StatusCode);
         var once = await DemoStatusCountAsync(app);
         Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Randomize")).StatusCode);
         Assert.Equal(once, await DemoStatusCountAsync(app));
-        await AssertRealRowsSurviveAsync(app, realStatusId, realReportId);
+        await AssertRealRowsSurviveAsync(app, real);
 
         Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Clear")).StatusCode);
         using (var scope = app.Services.CreateScope())
@@ -88,9 +99,10 @@ public class AdminDemoTests(DatabaseFixture db)
             var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             Assert.False(await ctx.OfficeStatuses.AnyAsync(s => s.RoleLabelSnapshot == DemoDataService.RoleLabel));
             Assert.False(await ctx.QueueReports.AnyAsync(r => r.DeviceHash.StartsWith(DemoDataService.DeviceHashPrefix)));
+            Assert.False(await ctx.Confirmations.AnyAsync(c => c.DeviceHash.StartsWith(DemoDataService.DeviceHashPrefix)));
         }
-        await AssertRealRowsSurviveAsync(app, realStatusId, realReportId);
-        Assert.Contains("Current demo rows: 0 statuses, 0 reports", await client.GetStringAsync("/Admin/Demo"));
+        await AssertRealRowsSurviveAsync(app, real);
+        Assert.Contains("Current demo rows: 0 statuses, 0 reports, 0 confirmations", await client.GetStringAsync("/Admin/Demo"));
     }
 
     [Fact]
@@ -198,7 +210,7 @@ public class AdminDemoTests(DatabaseFixture db)
         return (office, first, second, inactive);
     }
 
-    private async Task<(int StatusId, int ReportId)> AddRealRowsAsync(WebApplicationFactory<Program> app, int windowId)
+    private async Task<(int StatusId, int ReportId, int ConfirmationId)> AddRealRowsAsync(WebApplicationFactory<Program> app, int windowId)
     {
         using var scope = app.Services.CreateScope();
         var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -218,18 +230,26 @@ public class AdminDemoTests(DatabaseFixture db)
             ServiceWindowId = windowId, Level = QueueLevel.Short, CreatedAtUtc = now.AddMinutes(-120),
             ServiceDate = today, DeviceHash = new string('a', 64)
         };
+        var confirmation = new Confirmation
+        {
+            ServiceWindowId = windowId, ServiceDate = today.AddDays(-1), Matched = true,
+            CreatedAtUtc = now.AddDays(-1), DeviceHash = new string('b', 64)
+        };
         ctx.OfficeStatuses.Add(status);
         ctx.QueueReports.Add(report);
+        ctx.Confirmations.Add(confirmation);
         await ctx.SaveChangesAsync();
-        return (status.Id, report.Id);
+        return (status.Id, report.Id, confirmation.Id);
     }
 
-    private static async Task AssertRealRowsSurviveAsync(WebApplicationFactory<Program> app, int statusId, int reportId)
+    private static async Task AssertRealRowsSurviveAsync(WebApplicationFactory<Program> app, (int StatusId, int ReportId, int ConfirmationId) real)
     {
+        var (statusId, reportId, confirmationId) = real;
         using var scope = app.Services.CreateScope();
         var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         Assert.True(await ctx.OfficeStatuses.AnyAsync(s => s.Id == statusId));
         Assert.True(await ctx.QueueReports.AnyAsync(r => r.Id == reportId));
+        Assert.True(await ctx.Confirmations.AnyAsync(c => c.Id == confirmationId));
     }
 
     private static async Task<int> DemoStatusCountAsync(WebApplicationFactory<Program> app)
