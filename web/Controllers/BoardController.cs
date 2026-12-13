@@ -132,7 +132,12 @@ public class BoardController : Controller
                     WindowName = w.Window.Name,
                     WindowDescription = w.Window.Description,
                     Status = w.Status
-                }).ToList()) { Id = office.Id }).ToList()
+                }).ToList())
+            {
+                Id = office.Id,
+                Building = string.IsNullOrWhiteSpace(office.Building) ? null : office.Building.Trim(),
+                HasMapPin = office.Latitude is not null && office.Longitude is not null
+            }).ToList()
         };
     }
 }

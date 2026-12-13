@@ -52,6 +52,8 @@ document.addEventListener("DOMContentLoaded", () => {
     let selectedOfficeId = null;
     let selectedMarker = null;
     let cardsRequestId = 0;
+    // "/Map?office=12" (the board's Map button) opens that office once pins load.
+    let requestedOfficeId = Number(new URLSearchParams(location.search).get("office")) || null;
     let debounceTimer = null;
     let inFlight = false;
     let pending = false;
@@ -343,7 +345,17 @@ document.addEventListener("DOMContentLoaded", () => {
                 selectedMarker = marker;
             }
             marker.on("click", () => selectGroup(group, marker));
+            const requested = requestedOfficeId != null && group.offices.find((pin) => pin.officeId === requestedOfficeId);
+            if (requested) {
+                requestedOfficeId = null;
+                requestAnimationFrame(() => {
+                    selectGroup(group, marker);
+                    if (group.offices.length > 1) openOffice(requested, group);
+                    map.setView([group.lat, group.lng], Math.max(map.getZoom(), 18));
+                });
+            }
         });
+        requestedOfficeId = null;
         if (selectedGroupKey == null) return;
         const activeOffice = activeGroup && selectedOfficeId != null
             ? activeGroup.offices.find((pin) => pin.officeId === selectedOfficeId) : null;
