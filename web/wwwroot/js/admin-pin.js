@@ -18,7 +18,11 @@ document.addEventListener("DOMContentLoaded", () => {
         ? L.latLng(Number(initialLat), Number(initialLng))
         : bounds.getCenter();
     let position = bounds.contains(officePosition) ? officePosition : bounds.getCenter();
-    const map = L.map(mapContainer, { maxBounds: bounds.pad(0.1), maxBoundsViscosity: 1.0, maxZoom: 19 });
+    const map = L.map(mapContainer, { maxBounds: bounds.pad(0.1), maxBoundsViscosity: 1.0, maxZoom: 19, zoomControl: false });
+    L.control.zoom({
+        zoomInText: document.getElementById("map-zoom-in").innerHTML,
+        zoomOutText: document.getElementById("map-zoom-out").innerHTML
+    }).addTo(map);
     map.fitBounds(bounds);
     map.setMinZoom(map.getBoundsZoom(bounds));
     map.on("resize", () => map.setMinZoom(map.getBoundsZoom(bounds)));
@@ -29,7 +33,13 @@ document.addEventListener("DOMContentLoaded", () => {
         maxZoom: 19,
     }).addTo(map);
 
-    const marker = L.marker(position, { draggable: true }).addTo(map);
+    const markerIcon = L.divIcon({
+        className: "map-pin-wrap map-pin--placement",
+        html: `<span class="map-pin-art">${document.getElementById("admin-pin-marker").innerHTML}</span>`,
+        iconSize: [44, 48],
+        iconAnchor: [22, 43]
+    });
+    const marker = L.marker(position, { draggable: true, icon: markerIcon, title: "Office pin" }).addTo(map);
     function syncInputs() {
         latitude.value = position.lat.toFixed(6);
         longitude.value = position.lng.toFixed(6);

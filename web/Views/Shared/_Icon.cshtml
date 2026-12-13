@@ -1,90 +1,244 @@
 @model string
-<svg class="ic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+@* The moving layer overlaps the pale rear cutout. The root stays free for layout transforms. *@
+<svg class="ic-icon" data-icon="@Model" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor">
     @switch (Model)
     {
         case "grid":
-            <rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" />
+            <g class="ic-back ic-light">
+                <rect x="2" y="2" width="9" height="9" rx="3" />
+                <rect x="13" y="13" width="9" height="9" rx="3" />
+            </g>
+            <g class="ic-face">
+                <rect x="2" y="13" width="9" height="9" rx="3" />
+                <g class="ic-fold"><rect x="13" y="2" width="9" height="9" rx="3" transform="rotate(9 17.5 6.5)" /></g>
+            </g>
             break;
         case "search":
-            <circle cx="10.5" cy="10.5" r="7" /><path d="m16 16 4.5 4.5" />
+            <circle class="ic-back ic-light" cx="10" cy="10" r="8.5" />
+            <g class="ic-face">
+                <g class="ic-fold"><rect x="15.5" y="12.5" width="4.8" height="11" rx="2.4" transform="rotate(-45 18 18)" /></g>
+                <path fill-rule="evenodd" d="M1.5 10a8.5 8.5 0 1 1 17 0 8.5 8.5 0 1 1-17 0M5 10a5 5 0 1 0 10 0 5 5 0 1 0-10 0" />
+            </g>
             break;
-        case "filter-sliders":
-            <path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10" /><circle cx="9" cy="6" r="2" /><circle cx="15" cy="12" r="2" /><circle cx="9" cy="18" r="2" />
-            break;
-        case "pencil":
-            <path d="m4 16 12-12a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Zm9-9 3 3M11 21h10" />
-            break;
-        case "building":
-            <rect x="4" y="3" width="16" height="18" rx="2" /><path d="M9 21v-6h6v6M8 7h1m6 0h1M8 11h1m6 0h1" />
-            break;
-        case "window":
-            <rect x="3" y="3" width="18" height="18" rx="3" /><path d="M12 3v18M3 12h18" />
-            break;
-        case "users":
-            <circle cx="9" cy="8" r="3" /><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m3 10v-2a6 6 0 0 0-2-4.5" />
-            break;
-        case "user":
-            <circle cx="12" cy="7" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2" />
-            break;
-        case "alert-triangle":
-            <path d="m10.3 4-7.5 14A2 2 0 0 0 4.6 21h14.8a2 2 0 0 0 1.8-3l-7.5-14a1.9 1.9 0 0 0-3.4 0ZM12 9v5m0 3h.01" />
-            break;
-        case "settings":
-            <path d="m9 3-.5 2.4-2 .9-2.1-.8-2 3.5 1.7 1.7v2.6L2.4 15l2 3.5 2.1-.8 2 .9L9 21h6l.5-2.4 2-.9 2.1.8 2-3.5-1.7-1.7v-2.6L21.6 9l-2-3.5-2.1.8-2-.9L15 3H9Z" /><circle cx="12" cy="12" r="3" />
-            break;
-        case "sign-in":
-            <path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5M3 12h12m-4-4 4 4-4 4" />
-            break;
-        case "sign-out":
-            <path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M9 12h12m-4-4 4 4-4 4" />
-            break;
-        case "key":
-            <circle cx="8" cy="8" r="5" /><path d="m11.5 11.5 9 9m-4-4 2-2m-5-1 2-2" />
+        case "campus-map":
+            <g class="ic-back ic-light">
+                <path class="ic-pl" d="M2 5.5 7.5 2.7v16.6L3 21.5q-2 1-2-1.4V7.2q0-1.2 1-1.7" />
+                <path class="ic-pr" d="M16.5 4.7 21 2.5q2-1 2 1.4v12.9q0 1.2-1 1.7l-5.5 2.8Z" />
+            </g>
+            <g class="ic-face"><path class="ic-fold" d="M8.5 2.7 15.5 5v16.3L8.5 19Z" /></g>
             break;
         case "map-pin":
-            <path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" />
+            <ellipse class="ic-back ic-light" cx="12" cy="20.5" rx="5" ry="1.8" />
+            <g class="ic-face">
+                <path class="ic-fold" fill-rule="evenodd" d="M3.5 9.5a8.5 8.5 0 1 1 17 0q0 5-7.2 11a2 2 0 0 1-2.6 0q-7.2-6-7.2-11M9 9a3 3 0 1 0 6 0 3 3 0 1 0-6 0" />
+            </g>
             break;
         case "phone":
-            <path d="m8 3 2 5-3 2a14 14 0 0 0 7 7l2-3 5 2v3a2 2 0 0 1-2 2A18 18 0 0 1 3 5a2 2 0 0 1 2-2h3Z" />
+            <path class="ic-back ic-light" d="M3 3 8 5q1 10 11 11l2 5Q14 24 6 16 0 9 3 3" />
+            <g class="ic-face">
+                <path class="ic-fold" d="M2 5q0-3 4-3 2-.3 3 2l1.3 3q.8 2-1 3L6 12Q2.5 9 2 5M12 18l2-3.3q1-1.8 3-1l3 1.3q2.3 1 2 3 0 4-3 4-4-.5-7-4" />
+            </g>
             break;
         case "external":
-            <path d="M14 3h7v7m0-7L10 14M10 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-4" />
-            break;
-        case "arrow-up":
-            <path d="M12 21V3m-7 7 7-7 7 7" />
-            break;
-        case "arrow-left":
-            <path d="M21 12H3m7-7-7 7 7 7" />
+            <path class="ic-back ic-light" d="M12 3H6a4 4 0 0 0-4 4v11a4 4 0 0 0 4 4h11a4 4 0 0 0 4-4v-6h-4v5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h5Z" />
+            <g class="ic-face"><path class="ic-fold" d="M13 2h7a2 2 0 0 1 2 2v7q0 2.5-2 1L17.7 9.7l-5.8 5.8a2.4 2.4 0 0 1-3.4-3.4l5.8-5.8L12 4q-1.5-2 1-2" /></g>
             break;
         case "arrow-right":
-            <path d="M3 12h18m-7-7 7 7-7 7" />
+        case "arrow-left":
+        case "arrow-up":
+            var angle = Model switch { "arrow-left" => 180, "arrow-up" => -90, _ => 0 };
+            <rect class="ic-back ic-light" x="1.5" y="9.5" width="18" height="5" rx="2.5" transform="rotate(@angle 12 12)" />
+            <g class="ic-face">
+                <g class="ic-fold">
+                    <path transform="rotate(@angle 12 12)" d="M11 5q0-2.9 2.5-1.5l8 6.8q2 1.7 0 3.4l-8 6.8Q11 22 11 19Z" />
+                </g>
+            </g>
+            break;
+        case "pencil":
+            <g transform="rotate(40 12 12)">
+                <path class="ic-back ic-light" d="M8 5a4 4 0 0 1 8 0v12l-3 5q-1 1.5-2 0l-3-5Z" />
+                <g class="ic-face">
+                    <rect class="ic-fold" x="8" y="6" width="8" height="11.5" rx="1.5" />
+                    <path d="M10.2 20.5h3.6L13 22q-1 1.5-2 0Z" />
+                </g>
+            </g>
+            break;
+        case "building":
+            <path class="ic-back ic-light" d="M4 8h4v11H4Zm6 0h4v11h-4Zm6 0h4v11h-4Z" />
+            <g class="ic-face">
+                <rect x="2" y="18" width="20" height="4" rx="2" />
+                <path class="ic-fold" d="M2.2 6.5 10.5 2q1.5-.8 3 0l8.3 4.5Q24 9.5 20.5 9.5h-17q-3.5 0-1.3-3" />
+            </g>
+            break;
+        case "window":
+            <path class="ic-back ic-light" fill-rule="evenodd" d="M3 7h18v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm4 3v5h10v-5Z" />
+            <g class="ic-face">
+                <rect x="2" y="14" width="20" height="3.5" rx="1.75" />
+                <path class="ic-fold" d="M4 4q.6-1.5 2.5-1.5h11Q19.4 2.5 20 4l2 4q.5 3.5-3.3 3.5-2.3 0-3.4-2-1.1 2-3.3 2t-3.3-2q-1.1 2-3.4 2Q1.5 11.5 2 8Z" />
+            </g>
+            break;
+        case "users":
+        case "user":
+            var bust = Model == "users" ? "translate(-1 4) scale(.8)" : null;
+            <g class="ic-back ic-light">
+                @if (Model == "users")
+                {
+                    <circle cx="16.5" cy="6.5" r="4.3" />
+                    <path d="M10 16q0-5 6.5-5t6.5 5q0 2-2 2h-9q-2 0-2-2" />
+                }
+                <path transform="@bust" d="M2.5 19c0-5 4-8 9.5-8s9.5 3 9.5 8q0 3-3 3h-13q-3 0-3-3" />
+            </g>
+            <g class="ic-face" transform="@bust"><circle class="ic-fold" cx="12" cy="7" r="5.7" /></g>
+            break;
+        case "settings":
+            <path class="ic-back ic-light" fill-rule="evenodd" d="M10 1h4q1 0 1.5 3l2 .9Q20 3.7 20.7 5l2 3.6q.6 1.1-1.7 2.5v1.8q2.3 1.4 1.7 2.5l-2 3.6q-.7 1.3-3.2.1l-2 .9Q15 23 14 23h-4q-1 0-1.5-3l-2-.9Q4 20.3 3.3 19l-2-3.6Q.7 14.3 3 12.9v-1.8Q.7 9.7 1.3 8.6l2-3.6q.7-1.3 3.2-.1l2-.9Q9 1 10 1M8.5 12a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0" />
+            <g class="ic-face"><path class="ic-fold" fill-rule="evenodd" d="M12 4.5 19 8v8l-7 3.5L5 16V8ZM8.5 12a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0" /></g>
+            break;
+        case "filter-sliders":
+            <g class="ic-back ic-light">
+                <rect x="1.5" y="5" width="21" height="4" rx="2" />
+                <rect x="1.5" y="15" width="21" height="4" rx="2" />
+            </g>
+            <g class="ic-face"><g class="ic-fold"><circle cx="8" cy="7" r="4.5" /><circle cx="16" cy="17" r="4.5" /></g></g>
+            break;
+        case "sign-in":
+        case "sign-out":
+            <path class="ic-back ic-light" transform="@(Model == "sign-out" ? "translate(24 0) scale(-1 1)" : null)" d="M10 5q0-3 3-3h6q3 0 3 3v14q0 3-3 3h-6q-3 0-3-3Z" />
+            <g class="ic-face" transform="@(Model == "sign-out" ? "translate(6 0)" : null)">
+                <path class="ic-fold" d="M3.5 9.7H9V7q0-2.3 2-1l5.3 4.5q1.7 1.5 0 3L11 18q-2 1.3-2-1v-2.7H3.5a2.3 2.3 0 0 1 0-4.6" />
+            </g>
+            break;
+        case "key":
+            <path class="ic-back ic-light" d="M8 12 12 8l10 10q1 1.5-.5 3L20 22.5q-1 .5-2.5-1L16 20l-1 1q-1 1-2 0l-1-1q-1-1 0-2l1-1Z" />
+            <g class="ic-face"><path class="ic-fold" fill-rule="evenodd" d="M1 8.5a7.5 7.5 0 1 1 15 0 7.5 7.5 0 1 1-15 0M4.7 7a2.3 2.3 0 1 0 4.6 0 2.3 2.3 0 1 0-4.6 0" /></g>
             break;
         case "chevron-right":
-            <path d="m9 5 7 7-7 7" />
-            break;
         case "chevron-down":
-            <path d="m5 9 7 7 7-7" />
+            <g transform="@(Model == "chevron-down" ? "rotate(90 12 12)" : null)">
+                <rect class="ic-back ic-light" x="5.5" y="6.5" width="14" height="4.8" rx="2.4" transform="rotate(45 12.5 9)" />
+                <g class="ic-face"><g class="ic-fold"><rect x="5.5" y="13" width="14" height="4.8" rx="2.4" transform="rotate(-45 12.5 15.4)" /></g></g>
+            </g>
             break;
-        case "clock":
-            <circle cx="12" cy="12" r="9" /><path d="M12 6v6l4 2" />
+        case "close":
+        case "zoom-in":
+        case "zoom-out":
+            <g transform="@(Model == "close" ? "rotate(45 12 12)" : null)">
+                <rect class="ic-back ic-light" x="2" y="9.75" width="20" height="4.5" rx="2.25" />
+                <g class="ic-face">
+                    @if (Model == "zoom-out")
+                    {
+                        <rect class="ic-fold" x="2" y="9.75" width="12" height="4.5" rx="2.25" />
+                    }
+                    else
+                    {
+                        <rect class="ic-fold" x="9.75" y="2" width="4.5" height="20" rx="2.25" />
+                    }
+                </g>
+            </g>
             break;
-        case "info":
-            <circle cx="12" cy="12" r="9" /><path d="M12 11v6m0-10h.01" />
+        case "plus":
+            <rect class="ic-back ic-light" x="2" y="2" width="20" height="20" rx="6" />
+            <g class="ic-face">
+                <g class="ic-fold">
+                    <rect x="10.1" y="6" width="3.8" height="12" rx="1.9" />
+                    <rect x="6" y="10.1" width="12" height="3.8" rx="1.9" />
+                </g>
+            </g>
             break;
-        case "alert-circle":
-            <circle cx="12" cy="12" r="9" /><path d="M12 6v7m0 4h.01" />
+        case "trash":
+            <path class="ic-back ic-light" d="M4.5 8h15l-1.3 12.6q-.2 1.9-2.1 1.9H7.9q-1.9 0-2.1-1.9Z" />
+            <g class="ic-face">
+                <rect x="9" y="11" width="2.2" height="8" rx="1.1" />
+                <rect x="12.8" y="11" width="2.2" height="8" rx="1.1" />
+                <g class="ic-fold">
+                    <rect x="2.5" y="4.6" width="19" height="3.6" rx="1.8" />
+                    <rect x="9" y="1.8" width="6" height="4" rx="1.6" />
+                </g>
+            </g>
+            break;
+        case "power":
+            <path class="ic-back ic-light" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" d="M7.2 6.2a8.5 8.5 0 1 0 9.6 0" />
+            <g class="ic-face"><rect class="ic-fold" x="10.2" y="1.5" width="3.6" height="10.5" rx="1.8" /></g>
+            break;
+        case "refresh":
+            <path class="ic-back ic-light" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
+            <g class="ic-face">
+                <path class="ic-fold" d="M15.4 3.4h5a1.3 1.3 0 0 1 1.3 1.3v5q0 1.7-1.2.5l-5.6-5.6q-1.2-1.2.5-1.2Z" />
+            </g>
             break;
         case "check":
-            <path d="m4 12 5 5L20 6" />
+            <rect class="ic-back ic-light" x="1" y="12" width="13" height="5" rx="2.5" transform="rotate(45 7.5 14.5)" />
+            <g class="ic-face"><g class="ic-fold"><rect x="5.5" y="9.5" width="19" height="5" rx="2.5" transform="rotate(-48 15 12)" /></g></g>
             break;
+        case "clock":
+        case "alert-circle":
+        case "info":
+            <circle class="ic-back ic-light" cx="12" cy="12" r="10.5" />
+            <g class="ic-face">
+                @if (Model == "clock")
+                {
+                    <path class="ic-fold" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" d="M12 6v6l4 2.5" />
+                }
+                else if (Model == "info")
+                {
+                    <circle class="ic-fold" cx="12" cy="7" r="2" />
+                    <path d="M10 10h3a1 1 0 0 1 1 1v5h.5a1.5 1.5 0 0 1 0 3h-5a1.5 1.5 0 0 1 0-3h.5v-3a1.5 1.5 0 0 1 0-3" />
+                }
+                else
+                {
+                    <rect x="10" y="5" width="4" height="9" rx="2" />
+                    <circle class="ic-fold" cx="12" cy="17.5" r="2" />
+                }
+            </g>
+            break;
+        case "status-open":
         case "status-limited":
-            <circle cx="12" cy="12" r="9" /><path d="M7 12h10" />
-            break;
         case "x-circle":
-            <circle cx="12" cy="12" r="9" /><path d="m9 9 6 6m0-6-6 6" />
-            break;
         case "help-circle":
-            <circle cx="12" cy="12" r="9" /><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .8-1 1.7m0 3.5h.01" />
+            <ellipse class="ic-back ic-light" cx="12" cy="19.5" rx="9" ry="2.5" />
+            <g class="ic-face">
+                <g class="ic-fold">
+                    @switch (Model)
+                    {
+                        case "status-open":
+                            <path fill="none" stroke="currentColor" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round" d="M4 10.5 10 16 20 4.5" />
+                            break;
+                        case "status-limited":
+                            <rect x="2" y="7.5" width="20" height="5.5" rx="2.75" />
+                            break;
+                        case "x-circle":
+                            <path fill="none" stroke="currentColor" stroke-width="4.7" stroke-linecap="round" d="M6 4 18 16M6 16 18 4" />
+                            break;
+                        case "help-circle":
+                            <path d="M5 6c0-6 14-7 14 0 0 4-5 4-5 6.5h-4c0-5 4.5-4.3 4.5-6.5 0-2-5-2-5 0Q7 8 5 6" />
+                            <circle cx="12" cy="16.5" r="2.2" />
+                            break;
+                    }
+                </g>
+            </g>
+            break;
+        case "alert-triangle":
+            <ellipse class="ic-back ic-light" cx="12" cy="20" rx="9" ry="2" />
+            <g class="ic-face">
+                <path class="ic-fold" fill-rule="evenodd" d="M9.8 3.5q2.2-4 4.4 0l8 14Q24 21 20 21H4q-4 0-2.2-3.5ZM10.5 8v6h3V8Zm0 7.5v3h3v-3Z" />
+            </g>
+            break;
+        case "sound-on":
+        case "sound-off":
+            <path class="ic-back ic-light" d="M4 8h2l6-4q2-1 2 1v14q0 2-2 1l-6-4H4q-2.5 0-2.5-2.5v-3Q1.5 8 4 8" />
+            <g class="ic-face">
+                <rect x="1.5" y="8" width="6" height="8" rx="2" />
+                <g class="ic-fold" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.8">
+                    @if (Model == "sound-on")
+                    {
+                        <path d="M17 9q2 3 0 6M20 5q5 7 0 14" />
+                    }
+                    else
+                    {
+                        <path d="m17 9.5 5 5m-5 0 5-5" />
+                    }
+                </g>
+            </g>
             break;
         default:
             throw new ArgumentOutOfRangeException(nameof(Model), Model, "Unknown icon name.");

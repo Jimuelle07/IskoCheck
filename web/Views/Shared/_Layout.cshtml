@@ -58,13 +58,16 @@
                     </select>
                     @if (!string.IsNullOrEmpty(area) || controller != "Board")
                     {
-                        <button type="submit" class="btn btn-outline-brand">Search board</button>
+                        <button type="submit" class="btn btn-outline-brand">
+                            <partial name="_Icon" model='"search"' />
+                            Search board
+                        </button>
                     }
                     </div>
                 </form>
                 <a class="side-link @(string.IsNullOrEmpty(area) && controller == "Map" ? "active" : null)" asp-area="" asp-controller="Map" asp-action="Index"
                    aria-current="@(string.IsNullOrEmpty(area) && controller == "Map" ? "page" : null)" title="Campus map">
-                    <partial name="_Icon" model='"map-pin"' />
+                    <partial name="_Icon" model='"campus-map"' />
                     <span class="side-label">Campus map</span>
                 </a>
 
@@ -114,6 +117,7 @@
             </nav>
 
             <div class="side-bottom">
+                <partial name="_IconSound" model='"side"' />
                 @if (!signedIn)
                 {
                     <a class="btn btn-brand side-action" href="@studentUrl" title="@studentLabel">
@@ -148,6 +152,7 @@
                     <a class="brand" asp-area="" asp-controller="Board" asp-action="Index" aria-label="Back to status board">
                         <img src="~/img/iskocheck-logo-small.webp" asp-append-version="true" alt="" width="34" height="31" />
                     </a>
+                    <partial name="_IconSound" model='"compact"' />
                     <a class="btn btn-outline-brand btn-sm" asp-area="" asp-controller="Board" asp-action="Index">
                         <partial name="_Icon" model='"arrow-left"' />
                         Back<span class="visually-hidden"> to the status board</span>
@@ -162,9 +167,10 @@
                     <span>IskoCheck</span>
                 </a>
                 <div class="header-actions">
+                    <partial name="_IconSound" model='"compact"' />
                     <a class="btn btn-outline-brand header-map @(string.IsNullOrEmpty(area) && controller == "Map" ? "active" : null)" asp-area="" asp-controller="Map" asp-action="Index"
                        aria-current="@(string.IsNullOrEmpty(area) && controller == "Map" ? "page" : null)" title="Campus map">
-                        <partial name="_Icon" model='"map-pin"' />
+                        <partial name="_Icon" model='"campus-map"' />
                         <span class="header-map-label">Map</span>
                     </a>
                     @if (signedIn)
@@ -172,36 +178,39 @@
                         @if (isAdmin || isRep)
                         {
                             <div class="dropdown">
-                                <button class="btn btn-outline-brand dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Staff</button>
+                                <button class="btn btn-outline-brand dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Staff<partial name="_Icon" model='"chevron-down"' /></button>
                                 <ul class="dropdown-menu dropdown-menu-end">
                                     @if (isRep)
                                     {
-                                        <li><a class="dropdown-item" asp-area="Rep" asp-controller="Status" asp-action="Index">Post status</a></li>
+                                        <li><a class="dropdown-item" asp-area="Rep" asp-controller="Status" asp-action="Index"><partial name="_Icon" model='"pencil"' />Post status</a></li>
                                     }
                                     @if (isAdmin)
                                     {
-                                        <li><a class="dropdown-item @(area == "Admin" && controller == "Status" ? "active" : null)" asp-area="Admin" asp-controller="Status" asp-action="Index" aria-current="@(area == "Admin" && controller == "Status" ? "page" : null)">Update status</a></li>
-                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Offices" asp-action="Index">Offices</a></li>
-                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Windows" asp-action="Index">Windows</a></li>
-                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a></li>
-                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Suspensions" asp-action="Index">Suspensions</a></li>
-                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Settings" asp-action="Index">Settings</a></li>
+                                        <li><a class="dropdown-item @(area == "Admin" && controller == "Status" ? "active" : null)" asp-area="Admin" asp-controller="Status" asp-action="Index" aria-current="@(area == "Admin" && controller == "Status" ? "page" : null)"><partial name="_Icon" model='"pencil"' />Update status</a></li>
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Offices" asp-action="Index"><partial name="_Icon" model='"building"' />Offices</a></li>
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Windows" asp-action="Index"><partial name="_Icon" model='"window"' />Windows</a></li>
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Users" asp-action="Index"><partial name="_Icon" model='"users"' />Users</a></li>
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Suspensions" asp-action="Index"><partial name="_Icon" model='"alert-triangle"' />Suspensions</a></li>
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Settings" asp-action="Index"><partial name="_Icon" model='"settings"' />Settings</a></li>
                                         @if (Demo.Value.Enabled)
                                         {
-                                            <li><a class="dropdown-item" asp-area="Admin" asp-controller="Demo" asp-action="Index">Demo data</a></li>
+                                            <li><a class="dropdown-item" asp-area="Admin" asp-controller="Demo" asp-action="Index"><partial name="_Icon" model='"filter-sliders"' />Demo data</a></li>
                                         }
                                     }
                                 </ul>
                             </div>
                         }
                         <form method="post" asp-area="" asp-controller="Account" asp-action="Logout">
-                            <button type="submit" class="btn btn-outline-brand">Log out</button>
+                            <button type="submit" class="btn btn-outline-brand header-account">
+                                <partial name="_Icon" model='"sign-out"' />
+                                <span class="header-action-label">Log out</span>
+                            </button>
                         </form>
                     }
                     else
                     {
-                        <a class="btn btn-outline-brand btn-arrow" asp-area="" asp-controller="Account" asp-action="Login">
-                            Staff sign in
+                        <a class="btn btn-outline-brand btn-arrow header-account" asp-area="" asp-controller="Account" asp-action="Login">
+                            <span class="header-action-label">Staff sign in</span>
                             <partial name="_Icon" model='"arrow-right"' />
                         </a>
                     }
@@ -274,6 +283,7 @@
         <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true" defer></script>
     }
     <script src="~/js/site.js" asp-append-version="true" defer></script>
+    <script src="~/js/icon-fx.js" asp-append-version="true" defer></script>
     <script src="~/js/skeleton.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

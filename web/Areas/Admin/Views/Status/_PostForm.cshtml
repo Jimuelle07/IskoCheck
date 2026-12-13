@@ -24,5 +24,8 @@
         <input asp-for="CutoffReached" id="@prefix-cutoff" class="form-check-input" />
         <label for="@prefix-cutoff" class="form-check-label">Queue cut-off reached</label>
     </div>
-    <button class="btn btn-brand mb-1" type="submit">@(bulk ? "Set all windows" : "Post status")</button>
+    <button class="btn btn-brand mb-1" type="submit">
+        <partial name="_Icon" model='"pencil"' />
+        @(bulk ? "Set all windows" : "Post status")
+    </button>
 </form>

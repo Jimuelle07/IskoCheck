@@ -11,10 +11,16 @@
 
         <form method="post" asp-action="Create">
             <partial name="_WindowFields" model="Model" />
-            <button type="submit" class="btn btn-brand">Create window</button>
+            <button type="submit" class="btn btn-brand">
+                <partial name="_Icon" model='"plus"' />
+                Create window
+            </button>
         </form>
 
-        <a class="btn btn-outline-brand mt-3" asp-action="Index">Back to windows</a>
+        <a class="btn btn-outline-brand mt-3" asp-action="Index">
+            <partial name="_Icon" model='"arrow-left"' />
+            Back to windows
+        </a>
         </div>
     </div>
 </div>

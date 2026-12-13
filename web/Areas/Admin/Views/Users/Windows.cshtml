@@ -20,7 +20,10 @@
             </div>
 
             <div class="col-12">
-                <button type="submit" class="btn btn-brand w-100">Save windows</button>
+                <button type="submit" class="btn btn-brand w-100">
+                    <partial name="_Icon" model='"check"' />
+                    Save windows
+                </button>
             </div>
         </form>
 
@@ -28,7 +31,10 @@
             The rep can post only for the windows checked here. Unchecking every window leaves the account active with nothing to post to.
         </p>
 
-        <a class="btn btn-outline-brand" asp-action="Index">Back to users</a>
+        <a class="btn btn-outline-brand" asp-action="Index">
+            <partial name="_Icon" model='"arrow-left"' />
+            Back to users
+        </a>
         </div>
     </div>
 </div>

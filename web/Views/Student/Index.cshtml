@@ -29,7 +29,10 @@
             <a class="btn btn-brand" href="@returnUrl">Continue</a>
             <form action="/Student/SignOut" method="post" asp-antiforgery="true">
                 <input type="hidden" name="returnUrl" value="@returnUrl" />
-                <button class="btn btn-outline-brand" type="submit">Sign out</button>
+                <button class="btn btn-outline-brand" type="submit">
+                    <partial name="_Icon" model='"sign-out"' />
+                    Sign out
+                </button>
             </form>
         </div>
     }

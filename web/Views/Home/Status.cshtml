@@ -14,5 +14,8 @@
     <p class="kicker">Error @Model</p>
     <h1 class="section-title">@title</h1>
     <p>@body</p>
-    <a class="btn btn-brand" asp-controller="Board" asp-action="Index">Back to the board</a>
+    <a class="btn btn-brand" asp-controller="Board" asp-action="Index">
+        <partial name="_Icon" model='"arrow-left"' />
+        Back to the board
+    </a>
 </section>

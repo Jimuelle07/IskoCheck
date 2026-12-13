@@ -2,6 +2,7 @@
     const initializePicker = (picker) => {
         const offices = Array.from(picker.querySelectorAll("[data-picker-office]"));
         if (offices.length === 0) return;
+        const removeGlyph = picker.querySelector("template[data-picker-remove]").content;
 
         const officeSelect = document.createElement("select");
         officeSelect.className = "form-select";
@@ -81,7 +82,8 @@
                     badge.textContent = inactive.textContent;
                     button.append(" ", badge);
                 }
-                button.append(document.createTextNode(" ×"));
+                button.append(removeGlyph.cloneNode(true));
+                // Rebuilding the chips removes this button, so hand focus to its neighbour.
                 button.addEventListener("click", () => {
                     checkbox.checked = false;
                     update();

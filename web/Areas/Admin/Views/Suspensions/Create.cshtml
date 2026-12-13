@@ -49,11 +49,17 @@
             </div>
 
             <div class="col-12">
-                <button type="submit" class="btn btn-brand w-100">Add suspension</button>
+                <button type="submit" class="btn btn-brand w-100">
+                    <partial name="_Icon" model='"plus"' />
+                    Add suspension
+                </button>
             </div>
         </form>
 
-        <a class="btn btn-outline-brand mt-3" asp-action="Index">Back to suspensions</a>
+        <a class="btn btn-outline-brand mt-3" asp-action="Index">
+            <partial name="_Icon" model='"arrow-left"' />
+            Back to suspensions
+        </a>
         </div>
     </div>
 </div>
