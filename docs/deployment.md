@@ -204,7 +204,7 @@ Keep any run through a staging Vercel project small: projects in the same Hobby 
 
    Only when no admin exists, also set `Seed__AdminEmail` and `Seed__AdminPassword` (a strong password, not a demo password). Remove both after the first successful admin sign-in; do not restore them for routine releases.
 
-   Demo only: set `Demo__Enabled=true` to enable the admin **Demo data** page (`/Admin/Demo`), which fills the board with labelled sample statuses. Click **Randomize statuses** again if more than about 2 hours have passed before the demo. Afterwards click **Remove demo data** and set the variable back to `false` (or delete it).
+   Demo only: set `Demo__Enabled=true` to enable the admin **Demo data** page (`/Admin/Demo`), which fills the board with labelled sample statuses. After the first **Randomize statuses** click the app re-randomizes every 2 hours (`Demo__RefreshMinutes`) and whenever the instance starts, so the board stays fresh; a free instance that has spun down refreshes on its first request after waking. Afterwards click **Remove demo data** (this also stops the refresh) and set the variable back to `false` (or delete it).
 
    The blueprint sets `ASPNETCORE_ENVIRONMENT=Production`. Generate `Device__Salt` with:
 
