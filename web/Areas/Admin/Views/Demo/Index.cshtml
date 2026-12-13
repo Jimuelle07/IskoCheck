@@ -1,4 +1,5 @@
 @model IskoCheck.Web.Services.DemoCounts
+@inject IskoCheck.Web.Services.ClockService Clock
 @{
     ViewData["Title"] = "Demo data";
 }
@@ -21,7 +22,8 @@
         <div class="ic-card">
             <p>
                 Fills every active window with random official statuses (65% Open, 25% Limited, 10% Closed)
-                and student queue reports, as if the offices were open now, plus 30 days of "Was it right?"
+                and student queue reports, as if the offices were open now. A few windows stay Unconfirmed,
+                plus 30 days of "Was it right?"
                 confirmations so reliability shows a percentage. Posts are labelled "Demo data"
                 and are re-randomized automatically every 2 hours until you remove them, so the board stays fresh. Real posts are never modified.
             </p>
@@ -33,6 +35,26 @@
                 <form asp-area="Admin" asp-controller="Demo" asp-action="Clear" method="post">
                     <button type="submit" class="btn btn-outline-secondary">Remove demo data</button>
                 </form>
+            </div>
+        </div>
+
+        <div class="ic-card mt-3">
+            <h2 class="h5 fw-bold">Typhoon simulation</h2>
+            <p>Suspends every office for 1 hour and shows the official-suspension banner to everyone viewing the site.</p>
+            @if (Model.TyphoonEndsAtUtc is DateTime endsAtUtc)
+            {
+                <p>Active until @Clock.ToManila(endsAtUtc).ToString("h:mm tt") Manila</p>
+            }
+            <div class="d-flex flex-wrap gap-2">
+                <form asp-area="Admin" asp-controller="Demo" asp-action="Typhoon" method="post">
+                    <button type="submit" class="btn btn-danger">Simulate typhoon suspension</button>
+                </form>
+                @if (Model.TyphoonEndsAtUtc is not null)
+                {
+                    <form asp-area="Admin" asp-controller="Demo" asp-action="TyphoonEnd" method="post">
+                        <button type="submit" class="btn btn-outline-secondary">End simulation</button>
+                    </form>
+                }
             </div>
         </div>
     </div>
