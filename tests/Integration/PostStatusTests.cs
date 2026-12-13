@@ -53,6 +53,30 @@ public class PostStatusTests(DatabaseFixture db)
     }
 
     [Fact]
+    public async Task PostStatus_TodaysPost_PrefillsRepForm()
+    {
+        var (_, windowA, _) = await CreateOfficeWithWindowsAsync();
+        var (client, userId, _) = await SignedInClientAsync();
+        await AssignAsync(userId, windowA);
+        var token = await TokenAsync(client);
+
+        var post = await PostStatusAsync(client, token, new()
+        {
+            ["ServiceWindowId"] = windowA.ToString(),
+            ["State"] = "Open",
+            ["Note"] = "Returns ready after lunch",
+            ["CutoffReached"] = "true"
+        });
+        Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
+
+        var html = await client.GetStringAsync("/Rep");
+        Assert.Matches($@"<input(?=[^>]*id=""window-{windowA}-state-open"")(?=[^>]*checked=""checked"")[^>]*>", html);
+        Assert.Contains("value=\"Returns ready after lunch\"", html);
+        Assert.Matches($@"<input(?=[^>]*id=""window-{windowA}-cutoff"")(?=[^>]*checked=""checked"")[^>]*>", html);
+        Assert.Contains("Current: Open · posted", html);
+    }
+
+    [Fact]
     public async Task PostStatus_NoteAndCutoff_ShownOnBoard()
     {
         var (_, windowA, _) = await CreateOfficeWithWindowsAsync();

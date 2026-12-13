@@ -58,44 +58,49 @@
                         }
                     </td>
                     <td>
-                        <div class="d-flex flex-wrap gap-2">
-                            <a class="btn btn-sm btn-outline-brand" asp-controller="Status" asp-action="Office" asp-route-officeId="@o.Id">
-                                <partial name="_Icon" model='"pencil"' />
-                                Update status
-                            </a>
-                            <a class="btn btn-sm btn-outline-brand" asp-action="Edit" asp-route-id="@o.Id">
-                                <partial name="_Icon" model='"settings"' />
-                                Edit
-                            </a>
-                            <a class="btn btn-sm btn-outline-brand" asp-action="Pin" asp-route-id="@o.Id">
-                                <partial name="_Icon" model='"map-pin"' />
-                                Pin
-                            </a>
-                            @if (o.IsActive)
-                            {
-                                <form method="post" asp-action="Deactivate" asp-route-id="@o.Id" data-confirm="Deactivate @o.Name? Its windows disappear from the public board.">
-                                    <button type="submit" class="btn btn-sm btn-outline-brand">
-                                        <partial name="_Icon" model='"power"' />
-                                        Deactivate
+                        <div class="admin-actions">
+                            <div class="admin-action-group">
+                                <a class="btn btn-sm btn-outline-brand admin-action" asp-controller="Status" asp-action="Office" asp-route-officeId="@o.Id">
+                                    <partial name="_Icon" model='"pencil"' />
+                                    Update status
+                                </a>
+                                <a class="btn btn-sm btn-outline-brand admin-action" asp-action="Edit" asp-route-id="@o.Id">
+                                    <partial name="_Icon" model='"settings"' />
+                                    Edit
+                                </a>
+                                <a class="btn btn-sm btn-outline-brand admin-action" asp-action="Pin" asp-route-id="@o.Id">
+                                    <partial name="_Icon" model='"map-pin"' />
+                                    Pin
+                                </a>
+                                @if (!o.IsActive)
+                                {
+                                    <form method="post" asp-action="Reactivate" asp-route-id="@o.Id">
+                                        <button type="submit" class="btn btn-sm btn-outline-brand admin-action">
+                                            <partial name="_Icon" model='"power"' />
+                                            Reactivate
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                            <div class="admin-action-group admin-action-group--destructive">
+                                @if (o.IsActive)
+                                {
+                                    <form method="post" asp-action="Deactivate" asp-route-id="@o.Id" data-confirm="Deactivate @o.Name? Its windows disappear from the public board.">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger admin-action">
+                                            <partial name="_Icon" model='"power"' />
+                                            Deactivate
+                                        </button>
+                                    </form>
+                                }
+                                <form method="post" asp-action="Delete" asp-route-id="@o.Id" data-confirm="Delete @o.Name permanently? Its @(windowCounts[o.Id]) @(windowCounts[o.Id] == 1 ? "window" : "windows") and their status history are removed. This cannot be undone.">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger admin-action">
+                                        <partial name="_Icon" model='"trash"' />
+                                        Delete
                                     </button>
                                 </form>
-                            }
-                            else
-                            {
-                                <form method="post" asp-action="Reactivate" asp-route-id="@o.Id">
-                                    <button type="submit" class="btn btn-sm btn-outline-brand">
-                                        <partial name="_Icon" model='"power"' />
-                                        Reactivate
-                                    </button>
-                                </form>
-                            }
-                            <form method="post" asp-action="Delete" asp-route-id="@o.Id" data-confirm="Delete @o.Name permanently? Its @(windowCounts[o.Id]) @(windowCounts[o.Id] == 1 ? "window" : "windows") and their status history are removed. This cannot be undone.">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">
-                                    <partial name="_Icon" model='"trash"' />
-                                    Delete
-                                </button>
-                            </form>
+                            </div>
                         </div>
+
                     </td>
                 </tr>
             }

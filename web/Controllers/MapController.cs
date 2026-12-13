@@ -19,7 +19,7 @@ public class MapController(
 {
     //logs one MapViewed event per page load
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index([FromQuery(Name = "office")] int? officeId)
     {
         var nowUtc = time.GetUtcNow().UtcDateTime;
 
@@ -32,8 +32,21 @@ public class MapController(
         });
 
         await db.SaveChangesAsync();
-        return View();
+        var offices = await db.Offices.AsNoTracking()
+            .Where(o => o.IsActive)
+            .OrderBy(o => o.SortOrder).ThenBy(o => o.Name)
+            .Select(o => new MapOfficeOptionViewModel
+            {
+                Id = o.Id,
+                Name = o.Name,
+                Building = o.Building,
+                HasMapPin = o.Latitude.HasValue && o.Longitude.HasValue &&
+                    o.Latitude >= CampusBounds.South && o.Latitude <= CampusBounds.North &&
+                    o.Longitude >= CampusBounds.West && o.Longitude <= CampusBounds.East
+            })
+            .ToListAsync();
 
+        return View(new MapPageViewModel { OfficeId = officeId, Offices = offices });
     }
 
     // JSON for map.js: one pin per active office. Reads only; never logs usage.

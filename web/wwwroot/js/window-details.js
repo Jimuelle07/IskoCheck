@@ -1,5 +1,43 @@
 // Window details: restores the same-origin board return link, retaining the server fallback.
 (() => {
+  const turnstileError = document.getElementById('turnstile-error');
+  if (turnstileError) {
+    window.iskoTurnstileError = () => {
+      turnstileError.hidden = false;
+    };
+    document.getElementById('turnstile-retry')?.addEventListener('click', () => {
+      turnstileError.hidden = true;
+      if (window.turnstile) window.turnstile.reset();
+    });
+  }
+
+  const confirmationForm = document.querySelector('[data-confirmation-form]');
+  if (confirmationForm) {
+    const fieldset = confirmationForm.querySelector('fieldset');
+    const saving = confirmationForm.querySelector('.confirmation-saving');
+    const buttons = confirmationForm.querySelectorAll('button[type="submit"]');
+
+    confirmationForm.addEventListener('submit', event => {
+      if (confirmationForm.dataset.submitting === 'true') {
+        event.preventDefault();
+        return;
+      }
+
+      confirmationForm.dataset.submitting = 'true';
+      fieldset.setAttribute('aria-busy', 'true');
+      saving.textContent = 'Saving your answer…';
+      saving.hidden = false;
+      buttons.forEach(button => button.setAttribute('aria-disabled', 'true'));
+    });
+
+    window.addEventListener('pageshow', () => {
+      delete confirmationForm.dataset.submitting;
+      fieldset.removeAttribute('aria-busy');
+      saving.hidden = true;
+      buttons.forEach(button => button.removeAttribute('aria-disabled'));
+    });
+  }
+
   const report = document.getElementById('live-student-report');
   if (report) {
     const windowId = Number(report.dataset.windowId);

@@ -1,3 +1,4 @@
+using System.Globalization;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
@@ -17,7 +18,8 @@ public class StatusController(
     AppDbContext db,
     UserManager<ApplicationUser> users,
     WindowStatusLoader statuses,
-    StatusPostingService posting) : Controller
+    StatusPostingService posting,
+    ClockService clock) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index()
@@ -46,7 +48,35 @@ public class StatusController(
             .Where(w => w.OfficeId == officeId && w.IsActive)
             .OrderBy(w => w.SortOrder).ThenBy(w => w.Name).ToListAsync();
         var snapshot = await statuses.LoadAsync(windows);
-        return View(new OfficeStatusViewModel { Office = office, Windows = snapshot.Windows });
+        var windowIds = windows.Select(window => window.Id).ToArray();
+        var today = clock.Today();
+        var todayPosts = await db.OfficeStatuses.AsNoTracking()
+            .Where(status => windowIds.Contains(status.ServiceWindowId) && status.ServiceDate == today)
+            .OrderByDescending(status => status.PostedAtUtc)
+            .ThenByDescending(status => status.Id)
+            .ToListAsync();
+        var latestByWindow = new Dictionary<int, OfficeStatus>();
+        foreach (var post in todayPosts)
+        {
+            latestByWindow.TryAdd(post.ServiceWindowId, post);
+        }
+
+        var todayForms = windows.ToDictionary(window => window.Id, window =>
+        {
+            var post = latestByWindow.GetValueOrDefault(window.Id);
+            return new PostStatusInputModel
+            {
+                ServiceWindowId = window.Id,
+                State = post?.State,
+                Note = post?.Note,
+                CutoffReached = post?.CutoffReached ?? false,
+                CurrentStatusText = post is null
+                    ? "No post yet today"
+                    : $"Current: {post.State} · posted {clock.ToManila(post.PostedAtUtc).ToString("h:mm tt", CultureInfo.InvariantCulture)}"
+            };
+        });
+
+        return View(new OfficeStatusViewModel { Office = office, Windows = snapshot.Windows, TodayForms = todayForms });
     }
 
     [HttpPost("{officeId:int}/All"), ValidateAntiForgeryToken]

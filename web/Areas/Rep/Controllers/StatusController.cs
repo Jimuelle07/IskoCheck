@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.Globalization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -18,15 +19,18 @@ public class StatusController : Controller
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _db;
     private readonly StatusPostingService _posting;
+    private readonly ClockService _clock;
 
     public StatusController(
         UserManager<ApplicationUser> userManager,
         AppDbContext db,
-        StatusPostingService posting)
+        StatusPostingService posting,
+        ClockService clock)
     {
         _userManager = userManager;
         _db = db;
         _posting = posting;
+        _clock = clock;
     }
 
     [HttpGet("")]
@@ -55,6 +59,34 @@ public class StatusController : Controller
                 OfficeName = a.ServiceWindow.Office!.Name
             })
             .ToListAsync();
+
+        var windowIds = cards.Select(card => card.WindowId).ToArray();
+        var today = _clock.Today();
+        var todayPosts = await _db.OfficeStatuses.AsNoTracking()
+            .Where(status => windowIds.Contains(status.ServiceWindowId) && status.ServiceDate == today)
+            .OrderByDescending(status => status.PostedAtUtc)
+            .ThenByDescending(status => status.Id)
+            .ToListAsync();
+        var latestByWindow = new Dictionary<int, OfficeStatus>();
+        foreach (var post in todayPosts)
+        {
+            latestByWindow.TryAdd(post.ServiceWindowId, post);
+        }
+
+        foreach (var card in cards)
+        {
+            var post = latestByWindow.GetValueOrDefault(card.WindowId);
+            card.PostForm = new PostStatusInputModel
+            {
+                ServiceWindowId = card.WindowId,
+                State = post?.State,
+                Note = post?.Note,
+                CutoffReached = post?.CutoffReached ?? false,
+                CurrentStatusText = post is null
+                    ? "No post yet today"
+                    : $"Current: {post.State} · posted {_clock.ToManila(post.PostedAtUtc).ToString("h:mm tt", CultureInfo.InvariantCulture)}"
+            };
+        }
 
         return View(cards);
     }

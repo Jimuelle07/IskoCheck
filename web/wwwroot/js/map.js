@@ -10,6 +10,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const panelBoardLink = document.getElementById("map-panel-board-link");
     const panelCards = document.getElementById("map-panel-cards");
     const panelClose = document.getElementById("map-panel-close");
+    const officeSearch = document.getElementById("map-office-search");
+    const officeSearchStatus = document.getElementById("map-office-search-status");
     if (!mapContainer || !panel || !panelHeading) return;
     const panelBackLabel = panelBack.querySelector(".map-panel__back-label");
     const boardLinkChevron = panelBoardLink.querySelector("svg");
@@ -56,6 +58,8 @@ document.addEventListener("DOMContentLoaded", () => {
     let selectedGroupKey = null;
     let selectedOfficeId = null;
     let selectedMarker = null;
+    let officeGroups = new Map();
+    let officeMarkers = new Map();
     let cardsRequestId = 0;
     let debounceTimer = null;
     let inFlight = false;
@@ -93,6 +97,14 @@ document.addEventListener("DOMContentLoaded", () => {
     function invalidateMap() {
         requestAnimationFrame(() => map.invalidateSize({ pan: false }));
     }
+    function focusPanelHeading() {
+        panelHeading.focus();
+        if (window.matchMedia("(max-width: 991.98px)").matches) {
+            const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            panel.scrollIntoView({ block: "nearest", behavior: reducedMotion ? "auto" : "smooth" });
+        }
+    }
+
 
     function closePanel(returnFocus = true) {
         if (panel.hidden) return;
@@ -218,6 +230,8 @@ document.addEventListener("DOMContentLoaded", () => {
         panelBuilding.textContent = building;
         panelBuilding.hidden = !building;
         panelHeading.textContent = pin.name || "Office";
+        if (officeSearch) officeSearch.value = String(pin.officeId);
+        if (officeSearchStatus) officeSearchStatus.textContent = "";
         panelOffices.hidden = true;
         panelOffices.replaceChildren();
         panelBack.hidden = !multiple;
@@ -236,7 +250,7 @@ document.addEventListener("DOMContentLoaded", () => {
         panelCards.replaceChildren();
         renderOffice(office, group, true);
         panel.scrollTop = 0;
-        panelHeading.focus();
+        focusPanelHeading();
     }
 
     let currentGroup = null;
@@ -260,6 +274,8 @@ document.addEventListener("DOMContentLoaded", () => {
         panel.hidden = false;
         panel.scrollTop = 0;
         panelCards.replaceChildren();
+        if (officeSearch) officeSearch.value = "";
+        if (officeSearchStatus) officeSearchStatus.textContent = "";
         if (group.offices.length > 1) {
             selectedOfficeId = null;
             cardsRequestId++;
@@ -269,7 +285,36 @@ document.addEventListener("DOMContentLoaded", () => {
             renderOffice(group.offices[0], group, true);
         }
         invalidateMap();
-        panelHeading.focus();
+        focusPanelHeading();
+    }
+
+    function showUnpinnedOffice(option) {
+        const officeName = option.textContent.trim();
+        const building = option.dataset.building || "";
+        selectedGroupKey = null;
+        selectedOfficeId = Number(option.value);
+        selectedMarker = null;
+        currentGroup = null;
+        cardsRequestId++;
+        markers.eachLayer((marker) => marker.setIcon(createPinIcon(marker._mapPinState, false, marker._mapPinCount)));
+        panel.hidden = false;
+        panel.scrollTop = 0;
+        panelBuilding.textContent = building;
+        panelBuilding.hidden = !building;
+        panelHeading.textContent = officeName;
+        panelBack.hidden = true;
+        panelOffices.hidden = true;
+        panelOffices.replaceChildren();
+        panelCards.hidden = false;
+        const message = document.createElement("p");
+        message.className = "map-panel__no-pin";
+        message.textContent = `${officeName} has no map pin yet${building ? ` · ${building}` : ""}.`;
+        panelCards.replaceChildren(message);
+        panelBoardLink.hidden = false;
+        panelBoardLink.href = `/?q=${encodeURIComponent(officeName)}`;
+        if (officeSearchStatus) officeSearchStatus.textContent = message.textContent;
+        invalidateMap();
+        focusPanelHeading();
     }
 
     function updateSuspensionBanner(pins) {
@@ -325,8 +370,11 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         let activeGroup = null;
+        officeGroups = new Map();
+        officeMarkers = new Map();
         markers.clearLayers();
         groups.forEach((group) => {
+            group.offices.forEach((office) => officeGroups.set(Number(office.officeId), group));
             const officeCount = group.offices.length;
             const officeNames = group.offices.map((pin) => pin.name).filter(Boolean).join(", ") || "Campus office";
             const accessibleName = officeCount > 1 ? `${officeNames} (${officeCount} offices)` : officeNames;
@@ -337,6 +385,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }).addTo(markers);
             marker._mapPinState = group.state;
             marker._mapPinCount = officeCount;
+            group.offices.forEach((office) => officeMarkers.set(Number(office.officeId), marker));
             if (group.key === selectedGroupKey) {
                 activeGroup = group;
                 selectedMarker = marker;
@@ -346,9 +395,22 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (event.key === "Enter" && !event.repeat) selectGroup(group, marker);
             });
         });
+
+        const requestedOfficeId = Number(mapContainer.dataset.officeId);
+        if (selectedGroupKey == null && requestedOfficeId && officeSearch && !mapContainer.dataset.requestedOfficeHandled) {
+            mapContainer.dataset.requestedOfficeHandled = "true";
+            officeSearch.value = String(requestedOfficeId);
+            const option = officeSearch.selectedOptions[0];
+            if (!option || option.value !== String(requestedOfficeId)) {
+                if (officeSearchStatus) officeSearchStatus.textContent = "This office is not available on the map.";
+            } else {
+                selectSearchedOffice(option);
+            }
+            return;
+        }
         if (selectedGroupKey == null) return;
         const activeOffice = activeGroup && selectedOfficeId != null
-            ? activeGroup.offices.find((pin) => pin.officeId === selectedOfficeId) : null;
+            ? activeGroup.offices.find((pin) => Number(pin.officeId) === Number(selectedOfficeId)) : null;
         if (!activeGroup || (selectedOfficeId != null && !activeOffice)) {
             closePanel(false);
             return;
@@ -362,6 +424,32 @@ document.addEventListener("DOMContentLoaded", () => {
         const row = renderBuilding(activeGroup, focusedRow ? Number(focusedRow.dataset.officeId) : null);
         if (focusedRow && row) row.focus();
     }
+
+    function selectSearchedOffice(option) {
+        if (!option || !option.value) return;
+        const officeId = Number(option.value);
+        const group = officeGroups.get(officeId);
+        const marker = officeMarkers.get(officeId);
+        if (!group || !marker) {
+            showUnpinnedOffice(option);
+            return;
+        }
+        map.setView([group.lat, group.lng], Math.max(map.getZoom(), 17), { animate: false });
+        selectGroup(group, marker);
+        if (group.offices.length > 1) {
+            const office = group.offices.find((pin) => Number(pin.officeId) === officeId);
+            if (office) openOffice(office, group);
+        }
+    }
+
+    officeSearch?.addEventListener("change", () => {
+        const option = officeSearch.selectedOptions[0];
+        if (option?.value) selectSearchedOffice(option);
+        else {
+            if (officeSearchStatus) officeSearchStatus.textContent = "";
+            closePanel(false);
+        }
+    });
 
     function setBackstop(connected) {
         clearInterval(backstopTimer);

@@ -69,6 +69,7 @@ public class BoardController : Controller
         if (office is null) return NotFound();
 
         var windows = await _db.ServiceWindows.AsNoTracking()
+            .Include(w => w.Office)
             .Where(w => w.OfficeId == id && w.IsActive)
             .OrderBy(w => w.SortOrder).ThenBy(w => w.Name)
             .ToListAsync();
@@ -137,7 +138,9 @@ public class BoardController : Controller
                 }).ToList())
             {
                 Id = office.Id,
-                Building = string.IsNullOrWhiteSpace(office.Building) ? null : office.Building.Trim()
+                Building = string.IsNullOrWhiteSpace(office.Building) ? null : office.Building.Trim(),
+                Kind = office.Kind,
+                HasMapPin = office.Latitude.HasValue && office.Longitude.HasValue
             }).ToList()
         };
     }
