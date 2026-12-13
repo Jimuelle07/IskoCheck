@@ -35,11 +35,20 @@ document.addEventListener("DOMContentLoaded", () => {
     map.fitBounds(bounds);
     lockToCampus();
     map.on("resize", lockToCampus);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-        attribution: "© OpenStreetMap contributors © CARTO",
+    const osmAttribution = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
+    const cartoLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+        attribution: `${osmAttribution} © CARTO`,
         subdomains: "abcd",
         maxZoom: 19
-    }).addTo(map);
+    });
+    cartoLayer.once("tileerror", () => {
+        cartoLayer.remove();
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: osmAttribution,
+            maxZoom: 19
+        }).addTo(map);
+    });
+    cartoLayer.addTo(map);
 
     const pinClassByState = {
         Open: "map-pin--open", Limited: "map-pin--limited", Closed: "map-pin--closed",
