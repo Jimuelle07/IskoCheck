@@ -81,7 +81,7 @@
     const lines = [
       cardText('.card-explanation'),
       cardText('.window-meta'),
-      `Student queue: ${queue}`,
+      queue && `Student queue: ${queue}`,
       cardText('.student-conflict')
     ];
     for (const value of lines) {
