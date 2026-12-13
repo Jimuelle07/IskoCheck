@@ -293,7 +293,7 @@ public class WindowController : Controller
             WindowId = window.Id,
             WindowName = window.Name,
             OfficeName = window.Office.Name,
-            WindowDescription = window.Description,
+            WindowDescription = WindowDescriptionText.ForPublic(window.Description),
             Status = status,
             ReliabilityText = ReliabilityService.Compute(confirmations, window.OfficeId, today),
             Matched = myConfirmation,

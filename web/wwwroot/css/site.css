@@ -3660,3 +3660,65 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* ---------- Student account page ---------- */
+.student-account-page {
+  width: min(100% - 2rem, 30rem);
+  margin: 2rem auto;
+  padding: clamp(1.25rem, 5vw, 2rem);
+}
+
+.student-account-page .kicker {
+  margin-bottom: .45rem;
+}
+
+.student-account-page h1 {
+  margin-bottom: .5rem;
+  color: var(--ic-maroon);
+}
+
+.student-account-lead {
+  margin-bottom: 1.25rem;
+  color: var(--ic-muted);
+}
+
+.student-account-divider {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin: 1.25rem 0;
+  color: var(--ic-muted);
+  font-size: .875rem;
+}
+
+.student-account-divider::before,
+.student-account-divider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--ic-border);
+  content: "";
+}
+
+.student-account-page .btn {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.student-account-helper {
+  margin: .65rem 0 1rem;
+  color: var(--ic-muted);
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+.student-account-page .student-privacy-notice {
+  margin-top: 1.25rem;
+}
+
+.student-account-link {
+  align-self: center;
+  color: var(--ic-maroon);
+  text-decoration: underline;
+  text-underline-offset: .12em;
+}
