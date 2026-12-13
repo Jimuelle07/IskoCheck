@@ -6,6 +6,9 @@ namespace IskoCheck.Web.Controllers;
 
 public class HomeController : Controller
 {
+    [HttpGet("/Privacy")]
+    public IActionResult Privacy() => View();
+
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {

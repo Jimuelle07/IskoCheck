@@ -82,7 +82,9 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
             e.HasOne(x => x.ServiceWindow).WithMany().HasForeignKey(x => x.ServiceWindowId);
             // char(64): fixed-length ASCII hex, so non-Unicode.
             e.Property(x => x.DeviceHash).HasMaxLength(64).IsFixedLength().IsUnicode(false).IsRequired();
+            e.Property(x => x.StudentHash).HasMaxLength(64);
             e.HasIndex(x => new { x.ServiceWindowId, x.CreatedAtUtc }).IsDescending(false, true);
+            e.HasIndex(x => new { x.StudentHash, x.ServiceWindowId, x.CreatedAtUtc });
         });
 
         builder.Entity<Confirmation>(e =>

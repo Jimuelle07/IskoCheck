@@ -1,0 +1,69 @@
+@{
+    ViewData["Title"] = "Privacy Notice";
+}
+
+<main class="privacy-page" aria-labelledby="privacy-heading">
+    <header class="privacy-header">
+        <p class="kicker">Your information</p>
+        <h1 id="privacy-heading" class="section-title">Privacy Notice</h1>
+        <p class="privacy-lead">IskoCheck works without an account. If you sign in to report again, we keep only a scrambled ID, never your name or email.</p>
+        <p class="privacy-updated">Last updated: December 13, 2026</p>
+    </header>
+
+    <aside class="privacy-glance" aria-label="Privacy at a glance">
+        <ul>
+            <li><partial name="_Icon" model='"check"' /> <span>No name, email, photo or password stored</span></li>
+            <li><partial name="_Icon" model='"check"' /> <span>Sign-in only after your first report each day</span></li>
+            <li><partial name="_Icon" model='"check"' /> <span>Sign out anytime</span></li>
+            <li><partial name="_Icon" model='"check"' /> <span>Deleted after 3 months</span></li>
+        </ul>
+    </aside>
+
+    <div class="privacy-grid">
+        <section class="ic-card privacy-card" aria-labelledby="privacy-who">
+            <h2 id="privacy-who" class="privacy-card-title"><partial name="_Icon" model='"building"' />Who we are</h2>
+            <p>IskoCheck is a student project for PUP Sta. Mesa. It is not an official PUP service.</p>
+        </section>
+
+        <section class="ic-card privacy-card" aria-labelledby="privacy-collect">
+            <h2 id="privacy-collect" class="privacy-card-title"><partial name="_Icon" model='"user"' />What we collect</h2>
+            <ul>
+                <li>Queue reports: the window, queue level, and time.</li>
+                <li>A random device cookie, stored only as a salted hash.</li>
+                <li>If you sign in with Google, a salted hash of your Google account ID.</li>
+            </ul>
+            <p class="privacy-subheading">What we never collect</p>
+            <ul>
+                <li>Your name, email address, photo, or password.</li>
+            </ul>
+            <p>Cloudflare Turnstile checks that a real person is reporting; see <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare’s privacy policy</a>.</p>
+        </section>
+
+        <section class="ic-card privacy-card" aria-labelledby="privacy-why">
+            <h2 id="privacy-why" class="privacy-card-title"><partial name="_Icon" model='"info"' />Why we use it</h2>
+            <p>We use this information to show the live queue and stop spam or duplicate reports.</p>
+        </section>
+
+        <section class="ic-card privacy-card" aria-labelledby="privacy-retention">
+            <h2 id="privacy-retention" class="privacy-card-title"><partial name="_Icon" model='"clock"' />How long we keep it</h2>
+            <p>Queue reports, answers, and the scrambled device and Google IDs attached to them are deleted automatically after 3 months. The sign-in cookie lasts up to 30 days, and you can sign out anytime on a window page.</p>
+        </section>
+
+        <section class="ic-card privacy-card" aria-labelledby="privacy-rights">
+            <h2 id="privacy-rights" class="privacy-card-title"><partial name="_Icon" model='"check"' />Your rights (DPA 2012)</h2>
+            <p>Under the Data Privacy Act of 2012 (RA 10173), you may:</p>
+            <ul>
+                <li>Be informed;</li>
+                <li>Access your information;</li>
+                <li>Object to its use;</li>
+                <li>Request erasure or blocking; and</li>
+                <li>File a complaint with the <a href="https://privacy.gov.ph" target="_blank" rel="noopener noreferrer">National Privacy Commission</a>.</li>
+            </ul>
+        </section>
+
+        <section class="ic-card privacy-card" aria-labelledby="privacy-contact">
+            <h2 id="privacy-contact" class="privacy-card-title"><partial name="_Icon" model='"phone"' />Contact</h2>
+            <p>For access, correction, or deletion requests, email <a href="mailto:patronjimuelle26@gmail.com">patronjimuelle26@gmail.com</a>. Please don't post privacy requests publicly.</p>
+        </section>
+    </div>
+</main>

@@ -11,5 +11,7 @@ public class QueueReport
     // 64-char hex SHA-256 of the ic_did cookie plus salt; never the raw cookie or an IP (D8).
     public string DeviceHash { get; set; } = string.Empty;
 
+    public string? StudentHash { get; set; }
+
     public ServiceWindow? ServiceWindow { get; set; }
 }

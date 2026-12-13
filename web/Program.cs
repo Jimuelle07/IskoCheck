@@ -15,8 +15,38 @@ using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.OutputCaching;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.Google;
+using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var requiredReportAuthSettings = new[]
+{
+    "Google:ClientId",
+    "Google:ClientSecret",
+    "Turnstile:SiteKey",
+    "Turnstile:SecretKey"
+};
+if (builder.Environment.IsProduction())
+{
+    var missing = requiredReportAuthSettings
+        .Where(key => string.IsNullOrWhiteSpace(builder.Configuration[key]))
+        .ToArray();
+    if (missing.Length > 0)
+    {
+        throw new InvalidOperationException(
+            $"Missing required production configuration key(s): {string.Join(", ", missing)}");
+    }
+}
+else if (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"))
+{
+    if (string.IsNullOrWhiteSpace(builder.Configuration["Turnstile:SiteKey"]))
+        builder.Configuration["Turnstile:SiteKey"] = TurnstileOptions.TestSiteKey;
+    if (string.IsNullOrWhiteSpace(builder.Configuration["Turnstile:SecretKey"]))
+        builder.Configuration["Turnstile:SecretKey"] = TurnstileOptions.TestSecretKey;
+}
 
 // Render (behind the Vercel rewrite) terminates TLS in front of the single instance.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -57,6 +87,71 @@ builder.Services.AddDataProtection()
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
     .AddEntityFrameworkStores<AppDbContext>();
 
+var turnstileOptions = new TurnstileOptions
+{
+    SiteKey = builder.Configuration["Turnstile:SiteKey"] ?? string.Empty,
+    SecretKey = builder.Configuration["Turnstile:SecretKey"] ?? string.Empty
+};
+builder.Services.Configure<TurnstileOptions>(options =>
+{
+    options.SiteKey = turnstileOptions.SiteKey;
+    options.SecretKey = turnstileOptions.SecretKey;
+});
+builder.Services.AddSingleton(serviceProvider =>
+{
+    var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+    return new StudentAuthOptions
+    {
+        GoogleEnabled = !string.IsNullOrWhiteSpace(configuration["Google:ClientId"])
+            && !string.IsNullOrWhiteSpace(configuration["Google:ClientSecret"])
+    };
+});
+builder.Services.AddHttpClient(TurnstileVerifier.HttpClientName);
+
+builder.Services.AddAuthentication()
+    .AddCookie("Student", options =>
+    {
+        options.Cookie.Name = "ic_student";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.ExpireTimeSpan = TimeSpan.FromDays(30);
+        options.SlidingExpiration = true;
+    })
+    .AddGoogle("Google", options =>
+    {
+        options.SignInScheme = "Student";
+        options.CallbackPath = "/signin-google";
+        options.Scope.Clear();
+        options.Scope.Add("openid");
+        options.Events.OnCreatingTicket = context =>
+        {
+            var subject = context.User.TryGetProperty("sub", out var sub)
+                ? sub.GetString()
+                : context.Principal?.FindFirst("sub")?.Value
+                    ?? context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(subject))
+                throw new InvalidOperationException("Google did not return an OpenID subject.");
+
+            var hasher = context.HttpContext.RequestServices.GetRequiredService<DeviceHasher>();
+            context.Principal = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim("student", hasher.HashStudent(subject))],
+                "Student"));
+            return Task.CompletedTask;
+        };
+    });
+builder.Services.AddSingleton<IConfigureOptions<GoogleOptions>>(serviceProvider =>
+{
+    var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+    return new ConfigureNamedOptions<GoogleOptions>("Google", options =>
+    {
+        // GoogleOptions validates these even when sign-in is disabled; the controller
+        // prevents challenges until real credentials are configured.
+        options.ClientId = configuration["Google:ClientId"] ?? "unconfigured";
+        options.ClientSecret = configuration["Google:ClientSecret"] ?? "unconfigured";
+    });
+});
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.AccessDeniedPath = "/Account/AccessDenied";
@@ -92,10 +187,14 @@ builder.Services.AddScoped<WindowStatusLoader>();
 builder.Services.AddScoped<StatusPostingService>();
 builder.Services.AddScoped<MetricsService>();
 builder.Services.Configure<DemoOptions>(builder.Configuration.GetSection(DemoOptions.SectionName));
+builder.Services.AddHostedService<DataRetentionService>();
 builder.Services.AddScoped<DemoDataService>();
 builder.Services.AddHostedService<DemoRefreshService>();
 
 builder.Services.AddSingleton<DeviceHasher>();
+builder.Services.AddHttpClient("turnstile", client =>
+    client.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddScoped<TurnstileVerifier>();
 
 builder.Services.Configure<SuspensionsOptions>(
     builder.Configuration.GetSection(SuspensionsOptions.SectionName));

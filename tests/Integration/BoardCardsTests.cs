@@ -203,7 +203,8 @@ public class BoardCardsTests(DatabaseFixture db)
         client.PostAsync($"/Window/{windowId}/QueueReport", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["QueueLevel"] = level,
-            [AntiforgeryHelper.FieldName] = token
+            [AntiforgeryHelper.FieldName] = token,
+            ["cf-turnstile-response"] = "test-token"
         }));
 
     private HttpClient NewClient() =>

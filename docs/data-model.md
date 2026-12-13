@@ -189,8 +189,10 @@ Official posts are append-only during normal posting: reps and admins insert row
 | `CreatedAtUtc` | `timestamptz` | UTC |
 | `ServiceDate` | `date` | Manila service day |
 | `DeviceHash` | `character(64)` | Hex SHA-256; no raw cookie, no IP |
+| `StudentHash` | `character varying(64)` | Nullable; salted SHA-256 of Google account ID |
 
-Rate rule: one per window per device per 15 minutes, enforced before insert.
+Rate rules: the first queue report per device each Manila service day is anonymous; any further report that day, in any window, requires Google sign-in. A signed-in account may report in each window at most once per 5 minutes. Cloudflare Turnstile is checked on every report.
+Queue reports and their attached `DeviceHash` and `StudentHash` are automatically deleted after 90 days by the daily `DataRetentionService`.
 
 ### Confirmation
 
@@ -203,7 +205,7 @@ Rate rule: one per window per device per 15 minutes, enforced before insert.
 | `CreatedAtUtc` | `timestamptz` | UTC |
 | `DeviceHash` | `character(64)` | Hex SHA-256 |
 
-Unique `(ServiceWindowId, ServiceDate, DeviceHash)` — one confirmation per window per device per service day. Reliability aggregates these per office over 30 service days.
+Unique `(ServiceWindowId, ServiceDate, DeviceHash)` — one confirmation per window per device per service day. Reliability aggregates these per office over 30 service days; automatic deletion after 90 days limits retained reliability data to the last three months.
 
 ### Suspension
 
@@ -244,6 +246,8 @@ Add-only official suspension record.
 | `DeviceHash` | `character(64)` | Hex SHA-256 |
 | `ServiceDate` | `date` | Manila service day |
 | `CreatedAtUtc` | `timestamptz` | UTC |
+
+Usage events are automatically deleted after 90 days by the daily `DataRetentionService`. Metrics and reliability only cover data retained from the last three months.
 
 ### ApplicationUser (Identity)
 
@@ -288,7 +292,8 @@ Identity also creates `AspNetRoles` and `AspNetUserRoles`; role names are exactl
 | `ServiceWindow` | Unique `(OfficeId, Name)` | Window names unique inside an office |
 | `RepWindowAssignment` | PK `(UserId, ServiceWindowId)` | One assignment row per pair |
 | `OfficeStatus` | `(ServiceWindowId, PostedAtUtc DESC)` | Latest-post lookup on every board and detail request |
-| `QueueReport` | `(ServiceWindowId, CreatedAtUtc DESC)` | Latest report plus 15-minute rate check |
+| `QueueReport` | `(ServiceWindowId, CreatedAtUtc DESC)` | Latest report lookup |
+| `QueueReport` | `(StudentHash, ServiceWindowId, CreatedAtUtc)` | Signed-in account rate check |
 | `Confirmation` | Unique `(ServiceWindowId, ServiceDate, DeviceHash)` | One confirmation per device per window per day; backs the 30-day reliability query |
 | `Suspension` | Unique `ExternalId` | Duplicate ingest is skipped |
 | `UsageEvent` | `(Type, ServiceDate)` | Weekly metrics aggregation |

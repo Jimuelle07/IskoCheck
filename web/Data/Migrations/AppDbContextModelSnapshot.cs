@@ -248,10 +248,16 @@ namespace IskoCheck.Web.Data.Migrations
                     b.Property<int>("ServiceWindowId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("StudentHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ServiceWindowId", "CreatedAtUtc")
                         .IsDescending(false, true);
+
+                    b.HasIndex("StudentHash", "ServiceWindowId", "CreatedAtUtc");
 
                     b.ToTable("QueueReports");
                 });

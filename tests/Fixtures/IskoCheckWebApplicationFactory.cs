@@ -1,4 +1,5 @@
-﻿using IskoCheck.Web.Services.Suspensions;
+﻿using System.Net;
+using IskoCheck.Web.Services.Suspensions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -39,6 +40,18 @@ public class IskoCheckWebApplicationFactory : WebApplicationFactory<Program>
             // 00:00 UTC = 08:00 Manila, like the old default, but in the future: the default
             // year 2000 made ic_did's 365-day expiry already past, so the test client dropped it.
             services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2099, 1, 1, 0, 0, 0, TimeSpan.Zero)));
+
+            services.AddHttpClient("turnstile")
+                .ConfigurePrimaryHttpMessageHandler(() => new TurnstileHandler());
         });
+    }
+
+    private sealed class TurnstileHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"success":true}""", System.Text.Encoding.UTF8, "application/json")
+            });
     }
 }
