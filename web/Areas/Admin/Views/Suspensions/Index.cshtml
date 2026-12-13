@@ -15,7 +15,7 @@
 
 <div class="ic-card p-0">
     <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
+    <table class="table table-hover align-middle mb-0 table-stack">
         <thead>
             <tr>
                 <th scope="col">Title</th>
@@ -31,19 +31,19 @@
             @if (Model.Count == 0)
             {
                 <tr>
-                    <td colspan="7">No suspensions yet.</td>
+                    <td colspan="7" data-label="">No suspensions yet.</td>
                 </tr>
             }
             @foreach (var s in Model)
             {
                 <tr>
-                    <td class="text-break">@s.Title</td>
-                    <td>@s.SourceKind</td>
-                    <td>@s.Type</td>
-                    <td>@s.StartsAtManila.ToString("yyyy-MM-dd HH:mm")</td>
-                    <td>@s.EndsAtManila.ToString("yyyy-MM-dd HH:mm")</td>
-                    <td>@s.Origin</td>
-                    <td><a class="btn btn-sm btn-outline-brand" href="@s.SourceUrl" target="_blank" rel="noopener noreferrer">View Source</a></td>
+                    <td class="text-break" data-label="Title">@s.Title</td>
+                    <td data-label="Source">@s.SourceKind</td>
+                    <td data-label="Type">@s.Type</td>
+                    <td data-label="Starts (Manila)">@s.StartsAtManila.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td data-label="Ends (Manila)">@s.EndsAtManila.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td data-label="Origin">@s.Origin</td>
+                    <td data-label=""><a class="btn btn-sm btn-outline-brand" href="@s.SourceUrl" target="_blank" rel="noopener noreferrer">View Source</a></td>
                 </tr>
             }
         </tbody>
