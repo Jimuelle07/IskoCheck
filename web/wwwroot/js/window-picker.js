@@ -32,6 +32,7 @@
         summary.className = "mb-3";
         const summaryHeading = document.createElement("div");
         summaryHeading.className = "fw-semibold small mb-2";
+        summaryHeading.setAttribute("aria-live", "polite");
         summary.append(summaryHeading);
         const chips = document.createElement("div");
         chips.className = "d-flex flex-wrap gap-2";
@@ -85,8 +86,11 @@
                 button.append(removeGlyph.cloneNode(true));
                 // Rebuilding the chips removes this button, so hand focus to its neighbour.
                 button.addEventListener("click", () => {
+                    const position = Array.from(chips.children).indexOf(button);
                     checkbox.checked = false;
                     update();
+                    const remaining = chips.querySelectorAll("button");
+                    (remaining[Math.min(position, remaining.length - 1)] ?? officeSelect).focus();
                 });
                 chips.append(button);
             });
