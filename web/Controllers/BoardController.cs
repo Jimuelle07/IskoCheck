@@ -80,7 +80,6 @@ public class BoardController : Controller
             WindowName = w.Window.Name,
             WindowDescription = w.Window.Description,
             OfficeHours = office.Hours ?? snapshot.DefaultOfficeHours,
-            OfficeContact = office.ContactNumber,
             Status = w.Status
         }).ToList();
         return new EtagFragmentResult(PartialView("_OfficeWindows", cards));
@@ -134,7 +133,6 @@ public class BoardController : Controller
                     WindowName = w.Window.Name,
                     WindowDescription = w.Window.Description,
                     OfficeHours = office.Hours ?? snapshot.DefaultOfficeHours,
-                    OfficeContact = office.ContactNumber,
                     Status = w.Status
                 }).ToList())
             {

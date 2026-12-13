@@ -132,7 +132,7 @@ Types are PostgreSQL types mapped by the Npgsql EF Core provider (enums stored a
 | `Kind` | `int` | `OfficeKind` |
 | `Building` | `character varying(120)` | Nullable |
 | `Hours` | `character varying(120)` | Nullable; free text shown on window cards; empty uses the Settings default |
-| `ContactNumber` | `character varying(80)` | Nullable; shown on window cards when set |
+| `ContactNumber` | `character varying(80)` | Nullable; editable in Admin → Offices; not shown on public window cards |
 | `Latitude` | `decimal(9,6)` | Nullable |
 | `Longitude` | `decimal(9,6)` | Nullable |
 | `IsActive` | `boolean` | Required; deactivation is soft |
