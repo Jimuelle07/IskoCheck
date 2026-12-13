@@ -191,6 +191,7 @@ public class AdminDemoTests(DatabaseFixture db)
 
         try
         {
+            Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Randomize")).StatusCode);
             Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Typhoon")).StatusCode);
             using (var scope = app.Services.CreateScope())
             {
@@ -199,10 +200,18 @@ public class AdminDemoTests(DatabaseFixture db)
                     s.StartsAtUtc <= now && s.EndsAtUtc > now));
                 var loader = scope.ServiceProvider.GetRequiredService<WindowStatusLoader>();
                 var snapshot = await loader.LoadAsync();
-                Assert.Equal(DisplayState.Suspended, Assert.Single(snapshot.Windows, w => w.Window.Id == first.Id).Status.State);
-                Assert.Equal(DisplayState.Suspended, Assert.Single(snapshot.Windows, w => w.Window.Id == second.Id).Status.State);
+                foreach (var id in new[] { first.Id, second.Id })
+                {
+                    var status = Assert.Single(snapshot.Windows, w => w.Window.Id == id).Status;
+                    Assert.Equal(DisplayState.Suspended, status.State);
+                    Assert.True(status.StudentReport.Hidden);
+                    Assert.False(status.StudentReport.HasRecentReport);
+                }
                 Assert.NotNull(snapshot.Banner);
             }
+            var details = await client.GetStringAsync($"/Window/{first.Id}");
+            Assert.DoesNotContain("student-reports-heading", details);
+            Assert.DoesNotContain(StudentReportView.NoRecentReportsText, await client.GetStringAsync($"/Board/Office/{first.OfficeId}"));
 
             Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "TyphoonEnd")).StatusCode);
             using (var scope = app.Services.CreateScope())
@@ -218,6 +227,7 @@ public class AdminDemoTests(DatabaseFixture db)
         finally
         {
             await PostAsync(client, "TyphoonEnd");
+            await PostAsync(client, "Clear");
         }
     }
 

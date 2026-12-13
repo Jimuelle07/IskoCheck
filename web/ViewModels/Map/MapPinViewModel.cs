@@ -29,7 +29,7 @@ public class MapWindowViewModel
     public string? Note { get; init; }
 
     /// <summary>"Long · 3 min ago · 4 reports today", or the no-recent-reports text.</summary>
-    public string StudentReport { get; init; } = string.Empty;
+    public string? StudentReport { get; init; }
 }
 
 /// <summary>The active official suspension shown on every pin while it applies.</summary>

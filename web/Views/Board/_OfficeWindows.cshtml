@@ -52,7 +52,7 @@
                         <p class="cutoff">@WindowStatusView.CutoffBadgeText</p>
                     }
                     <p class="window-meta">@detail</p>
-                    @if (!student.HasRecentReport)
+                    @if (!student.HasRecentReport && !student.Hidden)
                     {
                         <p class="student-empty">@student.Message</p>
                     }
