@@ -6,8 +6,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const panelHeading = document.getElementById("map-panel-heading");
     const panelBuilding = document.getElementById("map-panel-building");
     const panelChips = document.getElementById("map-panel-chips");
-    const panelSummary = document.getElementById("map-panel-summary");
-    const panelBar = document.getElementById("map-panel-bar");
     const panelBoardLink = document.getElementById("map-panel-board-link");
     const panelCards = document.getElementById("map-panel-cards");
     const panelClose = document.getElementById("map-panel-close");
@@ -46,13 +44,6 @@ document.addEventListener("DOMContentLoaded", () => {
         Unconfirmed: "map-pin--unconfirmed", Suspended: "map-pin--suspended"
     };
     const statePriority = { Suspended: 0, Open: 1, Limited: 2, Closed: 3, Unconfirmed: 4 };
-    const states = [
-        { key: "Open", label: "open", css: "open" },
-        { key: "Limited", label: "limited", css: "limited" },
-        { key: "Closed", label: "closed", css: "closed" },
-        { key: "Unconfirmed", label: "unconfirmed", css: "unconfirmed" },
-        { key: "Suspended", label: "suspended", css: "suspended" }
-    ];
     const markers = L.layerGroup().addTo(map);
     let selectedOfficeId = null;
     let selectedPin = null;
@@ -63,14 +54,32 @@ document.addEventListener("DOMContentLoaded", () => {
     let pending = false;
     let backstopTimer = null;
 
-    function createPinIcon(state, selected) {
+    const pinGlyphs = {
+        Open: '<path d="m12.5 21 3.2 3.2 6.8-7.2"/>',
+        Limited: '<path d="M17 16.5v7"/><circle cx="17" cy="27" r="1.35" fill="white" stroke="none"/>',
+        Closed: '<path d="m13 18 8 8m0-8-8 8"/>',
+        Unconfirmed: '<path d="M14.2 19.5a3 3 0 1 1 5.1 2.1c-1.1 1-2.3 1.5-2.3 3.4"/><circle cx="17" cy="29" r="1.35" fill="white" stroke="none"/>',
+        Suspended: '<path d="M14.5 18v9m5 0v-9"/>'
+    };
+
+    function pinSvg(state) {
+        return `<svg class="map-pin__svg" viewBox="0 0 34 44" aria-hidden="true" focusable="false"><path class="map-pin__body" d="M17 42S3 25.4 3 16.8a14 14 0 1 1 28 0C31 25.4 17 42 17 42Z"/><g class="map-pin__glyph">${pinGlyphs[state] ?? pinGlyphs.Unconfirmed}</g></svg>`;
+    }
+
+    function createPinIcon(state, selected, count = 1) {
         const statusClass = pinClassByState[state] ?? "map-pin--unconfirmed";
+        const grouped = count > 1 ? `<span class="map-pin__count" aria-hidden="true">${count}</span>` : "";
         return L.divIcon({
-            className: `map-pin ${statusClass}${selected ? " map-pin--selected" : ""}`,
-            iconSize: [30, 30],
-            iconAnchor: [15, 15]
+            className: `map-pin-wrap ${statusClass}${selected ? " map-pin--selected" : ""}`,
+            html: `<span class="map-pin-art">${pinSvg(state)}${grouped}</span>`,
+            iconSize: [44, 48],
+            iconAnchor: [22, 43]
         });
     }
+
+    document.querySelectorAll(".map-legend__pin[data-state]").forEach((pin) => {
+        pin.innerHTML = pinSvg(pin.dataset.state);
+    });
 
     function updatePanelRole() {
         const isPhone = window.matchMedia("(max-width: 991.98px)").matches;
@@ -89,7 +98,7 @@ document.addEventListener("DOMContentLoaded", () => {
         selectedOfficeId = null;
         selectedPin = null;
         selectedMarker = null;
-        markers.eachLayer((marker) => marker.setIcon(createPinIcon(marker._mapPinState, false)));
+        markers.eachLayer((marker) => marker.setIcon(createPinIcon(marker._mapPinState, false, marker._mapPinCount)));
         invalidateMap();
         if (returnFocus) mapContainer.focus();
     }
@@ -103,27 +112,6 @@ document.addEventListener("DOMContentLoaded", () => {
         invalidateMap();
     });
     updatePanelRole();
-
-    function renderSummary(pin) {
-        const counts = new Map(states.map((state) => [state.key, 0]));
-        (Array.isArray(pin.windows) ? pin.windows : []).forEach((windowInfo) => {
-            const state = counts.has(windowInfo.displayState) ? windowInfo.displayState : "Unconfirmed";
-            counts.set(state, counts.get(state) + 1);
-        });
-        const parts = [];
-        panelBar.replaceChildren();
-        states.forEach((state) => {
-            const count = counts.get(state.key);
-            if (!count) return;
-            parts.push(`${count} ${state.label}`);
-            const segment = document.createElement("span");
-            segment.className = `map-panel__bar-segment map-panel__bar-segment--${state.css}`;
-            segment.style.flexGrow = String(count);
-            segment.setAttribute("aria-hidden", "true");
-            panelBar.appendChild(segment);
-        });
-        panelSummary.textContent = parts.join(" · ") || "No active windows";
-    }
 
     function renderFallback(pin) {
         const list = document.createElement("ul");
@@ -171,7 +159,6 @@ document.addEventListener("DOMContentLoaded", () => {
         panelBuilding.textContent = building;
         panelBuilding.hidden = !building;
         panelBoardLink.href = `/?q=${encodeURIComponent(pin.name || "")}`;
-        renderSummary(pin);
         panelChips.replaceChildren();
         const hasMultiple = group.offices.length > 1;
         panelChips.hidden = !hasMultiple;
@@ -189,7 +176,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 chip.append(dot, name);
                 chip.addEventListener("click", () => {
                     selectedOfficeId = office.officeId;
-                    if (selectedMarker) selectedMarker.setIcon(createPinIcon(selectedMarker._mapPinState, true));
+                    if (selectedMarker) selectedMarker.setIcon(createPinIcon(selectedMarker._mapPinState, true, selectedMarker._mapPinCount));
                     renderPanel(office, group, true);
                 });
                 panelChips.appendChild(chip);
@@ -205,7 +192,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function selectOffice(pin, group, marker) {
         selectedOfficeId = pin.officeId;
         selectedMarker = marker;
-        selectedMarker.setIcon(createPinIcon(marker._mapPinState, true));
+        selectedMarker.setIcon(createPinIcon(marker._mapPinState, true, marker._mapPinCount));
         panel.hidden = false;
         renderPanel(pin, group, true);
         invalidateMap();
@@ -268,12 +255,16 @@ document.addEventListener("DOMContentLoaded", () => {
         let activePin = null;
         markers.clearLayers();
         groups.forEach((group) => {
+            const officeCount = group.offices.length;
+            const officeNames = group.offices.map((pin) => pin.name).filter(Boolean).join(", ") || "Campus office";
+            const accessibleName = officeCount > 1 ? `${officeNames} (${officeCount} offices)` : officeNames;
             const marker = L.marker([group.lat, group.lng], {
-                icon: createPinIcon(group.state, group.offices.some((pin) => pin.officeId === selectedOfficeId)),
-                title: group.offices.map((pin) => pin.name).filter(Boolean).join(", ") || "Campus office",
-                alt: group.offices.map((pin) => pin.name).filter(Boolean).join(", ") || "Campus office"
+                icon: createPinIcon(group.state, group.offices.some((pin) => pin.officeId === selectedOfficeId), officeCount),
+                title: accessibleName,
+                alt: accessibleName
             }).addTo(markers);
             marker._mapPinState = group.state;
+            marker._mapPinCount = officeCount;
             if (group.offices.some((pin) => pin.officeId === selectedOfficeId)) {
                 activeGroup = group;
                 activePin = group.offices.find((pin) => pin.officeId === selectedOfficeId);
