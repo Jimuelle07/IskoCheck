@@ -106,6 +106,7 @@ The references are the [EF Core MVC product catalog lab](guides/ef-core-mvc-sql-
 | `BroadcastCoalescer` | Evicts the `board` output-cache tag on writes; coalesces `windowUpdated` per window over 5 s with a trailing send. `BoardChangedAsync` immediately broadcasts structural changes and bulk posts; `SuspensionChangedAsync` signals suspension changes. |
 | `CampusBounds` | Shared office-location validation and public/admin map extent: south `14.5962`, west `121.0037`, north `14.6000`, east `121.0115` (OSM building-centroid extent plus about 45 m). |
 | `ReliabilityService` | Aggregates confirmations per office over the last 30 service days into the percentage or the "not enough" text; recomputed per request. |
+| `DataRetentionService` | Daily background service that automatically deletes `QueueReports`, `Confirmations` and `UsageEvents` older than 90 days. Metrics and reliability are limited to the last three months of retained data. |
 | `SuspensionPollingService` | `BackgroundService` on a 10-minute `PeriodicTimer` plus a startup run; fetches enabled sources, delegates classification, inserts new suspensions, broadcasts `suspensionChanged`. |
 | `SuspensionClassifier` | Decides whether a feed item is a suspension, its `Type`, its effective Manila day (including `tomorrow`/`bukas`) and its `ExternalId`. |
 | `MetricsService` | Computes Monday-start weekly pre-trip checks, office post days/ratios, median status age and decision mix. Excludes posts by users holding the `Admin` role from post-day and status-age metrics (FR-015). |
@@ -148,7 +149,7 @@ Before serving requests, Development runs `Database.MigrateAsync()`. All non-Tes
 - **Rate limiting.** The `public-post` policy covers all anonymous POST actions (queue report, confirmation, decision) keyed on `ic_did`.
 - **Login.** Identity lockout on repeated failures. The login `returnUrl` is honoured only when `Url.IsLocalUrl` is true, so no open redirect.
 - **Proxy redirects.** Identity login and access-denied challenges use relative locations, keeping users on their current host through the Vercel rewrite.
-- **Device identity.** `ic_did` is HttpOnly and SameSite=Lax. Only its salted SHA-256 (`DeviceHash`) is stored; IP addresses and raw cookie values are never persisted.
+- **Device identity.** `ic_did` is HttpOnly and SameSite=Lax. Only its salted SHA-256 (`DeviceHash`) is stored; IP addresses and raw cookie values are never persisted. Student sign-in uses cookie `ic_student` (scheme `Student`) with only the `student` claim, hex SHA-256 of `google:` + Google subject + `Device:Salt`; no name or email is stored. `QueueReport.StudentHash` is nullable and indexed with `(ServiceWindowId, CreatedAtUtc)`, alongside the 64-character salted Google-subject hash for signed-in reports.
 - **Rendering.** Feed titles and notes are written through Razor encoding only; `Html.Raw` is never used for user or feed content. Manual `SourceUrl` must be an absolute https URL and is rendered with `rel="noopener noreferrer"`.
 - **Outbound fetching.** The poller only requests URLs from `Suspensions:Sources` in configuration; no request parameter ever becomes a fetch target.
 - **Hub.** Read-only broadcast: clients send nothing and receive no data beyond an id or a change signal, so the event payloads expose nothing.
@@ -167,7 +168,11 @@ Committed `appsettings*.json` provide safe defaults. Local secrets use user-secr
 | `Suspensions:Keywords` | `appsettings.json` | Case-insensitive keyword lists for suspension, area and level terms. |
 | `Seed:AdminEmail` | user-secrets / `Seed__AdminEmail` | Bootstrap admin address; remove from production after initial setup. |
 | `Seed:AdminPassword` | user-secrets / `Seed__AdminPassword` | Bootstrap admin password; remove from production after initial setup. |
-| `Device:Salt` | user-secrets / `Device__Salt` | Salt for `DeviceHash`; Development falls back to `dev-salt` with a warning; required outside Development. |
+| `Device:Salt` | user-secrets / `Device__Salt` | Salt for device and student subject hashes; Development falls back to `dev-salt` with a warning; required outside Development. |
+| `Google:ClientId` | user-secrets / `Google__ClientId`; Render `Google__ClientId` | Google OAuth client id; required in Production, sign-in disabled when unconfigured in Development/Testing. |
+| `Google:ClientSecret` | user-secrets / `Google__ClientSecret`; Render `Google__ClientSecret` | Google OAuth client secret; required in Production, sign-in disabled when unconfigured in Development/Testing. |
+| `Turnstile:SiteKey` | user-secrets / `Turnstile__SiteKey`; Render `Turnstile__SiteKey` | Client widget site key; Development/Testing default is Cloudflare's always-pass test site key `1x00000000000000000000AA`; Production requires it. |
+| `Turnstile:SecretKey` | user-secrets / `Turnstile__SecretKey`; Render `Turnstile__SecretKey` | Server verification secret; Development/Testing default is Cloudflare's always-pass test secret `1x0000000000000000000000000000000AA`; Production requires it. |
 | `MIGRATIONS_CONNECTION` | Container environment | Direct Neon connection for the startup EF migration bundle; when unset, the entrypoint skips migrations. |
 | `ASPNETCORE_ENVIRONMENT` | Render environment | `Production` in `render.yaml`. |
 | `PORT` | Injected by Render | Non-Development app binds HTTP on `0.0.0.0` at this port. |

@@ -84,11 +84,11 @@ A normal Edge visit also returned 403 with an access challenge instead of the ar
 
 ## D8 Anonymous device identity via `ic_did` and a salted hash
 
-**Context.** Queue reports and confirmations need per-device limits (FR-009, FR-011) without accounts, and NFR privacy rules forbid storing IP addresses.
+**Context.** Queue reports and confirmations need anonymous first-use and per-device limits (FR-009, FR-011), and NFR privacy rules forbid storing IP addresses.
 
-**Decision.** `DeviceIdMiddleware` sets the cookie `ic_did` (random GUID, HttpOnly, SameSite=Lax, 365 days) when absent, and stores the value in `HttpContext.Items["ic_did"]`. What lands in the database is `DeviceHash`: hex SHA-256 of the cookie value plus the user-secret `Device:Salt` (Development falls back to `dev-salt` with a warning). Limits are one queue report per window per device per 15 minutes, one confirmation per window per device per service day, and the `public-post` rate limit of 30 POSTs per minute per device on all anonymous POST actions.
+**Decision.** `DeviceIdMiddleware` sets the cookie `ic_did` (random GUID, HttpOnly, SameSite=Lax, 365 days) when absent, and stores the value in `HttpContext.Items["ic_did"]`. What lands in the database is `DeviceHash`: hex SHA-256 of the cookie value plus the user-secret `Device:Salt` (Development falls back to `dev-salt` with a warning). The first report per device per Manila service day is anonymous; further reports that day require Google sign-in, with one report per signed-in account per window per 5 minutes (D17). Confirmations remain limited to one per window per device per service day. The `public-post` rate limit remains 30 POSTs per minute per device on anonymous POST actions.
 
-**Consequence.** No accounts and no PII, at the price of a limit that a determined user can reset by clearing the cookie. Losing the salt makes historical hashes unusable, so it is treated as a long-lived secret.
+**Consequence.** First reports remain anonymous and no names or emails are stored; anonymous device limits can be reset by clearing the cookie. Losing the salt makes historical hashes unusable, so it is treated as a long-lived secret.
 
 ## D9 Both class and work suspensions override office states
 
@@ -168,6 +168,13 @@ Rejected: Railway Free ($1 monthly credit is insufficient), Vercel redirect (exp
 
 Rejected: vercel.app on QR codes with a pre-storm fallback announcement (a late announcement takes down every project in the account), Vercel Pro (cost), separate Vercel account (still caps IskoCheck).
 
+## D17 Optional Google sign-in for repeat queue reports and Turnstile (2026-12-13)
+
+**Context.** Anonymous queue reports need a practical human check and a way to reduce repeat submissions without collecting student identity details. Full Cloudflare Bot Management is not available for the Render deployment: the `onrender.com` host cannot be proxied through Cloudflare without an owned domain.
+
+**Decision.** A device's first queue report per Manila service day remains anonymous. Further reports that day require optional Google sign-in; signed-in accounts are limited to one report per window per 5 minutes. The `ic_student` cookie (scheme `Student`) contains exactly one claim, `student`, a hex SHA-256 of `google:` + the Google subject + `Device:Salt`; no name or email is stored. Turnstile runs on every queue report and is verified server-side. Its configuration is mandatory in Production; Development and Testing use Cloudflare's always-pass test keys. OAuth requests only `openid`, uses callback `/signin-google`, and accepts local return URLs only.
+
+**Consequence.** Repeat-report controls gain an account-scoped limit while retaining anonymous first use and storing no name or email. Turnstile provides a human check without requiring a proxied custom domain. Sign-in through `iskocheck.vercel.app` may not complete because Google's registered callback targets the Render host.
 ## FSD discrepancies
 
 The following conflicts were found while writing these docs. Each is resolved as noted; the FSD document itself is not edited in this phase.

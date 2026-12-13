@@ -2723,6 +2723,153 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
   }
 }
 
+/* ---------- Student sign-in (report card) ---------- */
+.section-anchor .cf-turnstile {
+  margin: 0 auto .9rem;
+}
+
+.student-signin-footer {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--ic-border);
+}
+
+.student-signin-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: .5rem;
+}
+
+.student-google-signin {
+  order: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  width: 100%;
+  min-height: 44px;
+  padding: .55rem 1rem;
+  border: 1px solid #747775;
+  border-radius: var(--ic-radius-sm);
+  background: #fff;
+  color: #1f1f1f;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color .15s ease;
+}
+
+.student-google-signin:hover {
+  background: #f8f9fa;
+  color: #1f1f1f;
+}
+
+.student-google-signin:focus-visible {
+  outline: 3px solid rgba(123, 18, 48, .45);
+  outline-offset: 2px;
+}
+
+.student-google-logo {
+  display: block;
+  flex: 0 0 18px;
+}
+
+.student-signin-helper {
+  order: 2;
+  margin: 0;
+  color: var(--ic-muted);
+  font-size: .875rem;
+}
+
+.student-privacy-notice {
+  order: 3;
+  display: flex;
+  align-items: flex-start;
+  gap: .45rem;
+  margin: 0;
+  color: var(--ic-muted);
+  font-size: .8125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.student-privacy-notice .ic-icon {
+  flex: 0 0 1rem;
+  width: 1rem;
+  height: 1rem;
+  margin-top: .12rem;
+}
+
+.student-privacy-notice-text {
+  min-width: 0;
+}
+
+.student-privacy-notice a {
+  color: var(--ic-maroon);
+  text-decoration: underline;
+  text-underline-offset: .12em;
+}
+
+.student-signin-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+}
+
+.student-signin-status form {
+  margin: 0;
+}
+
+.student-signin-status-text {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.student-signin-indicator {
+  flex: 0 0 .55rem;
+  width: .55rem;
+  height: .55rem;
+  border-radius: 50%;
+  background: #2e7d4f;
+}
+
+.student-signout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .4rem .65rem;
+  border: 0;
+  border-radius: var(--ic-radius-sm);
+  background: transparent;
+  color: var(--ic-maroon);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .12em;
+  cursor: pointer;
+}
+
+.student-signout:hover {
+  background: var(--ic-maroon-soft);
+  color: var(--ic-maroon-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-google-signin {
+    transition: none;
+  }
+}
+
 /* ---------- Campus map & legend ---------- */
 .map-layout {
     display: flex;
@@ -3364,5 +3511,152 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
 
   .header-actions .btn {
     padding-inline: .35rem;
+  }
+}
+/* ---------- Privacy notice page ---------- */
+.privacy-page {
+  width: min(100%, 960px);
+  margin-inline: auto;
+  padding: 1.5rem 1rem 2.5rem;
+}
+
+.privacy-header {
+  max-width: 72ch;
+  margin-bottom: 1.25rem;
+}
+
+.privacy-header .section-title {
+  margin-bottom: .45rem;
+}
+
+.privacy-lead {
+  max-width: 72ch;
+  margin: 0 0 .65rem;
+  color: var(--ic-ink);
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+
+.privacy-updated {
+  margin: 0;
+  color: var(--ic-muted);
+  font-size: .875rem;
+}
+
+.privacy-glance {
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--ic-maroon-border);
+  border-radius: var(--ic-radius);
+  background: var(--ic-maroon-soft);
+}
+
+.privacy-glance ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .6rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.privacy-glance li {
+  display: flex;
+  align-items: flex-start;
+  gap: .65rem;
+  min-width: 0;
+  color: var(--ic-ink);
+  line-height: 1.5;
+}
+
+.privacy-glance .ic-icon {
+  flex: 0 0 1.2rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: .1rem;
+  color: var(--ic-maroon);
+  stroke-width: 2.25;
+}
+
+.privacy-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.privacy-card {
+  min-width: 0;
+}
+
+.privacy-card p,
+.privacy-card li {
+  max-width: 72ch;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.privacy-card > :last-child {
+  margin-bottom: 0;
+}
+
+.privacy-card ul {
+  padding-left: 1.25rem;
+}
+
+.privacy-card li + li {
+  margin-top: .35rem;
+}
+
+.privacy-card-title {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  margin: 0 0 .85rem;
+  color: var(--ic-ink);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.privacy-card-title .ic-icon {
+  flex: 0 0 1.35rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  color: var(--ic-maroon);
+}
+
+.privacy-subheading {
+  margin: 1rem 0 .4rem;
+  font-weight: 700;
+}
+
+.privacy-card a {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 576px) {
+  .privacy-glance ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px) {
+  .privacy-page {
+    padding: 2rem 1.5rem 3rem;
+  }
+
+  .privacy-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .privacy-page *,
+  .privacy-page *::before,
+  .privacy-page *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

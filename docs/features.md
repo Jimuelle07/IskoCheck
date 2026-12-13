@@ -341,7 +341,9 @@ The poller has no HTTP route; it is a hosted service. Views live in `Areas/Admin
 | `GET /Window/{id}` | `WindowController.Details` | Public; logs `WindowViewed` |
 | `POST /Window/{id}/QueueReport` | `WindowController.QueueReport` | Public, policy `public-post`, antiforgery |
 
-`Details` resolves the window status (see [F-003](#f-003-stale-status-handling)), renders the official block, the student-report block and the four-level report form, plus the confirmation form and the decision prompt. View: `Views/Window/Details.cshtml`. The report card is labelled `At the window now`; the confirmation and decision cards are labelled `After your visit`. On success `QueueReport` saves one row and broadcasts `windowUpdated(int serviceWindowId)`, then redirects back to `/Window/{id}#report` with a message in that card. Missing-choice and duplicate submissions return to the same card with a warning. An accepted report is refreshed for other visitors already viewing that window’s detail page and appears in open board and map cards without reloading those pages. Detail refresh updates the status/report display without replacing the forms, preserving their current input. These live updates use SignalR when connected, catch up after reconnect, and retain the periodic refresh fallback when SignalR is unavailable.
+`Details` resolves the window status (see [F-003](#f-003-stale-status-handling)), renders the official block, the student-report block and the four-level report form, plus the confirmation form and the decision prompt. View: `Views/Window/Details.cshtml`. The report card is labelled `At the window now`; the confirmation and decision cards are labelled `After your visit`. On success `QueueReport` saves one row and broadcasts `windowUpdated(int serviceWindowId)`, then redirects back to `/Window/{id}#report` with a message in that card. Missing-choice and rejected submissions return to the same card with a warning. An accepted report is refreshed for other visitors already viewing that window’s detail page and appears in open board and map cards without reloading those pages. Detail refresh updates the status/report display without replacing the forms, preserving their current input. These live updates use SignalR when connected, catch up after reconnect, and retain the periodic refresh fallback when SignalR is unavailable.
+
+`GET /Student/SignIn?returnUrl=...` starts Google sign-in (Challenge scheme `Google`); only local return URLs are accepted. It is unavailable (503) when Google credentials are not configured. `POST /Student/SignOut` signs out of the student cookie and requires antiforgery. The Google callback is `/signin-google` and requests only the `openid` scope. A student cookie `ic_student` (scheme `Student`) contains only the `student` claim: hex SHA-256 of `google:` + the Google subject + `Device:Salt`; no Google name or email is stored. The Vercel proxy may not complete sign-in because Google's callback targets the Render host.
 @@@:end
 
 Row fields: `ServiceWindowId`, `Level` (`Short` / `Moderate` / `Long` / `NotMoving`), `CreatedAtUtc`, `ServiceDate`, `DeviceHash`.
@@ -351,11 +353,13 @@ Row fields: `ServiceWindowId`, `Level` (`Short` / `Moderate` / `Long` / `NotMovi
 - `Middleware/DeviceIdMiddleware` sets cookie `ic_did` (random GUID, HttpOnly, SameSite=Lax, 365 days) only when absent, and stores the id in `HttpContext.Items["ic_did"]`. It runs before the rate limiter so the partition key exists even on a first-visit POST.
 - `DeviceHash` = hex SHA-256 of `ic_did` + user-secret `Device:Salt`. Development falls back to `dev-salt` and logs a warning.
 - Only the salted hash is stored: no IP address and no raw cookie value is ever persisted.
-- The cookie is not an authentication mechanism; it identifies neither the student nor the device model.
+- The cookie is not an authentication mechanism; it identifies neither the student nor the device model. A separate `ic_student` cookie can identify a Google-authenticated account for repeat-report limits; it contains only a salted hash of the Google subject, never name or email.
 
 ### Rules and edge cases
 
-- **One report per window per device per 15 minutes.** The check is `DeviceHash` + `ServiceWindowId` against the last 15 minutes of `CreatedAtUtc`. A repeat is rejected without saving and gets the TempData message `You already reported this window in the last 15 minutes.`
+- **First report is anonymous; later reports that service day require Google sign-in.** The device's first queue report on the Manila service day is allowed anonymously. Any further report that day, for any window, requires Google sign-in; it gets `You already reported today. Sign in with Google to report again.` when attempted anonymously.
+- **Signed-in repeat limit.** A signed-in account can report a given window at most once per 5 minutes. A repeat is rejected without saving and gets `You reported this window in the last 5 minutes.`
+- **Human check on every report.** Turnstile is required for all report submissions and verified server-side through named HttpClient `turnstile` at Cloudflare Siteverify using form field `cf-turnstile-response`. Missing, unsuccessful or failed verification is treated as not human and gets `Please complete the human check and try again.`
 - **Global throttle.** All anonymous POSTs use the rate-limiter policy `public-post`: fixed window of 30 POSTs per minute per `ic_did`. Exceeding it returns 429 and saves nothing.
 - **Antiforgery on every POST.** A missing or invalid token is rejected before the handler runs.
 - **Friendly error pages.** Unknown pages or windows return 404 (`We can’t find that page`); rejected forms return 400 (`That didn’t go through`), and throttled requests return 429 (`Too many tries`). Each keeps its status code and renders inside the layout with a `Back to the board` link to `/`.
@@ -377,8 +381,11 @@ Row fields: `ServiceWindowId`, `Level` (`Short` / `Moderate` / `Long` / `NotMovi
 | Report made during an active suspension | `Reported during the official suspension` |
 | Report card label | `At the window now` |
 | Successful report message | `Thanks, your report is in.` |
+| Footer copy | `No sign-in for your first report` |
 | Missing queue level warning | `Choose how long the queue is, then submit.` |
-| Duplicate TempData message | `You already reported this window in the last 15 minutes.` |
+| Repeat-report sign-in message | `You already reported today. Sign in with Google to report again.` |
+| Five-minute repeat message | `You reported this window in the last 5 minutes.` |
+| Human-check failure message | `Please complete the human check and try again.` |
 
 ## F-006 "Was it right?" confirmations
 
@@ -420,8 +427,8 @@ It is recomputed on every request; there is no cache. Confirmations are stored p
 - **A confirmation is bound to the service day**, not to a specific `OfficeStatus` row; it judges the day’s window status as a whole.
 - **Both answers count.** "Matched" and "didn’t match" are stored as `Matched = true/false`; the percentage counts all confirmations in the window.
 - **Under five confirmations the percentage is withheld**, to avoid a 100% or 0% claim from one report (D11).
-- **Anonymous and unauthenticated.** No name, email or IP is stored; only the salted `DeviceHash`.
-- Rate limiting and antiforgery apply as in F-005, including the 15-minute report rule being independent of the once-per-day confirmation rule.
+- **Anonymous and unauthenticated.** The first report per device per Manila service day needs no sign-in. Further reports that day require Google sign-in; no name or email is stored. The student cookie stores only the salted SHA-256 subject hash, and anonymous device identity remains a salted `DeviceHash`; no IP address or raw cookie value is persisted.
+- Rate limiting and antiforgery apply as in F-005; Turnstile applies to every queue report. Queue-report sign-in and five-minute account limits do not change the once-per-day confirmation rule.
 
 ### UI strings
 
@@ -571,6 +578,10 @@ Two FSD user stories are explicitly **Won't** for this release and must not be i
 
 Official posts are identified only by the non-identifying role label snapshotted at post time, e.g. `Registrar window rep` or `Cashier window rep`, rendered as `Official office · {RoleLabelSnapshot}`. No staff or student name appears on any public page (BR-04, INV-004). Enforced by construction: public view models never carry `PostedByUserId`, user name or email; `PostedByUserId` exists only for internal audit; the board, window details, map payload and map panel expose only `RoleLabelSnapshot` and `DeviceHash`-based counts. The manual review checklist in [testing.md](testing.md) greps views and view models for `UserName`/`Email` and inspects the public pages. Test reference: `PublicPages_NeverContainRepEmailOrName`.
 
+### Privacy and data retention
+
+Queue reports, confirmations (answers), and usage events, including their attached `DeviceHash` and `StudentHash` values, are automatically deleted after 90 days by the daily `DataRetentionService`. Metrics and reliability can only cover data retained from the last three months.
+
 ### FR-014 No payments
 
 The system never collects, processes, stores or transmits a student payment, tuition amount, fee or payment credential (BR-02, INV-002). No entity has a payment, amount, fee or credential field; no form, view model or endpoint accepts one. This is checked by a manual payment-field review of the schema, forms and routes recorded in [testing.md](testing.md); there is no automated test for it.
@@ -604,7 +615,7 @@ Test names are defined in [testing.md](testing.md); `Resolve_*`, `Classifier_*`,
 | FR-006 | "Unconfirmed today" when not today or too old | F-003 | `StatusResolver`, `SystemSettings` | `Resolve_PostOlderThanThreshold_ReturnsUnconfirmed`, `Resolve_PreviousDayPost_ReturnsUnconfirmed`, `Resolve_FreshPost_ShowsStateWithRoleLabel` |
 | FR-007 | Ingest official suspensions within 15 minutes | F-004 | `SuspensionPollingService`, `SuspensionClassifier`, `Suspension` | `Classifier_PupManilaSuspension_Detected`, `Classifier_DepEdWithoutLevelTerm_NotSuspension`, `Classifier_TomorrowKeyword_SetsNextServiceDay`, `Poller_DuplicateItem_InsertedOnce`, `Poller_SourceFails_LogsAndContinues` |
 | FR-008 | Active suspension overrides and pins above | F-004 | `StatusResolver` rule 1, `BoardController`, `Suspension` | `Resolve_ActiveSuspension_NeverOpenOrLimited`, `Board_ActiveSuspension_ShowsBannerAboveCards`, `Suspensions_NoEditOrDeleteRoutes` |
-| FR-009 | Student submits a queue observation | F-005 | `WindowController.QueueReport`, `QueueReport`, `DeviceIdMiddleware` | `QueueReport_Submitted_ShowsOnWindowWithAge`, `QueueReport_SecondWithin15Min_Rejected` |
+| FR-009 | Student submits a queue observation | F-005 | `WindowController.QueueReport`, `QueueReport`, `DeviceIdMiddleware` | `QueueReport_Submitted_ShowsOnWindowWithAge`, `QueueReport_FirstReportAnonymous_RepeatRequiresSignIn`, `QueueReport_SignedInSameWindowWithinFiveMinutes_Rejected`, `QueueReport_TurnstileFailure_Rejected` |
 | FR-010 | Reports shown beside, not instead of, official state | F-005 | `StatusResolver` student block, `Views/Window/Details.cshtml` | `Resolve_StudentReport_SeparateFromOfficialState` |
 | FR-011 | Record "Went today: matched / didn’t match" | F-006 | `WindowController.Confirmation`, `Confirmation` | `Confirmation_Stored_AgainstWindowAndServiceDay`, `Confirmation_SecondSameDay_Rejected` |
 | FR-012 | Per-office reliability indicator | F-006 | `ReliabilityService`, `WindowController.Details` | `Reliability_UnderFiveConfirmations_ShowsNotEnough`, `Reliability_NewConfirmation_UpdatesPercentage` |

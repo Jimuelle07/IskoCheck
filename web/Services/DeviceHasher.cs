@@ -34,6 +34,12 @@ public class DeviceHasher
 
     public string Hash(string deviceId) => Compute(deviceId, _salt);
 
+    public string HashStudent(string googleSubject)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(googleSubject);
+        return Compute("google:" + googleSubject, _salt);
+    }
+
     public string Hash(HttpContext context)
     {
         if (context.Items[DeviceIdMiddleware.ItemsKey] is not string deviceId)
