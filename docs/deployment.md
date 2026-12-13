@@ -140,6 +140,8 @@ qr.make_image(fill_color='black', back_color='white').save(output / 'iskocheck-o
 PY
 ```
 
+Styled "eclipse" versions of the same code (error correction H, four-module white border, logo in the centre) are for social posts and posters: [square feed](assets/qr/iskocheck-eclipse-square.png) (1080 × 1080), [story](assets/qr/iskocheck-eclipse-story.png) (1080 × 1920), [A4 PNG](assets/qr/iskocheck-eclipse-a4.png) (300 dpi) and [A4 PDF](assets/qr/iskocheck-eclipse-a4.pdf), and a transparent badge as [SVG](assets/qr/iskocheck-eclipse-badge.svg) or [PNG](assets/qr/iskocheck-eclipse-badge.png) (2160 × 2160). They decode in software (OpenCV, including 480 px JPEG copies) but have not been tested on phones or in print; test a printed proof before a large run. They were made with a one-off script that is not in the repository, so if the URL changes, the plain codes above are regenerated and the eclipse versions must be redrawn.
+
 ## 5. Release runbook
 
 Render auto-deploys from `main` only after GitHub checks (CI `build-test`) pass; no deploy secrets are stored in GitHub.
