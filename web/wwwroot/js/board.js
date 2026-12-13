@@ -13,22 +13,19 @@
   const jump = document.getElementById('board-jump');
   const expand = document.getElementById('board-expand');
   const backToTop = document.querySelector('.back-to-top');
-  const tools = document.querySelector('.board-tools');
   const officeFragments = new Map();
   const officeQueue = [];
   let officeRequests = 0;
   let officeGeneration = 0;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const wideControls = matchMedia('(min-width: 576px)');
   const synonyms = {};
   for (const [keys, terms] of [
-    ['pay payment payments bayad', 'cashier payment collection'],
+    ['pay payment payments bayad', 'cash receipt'],
     ['enrol enroll enrollment enrolment', 'enrollment registrar admission registration'],
     ['tor', 'transcript registrar'],
     ['transcript', 'registrar'],
-    ['id', 'registrar authentication'],
     ['clinic doctor medical dental', 'clinic medical dental'],
-    ['clearance', 'clearance registrar library collection'],
+    ['clearance', 'clearance'],
     ['refund', 'refund'],
     ['scholar scholarship', 'scholarship'],
     ['library lib', 'library'],
@@ -36,6 +33,37 @@
   ]) {
     for (const key of keys.split(' ')) synonyms[key] = terms.split(' ');
   }
+
+  const taskHint = document.getElementById('board-task-hint');
+  const curatedTasks = {
+    tor: {
+      offices: ['registrar'],
+      windows: ['Frontline Services and Records Management Section'],
+      hint: 'Shows the Registrar’s Frontline Services and Records Management Section for transcript help. If unsure, check the office details.'
+    },
+    enrollment: {
+      offices: ['registrar'],
+      windows: ['Admission and Registration Services Section'],
+      hint: 'Shows the Registrar’s Admission and Registration Services Section. If unsure, check the office details.'
+    },
+    clearance: {
+      offices: ['registrar'],
+      windows: ['clearance'],
+      hint: 'Shows windows named for clearance. If you are unsure which clearance you need, contact the listed office.'
+    },
+    id: {
+      offices: ['registrar'],
+      windows: ['Frontline Services and Records Management Section'],
+      hint: 'No office lists ID issuance on this board. Check the Registrar Frontline Services section or call a listed trunk line.'
+    },
+    payments: {
+      offices: ['fund management office', 'cashier'],
+      windows: ['Cash Receipt Section'],
+      hint: 'Shows Fund Management Office’s Cash Receipt Section, where student payments are taken. If unsure, contact the office.'
+    }
+  };
+  let activeTask = null;
+  let searchDebounce;
 
   const expansion = readSessionValue('ic-board-offices') || {};
   const state = readFiltersFromUrl();
@@ -124,8 +152,7 @@
   }
 
   function placeJump() {
-    if (wideControls.matches) bar.append(jump.parentElement);
-    else tools.prepend(jump.parentElement);
+    bar.append(jump.parentElement);
   }
 
   function rebuildJumpList() {
@@ -179,12 +206,32 @@
     }
   }
 
+  function taskMatchesCard(card) {
+    if (!activeTask) return true;
+    const title = normalize(card.element.querySelector('.title-name')?.textContent || '');
+    return curatedTasks[activeTask].windows.some(windowName =>
+      title.includes(normalize(windowName)));
+  }
+
+  function taskMatchesGroup(group) {
+    if (!activeTask) return true;
+    const target = curatedTasks[activeTask];
+    const office = normalize(group.element.dataset.office);
+    const kind = normalize(group.element.dataset.kind);
+    const windows = normalize(group.element.dataset.windowNames);
+    return target.offices.includes(office) || target.offices.includes(kind) ||
+      target.windows.some(windowName => windows.includes(normalize(windowName)));
+  }
+
   function filterLoadedCards(group, tokens = searchWords(state.query)) {
-    for (const card of group.cards) card.element.hidden = !matchesSearch(card, tokens);
+    for (const card of group.cards) {
+      card.element.hidden = !taskMatchesCard(card) || !matchesSearch(card, tokens);
+    }
   }
 
   function renderOffice(group, fragment) {
     group.list.innerHTML = fragment.html;
+    group.list.setAttribute('aria-busy', 'false');
     group.cards = [...group.list.querySelectorAll('.window-card')].map(element => ({
       element,
       words: searchWords(`${group.element.dataset.office} ${element.dataset.search}`)
@@ -203,6 +250,7 @@
     if (fragment.html !== null && !group.loaded) renderOffice(group, fragment);
     if (fragment.html !== null && !revalidate && fragment.generation === officeGeneration) return;
     if (!group.loaded) {
+      group.list.setAttribute('aria-busy', 'true');
       const loading = document.createElement('p');
       loading.className = 'small text-muted';
       loading.setAttribute('role', 'status');
@@ -234,6 +282,7 @@
     } catch (error) {
       if (!group.element.isConnected || group.loaded) return;
       const message = document.createElement('p');
+      group.list.setAttribute('aria-busy', 'false');
       message.className = 'small text-muted';
       message.setAttribute('role', 'status');
       message.append('Could not load windows. ');
@@ -334,12 +383,13 @@
   }
 
   function applyFilters(load = true) {
-    const tokens = searchWords(state.query);
+    const tokens = activeTask ? [] : searchWords(state.query);
     const visible = groups.filter(group =>
+      taskMatchesGroup(group) &&
       (!state.status || group.states.includes(state.status)) &&
       tokens.every(token => matchesToken(token, group.words)));
     const matches = new Set(visible);
-    const autoExpand = tokens.length > 0 && visible.length <= 10;
+    const autoExpand = (tokens.length > 0 || activeTask) && visible.length <= 10;
     for (const group of groups) {
       group.element.hidden = !matches.has(group);
       filterLoadedCards(group, tokens);
@@ -349,11 +399,14 @@
       setOfficeExpanded(group, open, false, load);
     }
     renderEmptyMessage(visible.length, tokens);
+    taskHint.textContent = activeTask ? curatedTasks[activeTask].hint : '';
+    taskHint.hidden = !activeTask;
     syncAvailableControls();
     syncExpandLabel();
   }
 
   function updateFilters(query, status) {
+    activeTask = null;
     if (state.query !== query.trim() || state.status !== status) filteredExpansion = {};
     state.query = query.trim();
     state.status = status;
@@ -464,7 +517,6 @@
   function jumpToOffice() {
     const group = groups.find(item => item.slug === jump.value);
     if (group) void revealOffice(group);
-    jump.value = '';
   }
 
   function revealHashOffice() {
@@ -495,18 +547,29 @@
   }
 
   for (const input of [search, sidebarSearch].filter(Boolean)) {
-    input.addEventListener('input', () => updateFilters(input.value, state.status));
+    input.addEventListener('input', () => {
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(() => updateFilters(input.value, state.status), 120);
+    });
   }
   for (const input of [...radios, sidebarStatus].filter(Boolean)) {
     input.addEventListener('change', () => updateFilters(state.query, input.value));
   }
   for (const button of document.querySelectorAll('.quick-tasks [data-task]')) {
-    button.addEventListener('click', () => updateFilters(button.dataset.task, ''));
+    button.addEventListener('click', () => {
+      clearTimeout(searchDebounce);
+      activeTask = button.dataset.task;
+      filteredExpansion = {};
+      state.query = '';
+      state.status = '';
+      syncControls();
+      applyFilters();
+      syncUrl();
+    });
   }
   container.addEventListener('click', handleCardClick);
   expand.addEventListener('click', toggleAllOffices);
   jump.addEventListener('change', jumpToOffice);
-  wideControls.addEventListener('change', placeJump);
   new ResizeObserver(() => {
     document.documentElement.style.setProperty('--board-bar-height', `${bar.offsetHeight + 12}px`);
   }).observe(bar);
@@ -520,6 +583,20 @@
     updateFilters(filters.query, filters.status);
   });
   window.addEventListener('hashchange', revealHashOffice);
+  const legend = document.querySelector('.status-legend');
+  try {
+    const savedLegend = localStorage.getItem('ic-board-legend-open');
+    if (savedLegend !== null) legend.open = savedLegend === 'true';
+  } catch {
+    // The legend remains usable when storage is disabled.
+  }
+  legend.addEventListener('toggle', () => {
+    try {
+      localStorage.setItem('ic-board-legend-open', String(legend.open));
+    } catch {
+      // The legend remains usable when storage is disabled.
+    }
+  });
 
   placeJump();
   indexCards();

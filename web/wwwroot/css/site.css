@@ -400,38 +400,6 @@ body {
   gap: .55rem;
 }
 
-/* Icon sound switch: hidden until icon-fx.js confirms Web Audio, one state glyph at a time. */
-.icon-sound[hidden] {
-  display: none !important;
-}
-
-.icon-sound {
-  gap: .6rem;
-}
-
-.icon-sound--compact {
-  min-width: 44px;
-  padding-inline: .6rem;
-}
-
-.icon-sound[aria-pressed="true"] {
-  background: var(--ic-maroon-soft);
-  border-color: var(--ic-maroon);
-}
-
-.icon-sound__state {
-  display: inline-flex;
-}
-
-.icon-sound[aria-pressed="true"] .icon-sound__off,
-.icon-sound:not([aria-pressed="true"]) .icon-sound__on {
-  display: none;
-}
-
-.auth-actions .icon-sound {
-  margin-left: auto;
-}
-
 @media (max-width: 767.98px) {
   .app-header {
     flex-wrap: wrap;
@@ -462,7 +430,8 @@ body {
 }
 
 .app-content {
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+  min-width: 0;
   width: 100%;
   max-width: 1240px;
   padding: 1.5rem 1.1rem 2rem;
@@ -822,6 +791,13 @@ body {
   color: var(--ic-muted);
   overflow-wrap: anywhere;
 }
+/* Curated task chip guidance. */
+.board-task-hint {
+  margin: 0 0 .5rem;
+  color: var(--ic-muted);
+  font-size: .875rem;
+}
+
 
 .window-card[hidden], .office-group[hidden] {
   display: none;
@@ -2541,6 +2517,21 @@ button.office-toggle {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.office-head .office-purpose {
+  display: block;
+  color: var(--ic-muted);
+  font-size: .875rem;
+  font-weight: 400;
+}
+
+.office-head .office-map-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--ic-maroon);
+  font-size: .875rem;
+}
+
 
 .office-head .office-location {
   grid-column: 1;
@@ -2766,11 +2757,11 @@ body:has(.back-to-top) .footer-base-inner > * {
 
 .ic-icon:where([data-icon="map-pin"], [data-icon="pencil"], [data-icon="key"],
   [data-icon="arrow-up"], [data-icon="window"], [data-icon="status-limited"],
-  [data-icon="alert-triangle"], [data-icon="clock"], [data-icon="sound-on"]) {
+  [data-icon="alert-triangle"], [data-icon="clock"]) {
   color: var(--icon-ink, color-mix(in srgb, var(--ic-gold) 91%, var(--ic-maroon)));
 }
 
-.ic-icon:where([data-icon^="chevron-"], [data-icon="sound-off"]) {
+.ic-icon:where([data-icon^="chevron-"]) {
   color: var(--icon-ink, color-mix(in srgb, var(--ic-maroon) 42%, var(--ic-muted)));
 }
 

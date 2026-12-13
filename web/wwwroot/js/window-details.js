@@ -13,34 +13,28 @@
 
   const confirmationForm = document.querySelector('[data-confirmation-form]');
   if (confirmationForm) {
-    confirmationForm.addEventListener('submit', async event => {
-      if (!event.submitter) return;
-      event.preventDefault();
-      const fieldset = confirmationForm.querySelector('fieldset');
-      const saving = confirmationForm.querySelector('.confirmation-saving');
-      const buttons = confirmationForm.querySelectorAll('button[type="submit"]');
+    const fieldset = confirmationForm.querySelector('fieldset');
+    const saving = confirmationForm.querySelector('.confirmation-saving');
+    const buttons = confirmationForm.querySelectorAll('button[type="submit"]');
+
+    confirmationForm.addEventListener('submit', event => {
+      if (confirmationForm.dataset.submitting === 'true') {
+        event.preventDefault();
+        return;
+      }
+
+      confirmationForm.dataset.submitting = 'true';
       fieldset.setAttribute('aria-busy', 'true');
       saving.textContent = 'Saving your answer…';
       saving.hidden = false;
-      buttons.forEach(button => {
-        button.disabled = true;
-      });
+      buttons.forEach(button => button.setAttribute('aria-disabled', 'true'));
+    });
 
-      try {
-        const response = await fetch(confirmationForm.action, {
-          method: 'POST',
-          body: new FormData(confirmationForm, event.submitter),
-          credentials: 'same-origin'
-        });
-        if (!response.ok) throw new Error('Confirmation could not be saved');
-        location.assign(response.url);
-      } catch {
-        fieldset.removeAttribute('aria-busy');
-        saving.textContent = 'Could not save your answer. Try again.';
-        buttons.forEach(button => {
-          button.disabled = false;
-        });
-      }
+    window.addEventListener('pageshow', () => {
+      delete confirmationForm.dataset.submitting;
+      fieldset.removeAttribute('aria-busy');
+      saving.hidden = true;
+      buttons.forEach(button => button.removeAttribute('aria-disabled'));
     });
   }
 

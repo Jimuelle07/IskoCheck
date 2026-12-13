@@ -10,10 +10,10 @@
 <section class="hero">
     <div class="hero-media" aria-hidden="true">
         <div class="hero-photo-track">
-            <img src="~/img/campus/entrance.webp" asp-append-version="true" srcset="@ImageUrl("entrance-480.webp") 480w, @ImageUrl("entrance.webp") 960w" sizes="@heroImageSizes" width="960" height="420" alt="" fetchpriority="high" decoding="async" draggable="false" />
-            <img src="~/img/campus/pylon.webp" asp-append-version="true" srcset="@ImageUrl("pylon-480.webp") 480w, @ImageUrl("pylon.webp") 960w" sizes="@heroImageSizes" width="960" height="420" alt="" fetchpriority="low" decoding="async" draggable="false" />
-            <img src="~/img/campus/lagoon-arch.webp" asp-append-version="true" srcset="@ImageUrl("lagoon-arch-480.webp") 480w, @ImageUrl("lagoon-arch.webp") 960w" sizes="@heroImageSizes" width="960" height="420" alt="" fetchpriority="low" decoding="async" draggable="false" />
-            <img src="~/img/campus/entrance.webp" asp-append-version="true" srcset="@ImageUrl("entrance-480.webp") 480w, @ImageUrl("entrance.webp") 960w" sizes="@heroImageSizes" width="960" height="420" alt="" loading="lazy" decoding="async" draggable="false" />
+            <img data-src="@ImageUrl("entrance.webp")" data-srcset="@ImageUrl("entrance-480.webp") 480w, @ImageUrl("entrance.webp") 960w" sizes="@heroImageSizes" width="960" height="420" alt="" fetchpriority="high" decoding="async" draggable="false" />
+            <img data-src="@ImageUrl("pylon.webp")" data-srcset="@ImageUrl("pylon-480.webp") 480w, @ImageUrl("pylon.webp") 960w" sizes="@heroImageSizes" width="960" height="420" alt="" fetchpriority="low" decoding="async" draggable="false" />
+            <img data-src="@ImageUrl("lagoon-arch.webp")" data-srcset="@ImageUrl("lagoon-arch-480.webp") 480w, @ImageUrl("lagoon-arch.webp") 960w" sizes="@heroImageSizes" width="960" height="420" alt="" fetchpriority="low" decoding="async" draggable="false" />
+            <img data-src="@ImageUrl("entrance.webp")" data-srcset="@ImageUrl("entrance-480.webp") 480w, @ImageUrl("entrance.webp") 960w" sizes="@heroImageSizes" width="960" height="420" alt="" decoding="async" draggable="false" />
         </div>
     </div>
     <div class="hero-slide-hint" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -39,9 +39,9 @@
 <div class="board-secondary-controls" hidden>
     <div class="quick-tasks" role="group" aria-label="Common tasks">
         <span class="popular-label">Popular:</span>
-        @foreach (var task in new[] { "TOR", "Enrollment", "Clearance", "ID", "Payments" })
+        @foreach (var (key, label) in new[] { ("tor", "Transcript (TOR)"), ("enrollment", "Enrollment"), ("clearance", "Clearance"), ("id", "ID"), ("payments", "Payments") })
         {
-            <button type="button" class="task-link" data-task="@task">@task</button>
+            <button type="button" class="task-link" data-task="@key">@label</button>
         }
     </div>
     <fieldset class="status-chips">
@@ -55,13 +55,14 @@
         </div>
     </fieldset>
 </div>
+<p class="board-task-hint" id="board-task-hint" role="status" hidden></p>
     <div class="board-tools">
         <div class="board-jump-wrap" hidden>
             <label for="board-jump" class="visually-hidden">Jump to office</label>
             <select id="board-jump" class="form-select"><option value="">Jump to office…</option></select>
         </div>
         <button type="button" id="board-expand" class="toolbar-link" hidden>Expand all</button>
-        <details class="status-legend">
+        <details class="status-legend" open>
             <summary><partial name="_Icon" model='"info"' /> What the statuses mean</summary>
             <div class="legend-panel">
                 @foreach (var state in Enum.GetValues<DisplayState>())
@@ -69,7 +70,8 @@
                     var label = state == DisplayState.Unconfirmed ? "Unconfirmed today" : state == DisplayState.Suspended ? "Suspended (official)" : state.ToString();
                     <p><span class="state-mark state-@state.ToString().ToLowerInvariant()" aria-hidden="true"><partial name="_StateIcon" model="state" /></span><strong>@label</strong> — @WindowStatusView.ExplanationFor(state)</p>
                 }
-                <p><strong>Students</strong> — what students at the window reported recently. It is separate from the office status.</p>
+                <p><strong>Office status</strong> — the status the office officially posted. <strong>Students</strong> — recent reports from people at a service window; these can differ from the office status.</p>
+                <p>A <strong>window</strong> is a service counter or section within an office.</p>
             </div>
         </details>
     </div>
