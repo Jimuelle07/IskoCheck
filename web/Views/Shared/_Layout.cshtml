@@ -102,6 +102,10 @@
                         <partial name="_Icon" model='"alert-triangle"' />
                         <span class="side-label">Suspensions</span>
                     </a>
+                    <a class="side-link @(area == "Admin" && controller == "Metrics" ? "active" : null)" asp-area="Admin" asp-controller="Metrics" asp-action="Index" title="Metrics">
+                        <partial name="_Icon" model='"chart"' />
+                        <span class="side-label">Metrics</span>
+                    </a>
                     <a class="side-link @(area == "Admin" && controller == "Settings" ? "active" : null)" asp-area="Admin" asp-controller="Settings" asp-action="Index" title="Settings">
                         <partial name="_Icon" model='"settings"' />
                         <span class="side-label">Settings</span>
@@ -191,6 +195,7 @@
                                         <li><a class="dropdown-item" asp-area="Admin" asp-controller="Windows" asp-action="Index"><partial name="_Icon" model='"window"' />Windows</a></li>
                                         <li><a class="dropdown-item" asp-area="Admin" asp-controller="Users" asp-action="Index"><partial name="_Icon" model='"users"' />Users</a></li>
                                         <li><a class="dropdown-item" asp-area="Admin" asp-controller="Suspensions" asp-action="Index"><partial name="_Icon" model='"alert-triangle"' />Suspensions</a></li>
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Metrics" asp-action="Index"><partial name="_Icon" model='"chart"' />Metrics</a></li>
                                         <li><a class="dropdown-item" asp-area="Admin" asp-controller="Settings" asp-action="Index"><partial name="_Icon" model='"settings"' />Settings</a></li>
                                         @if (Demo.Value.Enabled)
                                         {
