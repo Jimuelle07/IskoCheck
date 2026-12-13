@@ -17,6 +17,8 @@ public sealed class DemoDataService(AppDbContext db, TimeProvider time, ClockSer
 
     // 'm' and 'o' are not hex digits, so this prefix never matches a real SHA-256 DeviceHash.
     public const string DeviceHashPrefix = "demo";
+    // Marks the typhoon simulation's suspension; the resolver hides student reports while it is active.
+    public const string TyphoonExternalIdPrefix = "demo-typhoon-";
 
     private const int DefaultStalenessMinutes = 240;
 
@@ -184,7 +186,7 @@ public sealed class DemoDataService(AppDbContext db, TimeProvider time, ClockSer
             PublishedAtUtc = now,
             IngestedAtUtc = now,
             Origin = SuspensionOrigin.ManualEntry,
-            ExternalId = "demo-typhoon-" + Guid.NewGuid().ToString("N")
+            ExternalId = TyphoonExternalIdPrefix + Guid.NewGuid().ToString("N")
         });
         await db.SaveChangesAsync(ct);
         await broadcast.SuspensionChangedAsync(ct);

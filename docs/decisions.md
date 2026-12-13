@@ -70,7 +70,7 @@ A normal Edge visit also returned 403 with an access challenge instead of the ar
 
 **Context.** FR-016 to FR-019 need a campus map with one pin per office, state colouring, and an admin drag-to-place tool.
 
-**Decision.** Leaflet 1.9.4 from `wwwroot/lib/leaflet/`, OpenStreetMap tiles at `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with attribution `© OpenStreetMap contributors`. The initial view fits the whole Main Campus, bounds `[[14.5959, 121.0040], [14.5999, 121.0130]]` (the OpenStreetMap campus outline plus the west compound), so Leaflet picks the zoom that fits the screen. Pin colour comes from `worstState` resolved server-side in `GET /Map/Pins`.
+**Decision.** Leaflet 1.9.4 from `wwwroot/lib/leaflet/`, CARTO Positron tiles (OpenStreetMap data) at `https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png` with attribution `© OpenStreetMap contributors © CARTO`; they replaced the default OpenStreetMap tiles because the plain grey base keeps the status pins legible. The initial view fits the whole Main Campus, bounds `[[14.5959, 121.0040], [14.5999, 121.0130]]` (the OpenStreetMap campus outline plus the west compound), so Leaflet picks the zoom that fits the screen. Pin colour comes from `worstState` resolved server-side in `GET /Map/Pins`.
 
 **Consequence.** No API key and no vendor account. The tile usage policy is fine for a campus-scale pilot but not for heavy traffic, so a tile provider review is part of any hosting decision (see D2). The seeded coordinates are unverified until the admin pin tool is used.
 

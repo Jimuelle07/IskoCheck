@@ -96,7 +96,7 @@ public class MapController(
         Age = s.AgeText,
         Cutoff = s.CutoffReached,
         Note = s.Note,
-        StudentReport = s.StudentReport.HasRecentReport
+        StudentReport = s.StudentReport.Hidden ? null : s.StudentReport.HasRecentReport
             ? string.Join(" · ", new[]
                 {
                     s.StudentReport.LevelText, s.StudentReport.AgeText,

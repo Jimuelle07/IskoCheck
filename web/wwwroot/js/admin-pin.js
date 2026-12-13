@@ -24,8 +24,9 @@ document.addEventListener("DOMContentLoaded", () => {
     map.on("resize", () => map.setMinZoom(map.getBoundsZoom(bounds)));
     map.panTo(position);
 
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "© OpenStreetMap contributors",
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+        attribution: "© OpenStreetMap contributors © CARTO",
+        subdomains: "abcd",
         maxZoom: 19,
     }).addTo(map);
 
