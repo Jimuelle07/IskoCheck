@@ -14,8 +14,14 @@
 <p>@m.WeekStart.ToString("ddd, MMM d, yyyy", culture) to @m.WeekEnd.ToString("ddd, MMM d, yyyy", culture) (Manila)</p>
 
 <nav class="d-flex gap-2 mb-3" aria-label="Week">
-    <a class="btn btn-outline-brand" asp-action="Index" asp-route-weekStart="@Iso(m.WeekStart.AddDays(-7))">Previous week</a>
-    <a class="btn btn-outline-brand" asp-action="Index" asp-route-weekStart="@Iso(m.WeekStart.AddDays(7))">Next week</a>
+    <a class="btn btn-outline-brand" asp-action="Index" asp-route-weekStart="@Iso(m.WeekStart.AddDays(-7))">
+        <partial name="_Icon" model='"arrow-left"' />
+        Previous week
+    </a>
+    <a class="btn btn-outline-brand" asp-action="Index" asp-route-weekStart="@Iso(m.WeekStart.AddDays(7))">
+        Next week
+        <partial name="_Icon" model='"arrow-right"' />
+    </a>
 </nav>
 
 <form method="get" asp-action="Index" class="d-flex gap-2 align-items-end mb-4">
@@ -23,7 +29,10 @@
         <label for="weekStart" class="form-label">Pick a date</label>
         <input type="date" id="weekStart" name="weekStart" value="@Iso(m.WeekStart)" class="form-control" />
     </div>
-    <button type="submit" class="btn btn-outline-brand">Show week</button>
+    <button type="submit" class="btn btn-outline-brand">
+        <partial name="_Icon" model='"filter-sliders"' />
+        Show week
+    </button>
 </form>
 
 <h2 class="h4">Pre-trip checks</h2>
