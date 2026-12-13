@@ -3636,57 +3636,132 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
 
 /* ---------- Student account page ---------- */
 .student-account-page {
-  width: min(100% - 2rem, 30rem);
-  margin: 2rem auto;
-  padding: clamp(1.25rem, 5vw, 2rem);
+  width: min(100% - 2rem, 26rem);
+  margin: clamp(1.5rem, 8vh, 4rem) auto 2rem;
+  padding: clamp(1.5rem, 6vw, 2.25rem);
+  border-top: 3px solid var(--ic-maroon);
+  box-shadow: var(--ic-shadow);
 }
 
-.student-account-page .kicker {
-  margin-bottom: .45rem;
+.student-account-header {
+  margin-bottom: 1.5rem;
+  text-align: center;
 }
 
-.student-account-page h1 {
-  margin-bottom: .5rem;
+.student-account-logo {
+  display: block;
+  margin: 0 auto .9rem;
+}
+
+.student-account-kicker {
+  margin: 0 0 .35rem;
   color: var(--ic-maroon);
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.student-account-title {
+  margin: 0 0 .5rem;
+  color: var(--ic-ink);
+  font-size: clamp(1.375rem, 4.5vw, 1.625rem);
+  font-weight: 700;
+  line-height: 1.25;
 }
 
 .student-account-lead {
-  margin-bottom: 1.25rem;
+  margin: 0 auto;
+  max-width: 22rem;
   color: var(--ic-muted);
-}
-
-.student-account-divider {
-  display: flex;
-  align-items: center;
-  gap: .75rem;
-  margin: 1.25rem 0;
-  color: var(--ic-muted);
-  font-size: .875rem;
-}
-
-.student-account-divider::before,
-.student-account-divider::after {
-  flex: 1;
-  height: 1px;
-  background: var(--ic-border);
-  content: "";
-}
-
-.student-account-page .btn {
-  width: 100%;
-  min-height: 44px;
-  justify-content: center;
-}
-
-.student-account-helper {
-  margin: .65rem 0 1rem;
-  color: var(--ic-muted);
-  font-size: .875rem;
+  font-size: .9375rem;
   line-height: 1.5;
 }
 
-.student-account-page .student-privacy-notice {
-  margin-top: 1.25rem;
+.student-account-google {
+  font-size: 1rem;
+}
+
+.student-account-create {
+  margin: .9rem 0 0;
+  color: var(--ic-muted);
+  font-size: .9375rem;
+  text-align: center;
+}
+
+.student-account-create a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ic-maroon);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
+.student-account-points {
+  display: grid;
+  gap: .6rem;
+  margin: 1rem 0 0;
+  padding: 1rem 0 0;
+  border-top: 1px solid var(--ic-border);
+  list-style: none;
+  color: var(--ic-ink);
+  font-size: .875rem;
+  line-height: 1.45;
+}
+
+.student-account-points li {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+}
+
+.student-account-points .ic-icon {
+  margin-top: .05rem;
+  color: #2e7d4f;
+}
+
+.student-account-legal {
+  margin: 1.25rem 0 0;
+  color: var(--ic-muted);
+  font-size: .8125rem;
+  text-align: center;
+}
+
+.student-account-legal a {
+  color: var(--ic-maroon);
+  text-decoration: underline;
+  text-underline-offset: .12em;
+}
+
+.student-account-status {
+  justify-content: center;
+  width: 100%;
+  margin-bottom: 1.25rem;
+}
+
+.student-account-actions {
+  display: grid;
+  gap: .6rem;
+}
+
+.student-account-actions form {
+  margin: 0;
+}
+
+.student-account-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+}
+
+.student-account-unavailable {
+  margin: 0;
+  color: var(--ic-muted);
+  text-align: center;
 }
 
 .student-account-link {
