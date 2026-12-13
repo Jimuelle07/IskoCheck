@@ -42,7 +42,8 @@
       return;
     }
     const bounds = activeCard.getBoundingClientRect();
-    const anchored = mode === 'keyboard' || reducedMotion.matches;
+    // Following the cursor is not animation, so reduced motion (often on by default in Windows) must not pin it to the card.
+    const anchored = mode === 'keyboard';
     let left = anchored ? bounds.right + 16 : pointerX + 16;
     let top = anchored ? bounds.top : pointerY + 16;
     const width = tooltip.offsetWidth;
@@ -80,7 +81,7 @@
     const lines = [
       cardText('.card-explanation'),
       cardText('.window-meta'),
-      `Student queue: ${queue}`,
+      queue && `Student queue: ${queue}`,
       cardText('.student-conflict')
     ];
     for (const value of lines) {

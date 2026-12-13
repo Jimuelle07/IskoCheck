@@ -17,6 +17,10 @@ public class SettingsViewModel : IValidatableObject
     [DisplayFormat(DataFormatString = "{0:HH:mm}", ApplyFormatInEditMode = true)]
     public TimeOnly ServiceHoursEnd { get; set; } = new(17, 0);
 
+    [Display(Name = "Service days")]
+    [Required, StringLength(40)]
+    public string ServiceDays { get; set; } = SystemSettings.DefaultServiceDays;
+
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (ServiceHoursEnd <= ServiceHoursStart)
@@ -31,6 +35,7 @@ public class SettingsViewModel : IValidatableObject
     {
         StalenessThresholdMinutes = s.StalenessThresholdMinutes,
         ServiceHoursStart = s.ServiceHoursStart,
-        ServiceHoursEnd = s.ServiceHoursEnd
+        ServiceHoursEnd = s.ServiceHoursEnd,
+        ServiceDays = s.ServiceDays
     };
 }

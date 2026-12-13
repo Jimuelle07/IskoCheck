@@ -6,6 +6,10 @@ public class Office
     public string Name { get; set; } = string.Empty;
     public OfficeKind Kind { get; set; }
     public string? Building { get; set; }
+
+    // Free text such as "Tue–Sat, 8:00 AM–5:00 PM"; null shows SystemSettings.DefaultOfficeHours.
+    public string? Hours { get; set; }
+    public string? ContactNumber { get; set; }
     public decimal? Latitude { get; set; }
     public decimal? Longitude { get; set; }
     public bool IsActive { get; set; }

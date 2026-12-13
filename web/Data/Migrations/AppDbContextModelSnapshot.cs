@@ -137,6 +137,14 @@ namespace IskoCheck.Web.Data.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<string>("ContactNumber")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Hours")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
@@ -358,6 +366,13 @@ namespace IskoCheck.Web.Data.Migrations
                 {
                     b.Property<int>("Id")
                         .HasColumnType("integer");
+
+                    b.Property<string>("ServiceDays")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasDefaultValue("Tue–Sat");
 
                     b.Property<TimeOnly>("ServiceHoursEnd")
                         .HasColumnType("time without time zone");
