@@ -97,6 +97,38 @@ public class WindowDetailsTests(DatabaseFixture db)
         return window.Id;
     }
 
+    [Fact]
+    public async Task WindowDetails_ShowsReportAndConfirmationForms()
+    {
+        var windowId = await CreateActiveWindowAsync();
+
+        var html = await db.NewClient().GetStringAsync($"/Window/{windowId}");
+
+        var report = FormFor(html, $"/Window/{windowId}/QueueReport");
+        foreach (var level in new[] { "Short", "Moderate", "Long", "NotMoving" })
+            Assert.Contains($"value=\"{level}\"", report);
+
+        var confirmation = FormFor(html, $"/Window/{windowId}/Confirmation");
+        Assert.Contains("name=\"Matched\" value=\"true\"", confirmation);
+        Assert.Contains("name=\"Matched\" value=\"false\"", confirmation);
+
+        var decision = FormFor(html, $"/Window/{windowId}/Decision");
+        foreach (var value in new[] { "Went", "DidNotGo", "WentLater" })
+            Assert.Contains($"name=\"Value\" value=\"{value}\"", decision);
+
+        foreach (var form in new[] { report, confirmation, decision })
+            Assert.Contains($"name=\"{AntiforgeryHelper.FieldName}\"", form);
+    }
+
+    // The markup of the one form that posts to this action.
+    private static string FormFor(string html, string action)
+    {
+        var start = html.IndexOf($"action=\"{action}\"", StringComparison.Ordinal);
+        Assert.True(start >= 0, $"No form posts to {action}.");
+        var end = html.IndexOf("</form>", start, StringComparison.Ordinal);
+        return html[start..end];
+    }
+
     private static int CountOccurrences(string value, string search)
     {
         var count = 0;
