@@ -382,7 +382,7 @@ Row fields: `ServiceWindowId`, `Level` (`Short` / `Moderate` / `Long` / `NotMovi
 | Report made during an active suspension | `Reported during the official suspension` |
 | Report card label | `At the window now` |
 | Successful report message | `Thanks, your report is in.` |
-| Footer copy | `No sign-in for your first report` |
+| Student sign-in link (sidebar on desktop, footer on phones) | `Student sign in`, or `Student account` when signed in with Google |
 | Missing queue level warning | `Choose how long the queue is, then submit.` |
 | Repeat-report sign-in message | `You already reported today. Sign in with Google to report again.` |
 | Five-minute repeat message | `You reported this window in the last 5 minutes.` |
