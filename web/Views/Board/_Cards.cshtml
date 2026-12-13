@@ -29,11 +29,15 @@ else
     {
         var count = office.Windows.Count;
         var slug = office.Slug;
-        <section class="office-group" id="office-@slug" aria-label="@office.Name" data-office="@office.Name" data-slug="@slug" data-office-url="@Url.Action("Office", "Board", new { id = office.Id })" data-search="@string.Join(" ", office.Windows.Select(card => $"{card.WindowName} {card.WindowDescription}"))" data-states="@string.Join(" ", office.StateCounts.Select(state => state.CssName))">
+        <section class="office-group" id="office-@slug" aria-label="@office.Name" data-office="@office.Name" data-slug="@slug" data-office-url="@Url.Action("Office", "Board", new { id = office.Id })" data-search="@office.Building @string.Join(" ", office.Windows.Select(card => $"{card.WindowName} {card.WindowDescription}"))" data-states="@string.Join(" ", office.StateCounts.Select(state => state.CssName))">
             <div class="office-head">
                 <h2>
                     <a class="office-toggle" href="@Url.Action("Office", "Board", new { id = office.Id })" aria-expanded="false" aria-controls="office-@slug-windows">
                         <span class="office-name">@office.Name</span>
+                        @if (office.Building is { } building)
+                        {
+                            <span class="office-location"><partial name="_Icon" model='"map-pin"' />@building</span>
+                        }
                         <span class="office-info">
                         <span class="office-count">@count @(count == 1 ? "window" : "windows")</span>
                         <span class="office-summary">
@@ -46,6 +50,13 @@ else
                         <span class="office-indicator"><partial name="_Icon" model='"chevron-down"' /></span>
                     </a>
                 </h2>
+                @if (office.HasMapPin)
+                {
+                    <a class="btn btn-outline-brand office-map-link" href="/Map?office=@office.Id" aria-label="Show @office.Name on the campus map">
+                        <partial name="_Icon" model='"map-pin"' />
+                        <span>Map</span>
+                    </a>
+                }
             </div>
             <div class="window-list" id="office-@slug-windows" hidden></div>
         </section>
