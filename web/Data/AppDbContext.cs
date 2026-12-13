@@ -44,6 +44,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
         {
             e.Property(x => x.Name).HasColumnType("citext").HasMaxLength(120).IsRequired();
             e.Property(x => x.Building).HasMaxLength(120);
+            e.Property(x => x.Hours).HasMaxLength(120);
+            e.Property(x => x.ContactNumber).HasMaxLength(80);
             e.Property(x => x.Latitude).HasPrecision(9, 6);
             e.Property(x => x.Longitude).HasPrecision(9, 6);
             e.HasIndex(x => x.Name).IsUnique();
@@ -107,6 +109,11 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
             e.HasIndex(x => new { x.Type, x.ServiceDate });
         });
 
-        builder.Entity<SystemSettings>(e => e.Property(x => x.Id).ValueGeneratedNever());
+        builder.Entity<SystemSettings>(e =>
+        {
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.ServiceDays).HasMaxLength(40).IsRequired()
+                .HasDefaultValue(Models.SystemSettings.DefaultServiceDays);
+        });
     }
 }

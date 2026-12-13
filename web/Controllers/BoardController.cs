@@ -79,6 +79,8 @@ public class BoardController : Controller
             OfficeName = office.Name,
             WindowName = w.Window.Name,
             WindowDescription = w.Window.Description,
+            OfficeHours = office.Hours ?? snapshot.DefaultOfficeHours,
+            OfficeContact = office.ContactNumber,
             Status = w.Status
         }).ToList();
         return new EtagFragmentResult(PartialView("_OfficeWindows", cards));
@@ -131,12 +133,13 @@ public class BoardController : Controller
                     OfficeName = office.Name,
                     WindowName = w.Window.Name,
                     WindowDescription = w.Window.Description,
+                    OfficeHours = office.Hours ?? snapshot.DefaultOfficeHours,
+                    OfficeContact = office.ContactNumber,
                     Status = w.Status
                 }).ToList())
             {
                 Id = office.Id,
-                Building = string.IsNullOrWhiteSpace(office.Building) ? null : office.Building.Trim(),
-                HasMapPin = office.Latitude is not null && office.Longitude is not null
+                Building = string.IsNullOrWhiteSpace(office.Building) ? null : office.Building.Trim()
             }).ToList()
         };
     }

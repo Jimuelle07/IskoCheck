@@ -1088,6 +1088,28 @@ body {
   margin: .5rem 0 0;
 }
 
+.window-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem 1rem;
+  margin: .4rem 0 0;
+  font-size: .85rem;
+  color: var(--ic-muted);
+}
+
+.window-contact > span {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.window-contact .ic-icon {
+  flex: none;
+  color: var(--ic-maroon);
+}
+
 .window-note {
   margin: .25rem 0 0;
   font-size: 1.02rem;
@@ -2468,32 +2490,6 @@ button.office-toggle {
   color: var(--ic-maroon);
 }
 
-.office-head .office-map-link {
-  display: inline-flex;
-  align-items: center;
-  align-self: center;
-  gap: .35rem;
-  flex: none;
-  min-height: 44px;
-  min-width: 44px;
-  justify-content: center;
-}
-
-.office-head .office-map-link span {
-  color: inherit;
-  font-size: .9rem;
-}
-
-@media (max-width: 575.98px) {
-  .office-head {
-    gap: .5rem;
-  }
-
-  .office-head .office-map-link span {
-    display: none;
-  }
-}
-
 .office-head .office-info {
   grid-column: 1;
   display: flex;
@@ -3083,8 +3079,13 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
     line-height: 1.2;
 }
 
-.map-panel__cards .window-card .window-sub {
+.map-panel__cards .window-card .window-sub,
+.map-panel__cards .window-card .window-contact {
     margin-top: 0.25rem;
+}
+
+.map-panel__cards .window-card .window-contact {
+    font-size: 0.75rem;
 }
 
 .map-panel__cards .card-halves {

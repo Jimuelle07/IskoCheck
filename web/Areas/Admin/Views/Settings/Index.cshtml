@@ -37,6 +37,13 @@
         <input asp-for="ServiceHoursEnd" type="time" class="form-control" />
         <span asp-validation-for="ServiceHoursEnd" class="text-danger"></span>
     </div>
+
+    <div class="col-12">
+        <label asp-for="ServiceDays" class="form-label"></label>
+        <input asp-for="ServiceDays" class="form-control" autocomplete="off" />
+        <div class="form-text">Shown with the service hours on window cards for offices without their own hours, e.g. "Tue–Sat, 8:00 AM–5:00 PM".</div>
+        <span asp-validation-for="ServiceDays" class="text-danger"></span>
+    </div>
     </div>
 
     <button type="submit" class="btn btn-brand">Save</button>

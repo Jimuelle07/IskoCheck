@@ -56,6 +56,7 @@ public class SettingsController : Controller
         settings.StalenessThresholdMinutes = model.StalenessThresholdMinutes;
         settings.ServiceHoursStart = model.ServiceHoursStart;
         settings.ServiceHoursEnd = model.ServiceHoursEnd;
+        settings.ServiceDays = model.ServiceDays.Trim();
 
         await _db.SaveChangesAsync();
         await _broadcast.BoardChangedAsync();

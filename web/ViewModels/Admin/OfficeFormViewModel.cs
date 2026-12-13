@@ -15,6 +15,12 @@ public class OfficeFormViewModel : IValidatableObject
     [StringLength(120), Display(Name = "Building")]
     public string? Building { get; set; }
 
+    [StringLength(120), Display(Name = "Office hours")]
+    public string? Hours { get; set; }
+
+    [StringLength(80), Display(Name = "Contact number")]
+    public string? ContactNumber { get; set; }
+
     [Range(-90.0, 90.0, ErrorMessage = "Latitude must be between -90 and 90.")]
     [Display(Name = "Latitude")]
     public decimal? Latitude { get; set; }
@@ -43,6 +49,8 @@ public class OfficeFormViewModel : IValidatableObject
         Name = o.Name,
         Kind = o.Kind,
         Building = o.Building,
+        Hours = o.Hours,
+        ContactNumber = o.ContactNumber,
         Latitude = o.Latitude,
         Longitude = o.Longitude,
         SortOrder = o.SortOrder
@@ -53,6 +61,8 @@ public class OfficeFormViewModel : IValidatableObject
         o.Name = Name.Trim();
         o.Kind = Kind!.Value;
         o.Building = string.IsNullOrWhiteSpace(Building) ? null : Building.Trim();
+        o.Hours = string.IsNullOrWhiteSpace(Hours) ? null : Hours.Trim();
+        o.ContactNumber = string.IsNullOrWhiteSpace(ContactNumber) ? null : ContactNumber.Trim();
         o.Latitude = Latitude;
         o.Longitude = Longitude;
         o.SortOrder = SortOrder;

@@ -62,6 +62,41 @@ public class BoardCardsTests(DatabaseFixture db)
     }
 
     [Fact]
+    public async Task Window_cards_show_office_hours_and_contact_or_the_default_hours()
+    {
+        int ownId, defaultId;
+        string defaultHours;
+        using (var scope = db.Factory.Services.CreateScope())
+        {
+            var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var suffix = Guid.NewGuid().ToString("N");
+            Office NewOffice(string name, string? hours, string? contact) => new()
+            {
+                Name = $"{name} {suffix}", Kind = OfficeKind.Other, IsActive = true, Hours = hours, ContactNumber = contact,
+                Windows = { new ServiceWindow { Name = $"Window {name} {suffix}", RoleLabel = "Window rep", IsActive = true } }
+            };
+            var own = NewOffice("Own hours", "Wed–Sat, 9:00 AM–3:00 PM", "(02) 5335-1787 · Local 6287");
+            var fallback = NewOffice("Default hours", null, null);
+            ctx.Offices.AddRange(own, fallback);
+            await ctx.SaveChangesAsync();
+            (ownId, defaultId) = (own.Id, fallback.Id);
+            defaultHours = (await ctx.SystemSettings.AsNoTracking().SingleOrDefaultAsync())?.DefaultOfficeHours
+                ?? new SystemSettings { ServiceHoursStart = new TimeOnly(8, 0), ServiceHoursEnd = new TimeOnly(17, 0) }.DefaultOfficeHours;
+        }
+        await db.ResetBoardCacheAsync();
+        using var client = NewClient();
+
+        var ownCards = WebUtility.HtmlDecode(await client.GetStringAsync($"/Board/Office/{ownId}"));
+        Assert.Contains("Wed–Sat, 9:00 AM–3:00 PM", ownCards);
+        Assert.Contains("(02) 5335-1787 · Local 6287", ownCards);
+
+        var defaultCards = WebUtility.HtmlDecode(await client.GetStringAsync($"/Board/Office/{defaultId}"));
+        Assert.Contains("window-contact", defaultCards);
+        Assert.Contains(defaultHours, defaultCards);
+        Assert.DoesNotContain("Contact number:", defaultCards);
+    }
+
+    [Fact]
     public async Task Active_suspension_banner_renders_above_the_cards_on_both_routes()
     {
         await CreateWindowAsync();

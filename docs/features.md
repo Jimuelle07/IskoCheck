@@ -90,7 +90,7 @@ Both rep and admin posting use `Services/StatusPostingService.cs`: append the st
 
 ## F-002 Public status board
 
-**What it does.** Any visitor with no account opens `/` and sees every active office, collapsed by default. Each office header shows its building (when set), active-window count and per-state counts, plus a **Map** button (pinned offices only) that opens `/Map?office={id}` with that office selected; expanding it loads window cards with the current displayed state, note, cut-off badge, source label and age. An active official suspension is pinned above the offices.
+**What it does.** Any visitor with no account opens `/` and sees every active office, collapsed by default. Each office header shows its building (when set), active-window count and per-state counts; each window card shows the office hours (the office's own, or the Settings default `{ServiceDays}, {start}–{end}`, initially `Tue–Sat, 8:00 AM–5:00 PM`) and the office contact number when set; expanding it loads window cards with the current displayed state, note, cut-off badge, source label and age. An active official suspension is pinned above the offices.
 
 ### User stories
 
@@ -507,7 +507,7 @@ The same `StatusResolver` produces these values, so a pin can never disagree wit
 
 "Most favourable" means one open window keeps the office green even if a sibling window is closed. A grouped marker uses the most favourable state across its offices; a suspension makes every marker purple. A legend with all five colours is always visible.
 
-Selecting a single-office marker opens a panel with the office, its building and the same status-board cards. Selecting a grouped marker first lists every office at that coordinate (status pin, name and how many windows are serving now, open offices first); choosing one shows its cards with a back button to the list. Live refreshes keep the open view. `/Map?office={id}` opens with that office selected and zoomed in. On phones the panel is a scrollable bottom sheet; on desktop it docks beside the map. Each card links to `/Window/{id}`, which hosts the queue report and confirmation forms (FR-018).
+Selecting a single-office marker opens a panel with the office, its building and the same status-board cards. Selecting a grouped marker first lists every office at that coordinate (status pin, name and how many windows are serving now, open offices first); choosing one shows its cards with a back button to the list. Live refreshes keep the open view. On phones the panel is a scrollable bottom sheet; on desktop it docks beside the map. Each card links to `/Window/{id}`, which hosts the queue report and confirmation forms (FR-018).
 
 ### Real-time refresh
 
