@@ -42,8 +42,8 @@
                     <label class="choice"><input type="radio" asp-for="QueueLevel" value="Long" />Long</label>
                     <label class="choice"><input type="radio" asp-for="QueueLevel" value="NotMoving" />Not moving</label>
                 </div>
-                <div class="cf-turnstile" data-sitekey="@turnstile.Value.SiteKey" data-error-callback="iskoTurnstileError"></div>
-                <p id="turnstile-error" class="turnstile-error" role="alert" hidden>Your report was not sent. Reload the page and try again. <button type="button" id="turnstile-retry">Try again</button></p>
+                <div class="cf-turnstile" data-sitekey="@turnstile.Value.SiteKey" data-error-callback="iskoReportTurnstileError"></div>
+                <p class="turnstile-error" role="alert" hidden data-turnstile-callback="iskoReportTurnstileError">Your report was not sent. Reload the page and try again. <button type="button" class="turnstile-retry">Try again</button></p>
                 <button class="btn btn-brand btn-arrow btn-block" type="submit">
                     <span>Submit report</span>
                     <partial name="_Icon" model='"arrow-right"' />
@@ -92,6 +92,11 @@
                     <button class="choice-btn @(Model.Matched == false ? "is-selected" : null)" type="submit" name="Matched" value="false"
                             aria-pressed="@(confirmed ? (Model.Matched == false ? "true" : "false") : null)" aria-label="Went today: didn’t match"><small>Went today:</small><strong>didn’t match</strong><span class="selection-check"><partial name="_Icon" model='"check"' /></span></button>
                 </div>
+                @if (!confirmed)
+                {
+                    <div class="cf-turnstile" data-sitekey="@turnstile.Value.SiteKey" data-error-callback="iskoConfirmTurnstileError"></div>
+                    <p class="turnstile-error" role="alert" hidden data-turnstile-callback="iskoConfirmTurnstileError">Your answer was not sent. Reload the page and try again. <button type="button" class="turnstile-retry">Try again</button></p>
+                }
                 <p class="confirmation-saving" role="status" aria-live="polite" hidden>Saving your answer…</p>
             </fieldset>
         </form>

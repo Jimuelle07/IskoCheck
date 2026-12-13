@@ -1,15 +1,13 @@
 // Window details: restores the same-origin board return link, retaining the server fallback.
 (() => {
-  const turnstileError = document.getElementById('turnstile-error');
-  if (turnstileError) {
-    window.iskoTurnstileError = () => {
-      turnstileError.hidden = false;
-    };
-    document.getElementById('turnstile-retry')?.addEventListener('click', () => {
-      turnstileError.hidden = true;
-      if (window.turnstile) window.turnstile.reset();
+  document.querySelectorAll('[data-turnstile-callback]').forEach(error => {
+    const widget = error.closest('form')?.querySelector('.cf-turnstile');
+    window[error.dataset.turnstileCallback] = () => { error.hidden = false; };
+    error.querySelector('.turnstile-retry')?.addEventListener('click', () => {
+      error.hidden = true;
+      if (window.turnstile && widget) window.turnstile.reset(widget);
     });
-  }
+  });
 
   const confirmationForm = document.querySelector('[data-confirmation-form]');
   if (confirmationForm) {

@@ -65,3 +65,9 @@ obj/
 
 
 designs/
+.env.*
+secrets.json
+appsettings.*.local.json
+*.pfx
+*.pem
+.orchestrator/

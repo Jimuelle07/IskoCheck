@@ -24,6 +24,31 @@ public class StaffLandingTests(DatabaseFixture db)
     }
 
     [Fact]
+    public async Task DeactivatedAdmin_LosesAccessOnTheNextRequest()
+    {
+        const string email = "deactivated-admin@test.local";
+        using var client = db.NewClient();
+        using var login = await LoginAsync(client, Roles.Admin, email: email);
+        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+
+        using var before = await client.GetAsync("/Admin/Settings");
+        Assert.Equal(HttpStatusCode.OK, before.StatusCode);
+
+        using (var scope = db.Factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = await users.FindByEmailAsync(email);
+            Assert.NotNull(user);
+            user.IsActive = false;
+            Assert.True((await users.UpdateAsync(user)).Succeeded);
+        }
+
+        using var after = await client.GetAsync("/Admin/Settings");
+        Assert.Equal(HttpStatusCode.Redirect, after.StatusCode);
+        Assert.Contains("/Account/Login", after.Headers.Location!.ToString());
+    }
+
+    [Fact]
     public async Task LogoutGet_WhenSignedOut_ShowsFriendlySignedOutPage()
     {
         using var client = db.NewClient();
@@ -102,9 +127,9 @@ public class StaffLandingTests(DatabaseFixture db)
         Assert.Contains($"data-confirm=\"Deactivate {officeName}? Its windows disappear from the public board.\"", html);
     }
 
-    private async Task<HttpResponseMessage> LoginAsync(HttpClient client, string role, string? returnUrl = null)
+    private async Task<HttpResponseMessage> LoginAsync(HttpClient client, string role, string? returnUrl = null, string? email = null)
     {
-        var email = $"staff-{Guid.NewGuid():N}@test.local";
+        email ??= $"staff-{Guid.NewGuid():N}@test.local";
         using (var scope = db.Factory.Services.CreateScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
