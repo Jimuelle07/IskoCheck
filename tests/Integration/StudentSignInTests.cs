@@ -87,6 +87,23 @@ public class StudentSignInTests(DatabaseFixture db)
     }
 
     [Fact]
+    public async Task StudentPage_WhenSignedIn_OffersContinueAndSignOutInsteadOfGoogle()
+    {
+        using var factory = CreateFactory();
+        using var client = NewClient(factory);
+        await SignInAsync(client, "/Map");
+
+        var html = await client.GetStringAsync("/Student?returnUrl=%2FMap");
+
+        Assert.Contains("You're signed in", html);
+        Assert.Contains("href=\"/Map\">Continue</a>", html);
+        Assert.Contains("action=\"/Student/SignOut\"", html);
+        Assert.Contains("Student account", html);
+        Assert.DoesNotContain("Sign in with Google", html);
+        Assert.DoesNotContain("Create an account with Google", html);
+    }
+
+    [Fact]
     public async Task SignIn_RejectsExternalReturnUrl()
     {
         using var factory = CreateFactory();
