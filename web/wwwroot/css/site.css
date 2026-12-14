@@ -3414,6 +3414,8 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
     min-height: 0;
     flex: 1 1 auto;
     outline-offset: -3px;
+    /* Keeps marker z-indexes (the selected pin is 1000) below the office panel, which overlays the map on phones. */
+    isolation: isolate;
 }
 
 .map-layout:has(.map-panel:not([hidden])) #campus-map {
@@ -4698,7 +4700,7 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
 
 .window-card .title-number {
   display: inline;
-  margin-right: .25rem;
+  margin-left: .35rem;
   font-size: .82rem;
 }
 
