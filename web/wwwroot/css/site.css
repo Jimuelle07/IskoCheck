@@ -1773,7 +1773,8 @@ fieldset:disabled .choice-btn.is-selected {
   border-radius: var(--ic-radius);
 }
 
-.ic-card .table {
+.ic-card .table,
+.admin-panel .table {
   --bs-table-bg: var(--ic-surface);
   --bs-table-color: var(--ic-ink);
   --bs-table-border-color: var(--ic-border);
@@ -1786,12 +1787,15 @@ fieldset:disabled .choice-btn.is-selected {
 }
 
 .ic-card .table thead th,
-.ic-card .table .table-group th {
+.ic-card .table .table-group th,
+.admin-panel .table thead th,
+.admin-panel .table .table-group th {
   --bs-table-bg: var(--ic-muted-surface);
   font-weight: 700;
 }
 
-.ic-card .table .table-group th {
+.ic-card .table .table-group th,
+.admin-panel .table .table-group th {
   color: var(--ic-muted);
   font-size: .75rem;
   letter-spacing: .03em;
@@ -5443,5 +5447,185 @@ fieldset:disabled .segment-btn:not(.is-selected) {
 @media (prefers-reduced-motion: reduce) {
   .language-toggle button {
     transition: none;
+  }
+}
+
+/* ---------- Admin layout (shared by every staff page) ----------
+   Page header: kicker + title + lead with actions on the right; panels, stat tiles, form action rows. */
+.admin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--ic-border);
+}
+
+.admin-head-text {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.admin-title {
+  margin: 0;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -.01em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.admin-lead {
+  max-width: 44rem;
+  margin: .5rem 0 0;
+  color: var(--ic-muted);
+}
+
+.admin-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.admin-panel {
+  min-width: 0;
+  margin-bottom: 1.25rem;
+  padding: 1.25rem;
+  background: var(--ic-surface);
+  border: 1px solid var(--ic-border);
+}
+
+.admin-panel > :last-child {
+  margin-bottom: 0;
+}
+
+.admin-panel-flush {
+  padding: 0;
+}
+
+.admin-panel-title {
+  margin: 0 0 .35rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.admin-panel-note {
+  margin: 0 0 1rem;
+  color: var(--ic-muted);
+  font-size: .875rem;
+}
+
+.admin-panel-flush > .admin-panel-title,
+.admin-panel-flush > .admin-panel-note {
+  padding: 1.25rem 1.25rem 0;
+}
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1px;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+  background: var(--ic-border);
+  border: 1px solid var(--ic-border);
+}
+
+.admin-stat {
+  padding: 1rem 1.25rem;
+  background: var(--ic-surface);
+}
+
+.admin-stat-value {
+  display: block;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ic-ink);
+}
+
+.admin-stat-label {
+  display: block;
+  margin-top: .3rem;
+  color: var(--ic-muted);
+  font-size: .8125rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+.admin-form {
+  max-width: 44rem;
+}
+
+.admin-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--ic-border);
+}
+
+.admin-empty {
+  margin: 0;
+  padding: 2rem 1.25rem;
+  color: var(--ic-muted);
+  text-align: center;
+}
+
+.admin-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.6rem;
+  padding: 0 .55rem;
+  border: 1px solid var(--ic-border);
+  background: var(--ic-muted-surface);
+  color: var(--ic-ink);
+  font-size: .8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-tag-good {
+  border-color: #b9dcc4;
+  background: #e6f3ea;
+  color: #1d6b3a;
+}
+
+.admin-tag-off {
+  color: var(--ic-muted);
+}
+
+.admin-tag-brand {
+  border-color: var(--ic-maroon-border);
+  background: var(--ic-maroon-soft);
+  color: var(--ic-maroon);
+}
+
+@media (max-width: 575.98px) {
+  .admin-head-actions,
+  .admin-head-actions .btn,
+  .admin-form-actions .btn {
+    width: 100%;
+  }
+  .admin-panel-flush .table-stack tbody tr {
+    margin: 0;
+    border-width: 0 0 1px;
+  }
+  .admin-panel .table-stack tbody td[data-label=""] {
+    display: block;
+  }
+  .admin-panel .table-stack tbody td::before {
+    flex-shrink: 0;
+  }
+  .admin-panel .table-stack .table-group th {
+    display: block;
+  }
+  .admin-panel:not(.admin-panel-flush) {
+    padding: 1rem;
   }
 }

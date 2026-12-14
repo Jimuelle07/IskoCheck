@@ -1,7 +1,7 @@
 @model List<WindowPickerGroup>
 
 <fieldset class="mb-3" data-window-picker>
-    <legend class="form-label fs-6">Assigned windows</legend>
+    <legend class="form-label fs-6 visually-hidden">Assigned windows</legend>
     <template data-picker-remove><partial name="_Icon" model='"close"' /></template>
 
     @if (Model.Count == 0)
@@ -24,7 +24,7 @@
                         @w.Name
                         @if (w.IsInactive)
                         {
-                            <span class="badge bg-secondary">Inactive</span>
+                            <span class="admin-tag admin-tag-off">Inactive</span>
                         }
                     </span>
                 </label>

@@ -10,51 +10,62 @@
         Math.Round(ratio * 100, MidpointRounding.AwayFromZero).ToString("0", culture) + "%";
 }
 
-<h1>Weekly metrics</h1>
-<p>@m.WeekStart.ToString("ddd, MMM d, yyyy", culture) to @m.WeekEnd.ToString("ddd, MMM d, yyyy", culture) (Manila)</p>
-
-<nav class="d-flex gap-2 mb-3" aria-label="Week">
-    <a class="btn btn-outline-brand" asp-action="Index" asp-route-weekStart="@Iso(m.WeekStart.AddDays(-7))">
-        <partial name="_Icon" model='"arrow-left"' />
-        Previous week
-    </a>
-    <a class="btn btn-outline-brand" asp-action="Index" asp-route-weekStart="@Iso(m.WeekStart.AddDays(7))">
-        Next week
-        <partial name="_Icon" model='"arrow-right"' />
-    </a>
-</nav>
-
-<form method="get" asp-action="Index" class="d-flex gap-2 align-items-end mb-4">
-    <div>
-        <label for="weekStart" class="form-label">Pick a date</label>
-        <input type="date" id="weekStart" name="weekStart" value="@Iso(m.WeekStart)" class="form-control" />
+<header class="admin-head">
+    <div class="admin-head-text">
+        <p class="kicker">Admin · Metrics</p>
+        <h1 class="admin-title">Weekly metrics</h1>
+        <p class="admin-lead">@m.WeekStart.ToString("ddd, MMM d, yyyy", culture) to @m.WeekEnd.ToString("ddd, MMM d, yyyy", culture) (Manila)</p>
     </div>
-    <button type="submit" class="btn btn-outline-brand">
-        <partial name="_Icon" model='"filter-sliders"' />
-        Show week
-    </button>
-</form>
+    <div class="admin-head-actions">
+        <nav class="d-flex flex-wrap gap-2 align-items-end" aria-label="Week">
+            <a class="btn btn-outline-brand" asp-action="Index" asp-route-weekStart="@Iso(m.WeekStart.AddDays(-7))">
+                <partial name="_Icon" model='"arrow-left"' />
+                Previous week
+            </a>
+            <a class="btn btn-outline-brand" asp-action="Index" asp-route-weekStart="@Iso(m.WeekStart.AddDays(7))">
+                Next week
+                <partial name="_Icon" model='"arrow-right"' />
+            </a>
+            <form method="get" asp-action="Index" class="d-flex flex-wrap gap-2 align-items-end">
+                <div>
+                    <label for="weekStart" class="form-label">Pick a date</label>
+                    <input type="date" id="weekStart" name="weekStart" value="@Iso(m.WeekStart)" class="form-control" />
+                </div>
+                <button type="submit" class="btn btn-outline-brand">
+                    <partial name="_Icon" model='"filter-sliders"' />
+                    Show week
+                </button>
+            </form>
+        </nav>
+    </div>
+</header>
 
-<h2 class="h4">Pre-trip checks</h2>
-<p class="small text-body-secondary">
-    For @m.WeekStart.ToString("MMM d", culture)–@m.WeekEnd.ToString("MMM d, yyyy", culture) (Manila), Decisions counts “Did not go” and “Went later” answers; Check days counts unique device-days with a board, map, or window visit.
-    A 0 means none matched that count that week, not missing data.
-</p>
-<p>Decisions: @m.PreTripDecisionCount<br />Check days: @m.CheckDayCount</p>
+<section class="admin-panel mb-3" aria-labelledby="pre-trip-heading">
+    <h2 id="pre-trip-heading" class="admin-panel-title">Pre-trip checks</h2>
+    <p class="admin-panel-note">
+        For @m.WeekStart.ToString("MMM d", culture)–@m.WeekEnd.ToString("MMM d, yyyy", culture) (Manila), Decisions counts “Did not go” and “Went later” answers; Check days counts unique device-days with a board, map, or window visit.
+        A 0 means none matched that count that week, not missing data.
+    </p>
+    <ul class="admin-stats">
+        <li class="admin-stat"><span class="admin-stat-value">@m.PreTripDecisionCount</span><span class="admin-stat-label">Decisions</span></li>
+        <li class="admin-stat"><span class="admin-stat-value">@m.CheckDayCount</span><span class="admin-stat-label">Check days</span></li>
+    </ul>
+</section>
 
-<h2 class="h4">Office post days</h2>
-<p class="small text-body-secondary">
-    For this Monday–Sunday week, counts weekdays when an office had at least one status post across its windows, out of 5.
-    Admin-role posts are excluded. A 0 means no office post days were recorded that week, not missing data.
-</p>
-@if (m.OfficePostDays.Count == 0)
-{
-    <p>No offices are available to report for this week.</p>
-}
-else
-{
-    <div class="table-responsive">
-        <table class="table">
+<section class="admin-panel admin-panel-flush mb-3" aria-labelledby="office-post-days-heading">
+    <h2 id="office-post-days-heading" class="admin-panel-title">Office post days</h2>
+    <p class="admin-panel-note">
+        For this Monday–Sunday week, counts weekdays when an office had at least one status post across its windows, out of 5.
+        Admin-role posts are excluded. A 0 means no office post days were recorded that week, not missing data.
+    </p>
+    @if (m.OfficePostDays.Count == 0)
+    {
+        <p class="admin-empty">No offices are available to report for this week.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
             <thead>
                 <tr><th>Office</th><th>Days posted</th><th>Share</th></tr>
             </thead>
@@ -68,32 +79,37 @@ else
                     </tr>
                 }
             </tbody>
-        </table>
-    </div>
-}
+            </table>
+        </div>
+    }
+</section>
 
-<h2 class="h4">Median status age</h2>
-<p class="small text-body-secondary">
-    Median minutes since the latest post at 15-minute checks during weekday service hours when a status was already posted, across windows during this Monday–Sunday week; admin-role posts are excluded.
-    0 minutes is a measured age; no eligible posts shows “No status posts to measure this week.”
-</p>
-<p>@(m.MedianStatusAgeMinutes is double age ? $"{age.ToString("0.#", culture)} minutes" : "No status posts to measure this week.")</p>
+<section class="admin-panel mb-3" aria-labelledby="median-status-age-heading">
+    <h2 id="median-status-age-heading" class="admin-panel-title">Median status age</h2>
+    <p class="admin-panel-note">
+        Median minutes since the latest post at 15-minute checks during weekday service hours when a status was already posted, across windows during this Monday–Sunday week; admin-role posts are excluded.
+        0 minutes is a measured age; no eligible posts shows “No status posts to measure this week.”
+    </p>
+    <p>@(m.MedianStatusAgeMinutes is double age ? $"{age.ToString("0.#", culture)} minutes" : "No status posts to measure this week.")</p>
+</section>
 
-<h2 class="h4">Decisions changed</h2>
-<p class="small text-body-secondary">
-    Counts pre-trip answers marked “Did not go” or “Went later” for the displayed Monday–Sunday week.
-    0 means no answers matched those choices that week, not missing data.
-</p>
-@if (d.ChangedShare is double share)
-{
-    <p>@Percent(share) (@d.Changed of @d.Total decisions)</p>
-}
-else
-{
-    <p>No decisions reported this week.</p>
-}
-<ul>
-    <li>Went: @d.Went</li>
-    <li>DidNotGo: @d.DidNotGo</li>
-    <li>WentLater: @d.WentLater</li>
-</ul>
+<section class="admin-panel mb-3" aria-labelledby="decisions-changed-heading">
+    <h2 id="decisions-changed-heading" class="admin-panel-title">Decisions changed</h2>
+    <p class="admin-panel-note">
+        Counts pre-trip answers marked “Did not go” or “Went later” for the displayed Monday–Sunday week.
+        0 means no answers matched those choices that week, not missing data.
+    </p>
+    @if (d.ChangedShare is double share)
+    {
+        <p>@Percent(share) (@d.Changed of @d.Total decisions)</p>
+    }
+    else
+    {
+        <p>No decisions reported this week.</p>
+    }
+    <ul class="admin-stats">
+        <li class="admin-stat"><span class="admin-stat-value">@d.Went</span><span class="admin-stat-label">Went</span></li>
+        <li class="admin-stat"><span class="admin-stat-value">@d.DidNotGo</span><span class="admin-stat-label">Did not go</span></li>
+        <li class="admin-stat"><span class="admin-stat-value">@d.WentLater</span><span class="admin-stat-label">Went later</span></li>
+    </ul>
+</section>

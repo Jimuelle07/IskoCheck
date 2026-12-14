@@ -3,13 +3,18 @@
     ViewData["Title"] = "Update status";
 }
 
-<h1 class="h2 fw-bold mb-3">Update status</h1>
-<p>Select an office to update all its windows or set an individual window’s status.</p>
-<div class="mb-3">
+<header class="admin-head">
+    <div class="admin-head-text">
+        <p class="kicker">Admin · Status</p>
+        <h1 class="admin-title">Update status</h1>
+        <p class="admin-lead">Select an office to update all its windows or set an individual window’s status.</p>
+    </div>
+</header>
+<section class="admin-panel mb-3">
     <label for="office-search" class="form-label">Search offices</label>
     <input id="office-search" type="search" class="form-control" placeholder="Office name or building" autocomplete="off" />
-</div>
-<div class="ic-card p-0 table-responsive">
+</section>
+<section class="admin-panel admin-panel-flush table-responsive">
     <table class="table table-hover align-middle mb-0">
         <thead><tr><th scope="col">Office</th><th scope="col">Active windows</th><th scope="col">Current status</th></tr></thead>
         <tbody>
@@ -32,7 +37,7 @@
         }
         </tbody>
     </table>
-</div>
+</section>
 <p id="office-empty" class="text-body-secondary mt-3" role="status" hidden="@(Model.Count != 0)">No matching active offices.</p>
 
 @section Scripts {

@@ -3,24 +3,30 @@
     ViewData["Title"] = "Create window";
 }
 
-<h1 class="h2 fw-bold mb-1">Create window</h1>
+<header class="admin-head">
+    <div class="admin-head-text">
+        <p class="kicker">Admin · Windows</p>
+        <h1 class="admin-title">Create window</h1>
+        <p class="admin-lead">Add a service window to an office.</p>
+    </div>
+</header>
 
-<div class="row mt-4">
+<div class="row">
     <div class="col-12 col-lg-10 col-xl-8">
-        <div class="ic-card">
-
-        <form method="post" asp-action="Create">
-            <partial name="_WindowFields" model="Model" />
-            <button type="submit" class="btn btn-brand">
-                <partial name="_Icon" model='"plus"' />
-                Create window
-            </button>
-        </form>
-
-        <a class="btn btn-outline-brand mt-3" asp-action="Index">
-            <partial name="_Icon" model='"arrow-left"' />
-            Back to windows
-        </a>
+        <div class="admin-panel">
+            <form method="post" asp-action="Create" class="admin-form">
+                <partial name="_WindowFields" model="Model" />
+                <div class="admin-form-actions">
+                    <button type="submit" class="btn btn-brand">
+                        <partial name="_Icon" model='"plus"' />
+                        Create window
+                    </button>
+                    <a class="btn btn-outline-brand" asp-action="Index">
+                        <partial name="_Icon" model='"arrow-left"' />
+                        Back to windows
+                    </a>
+                </div>
+            </form>
         </div>
     </div>
 </div>

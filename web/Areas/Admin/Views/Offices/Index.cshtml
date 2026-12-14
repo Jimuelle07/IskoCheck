@@ -4,22 +4,28 @@
     var windowCounts = (Dictionary<int, int>)ViewData["WindowCounts"]!;
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-    <h1 class="h2 fw-bold mb-1">Offices</h1>
-    <a class="btn btn-brand" asp-action="Create">
+<header class="admin-head">
+    <div class="admin-head-text">
+        <p class="kicker">Admin · Offices</p>
+        <h1 class="admin-title">Offices</h1>
+        <p class="admin-lead">Manage campus offices, their public status, and map locations.</p>
+    </div>
+    <div class="admin-head-actions">
+        <a class="btn btn-brand" asp-action="Create">
         <partial name="_Icon" model='"plus"' />
         Create office
-    </a>
-</div>
+        </a>
+    </div>
+</header>
 
 @if (TempData["StatusMessage"] is string msg)
 {
     <div class="alert alert-success" role="status">@msg</div>
 }
 
-<div class="ic-card p-0">
+<div class="admin-panel admin-panel-flush">
 <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
+    <table class="table table-hover align-middle mb-0 table-stack">
         <thead>
             <tr>
                 <th scope="col">Office</th>
@@ -32,32 +38,32 @@
             @if (Model.Count == 0)
             {
                 <tr>
-                    <td colspan="4">No offices yet.</td>
+                    <td colspan="4"><p class="admin-empty">No offices yet.</p></td>
                 </tr>
             }
             @foreach (var o in Model)
             {
                 <tr>
-                    <td>
+                    <td data-label="">
                         <div class="text-break">@o.Name</div>
                         <div class="small text-body-secondary">@o.Kind · @(o.Building ?? "Location not yet confirmed")</div>
                         @if (o.Latitude is null || o.Longitude is null)
                         {
-                            <span class="badge text-bg-secondary">Not on map</span>
+                            <span class="admin-tag">Not on map</span>
                         }
                     </td>
-                    <td>@o.SortOrder</td>
-                    <td>
+                    <td data-label="Order">@o.SortOrder</td>
+                    <td data-label="Status">
                         @if (o.IsActive)
                         {
-                            <span class="status-pill status-open">Active</span>
+                            <span class="admin-tag admin-tag-good">Active</span>
                         }
                         else
                         {
-                            <span class="status-pill status-unconfirmed">Inactive</span>
+                            <span class="admin-tag admin-tag-off">Inactive</span>
                         }
                     </td>
-                    <td>
+                    <td data-label="">
                         <div class="admin-actions">
                             <div class="admin-action-group">
                                 <a class="btn btn-sm btn-outline-brand admin-action" asp-controller="Status" asp-action="Office" asp-route-officeId="@o.Id">
