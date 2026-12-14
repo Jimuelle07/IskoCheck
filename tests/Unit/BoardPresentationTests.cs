@@ -31,6 +31,19 @@ public class BoardPresentationTests
         Assert.Equal(title, card.CardTitleName);
     }
 
+    [Theory]
+    [InlineData("Window 1 – Records Request", true)]
+    [InlineData("window 12 - Clearance", true)]
+    [InlineData("Window1 – Records", true)]
+    [InlineData("Budget and Management Section – Technical", false)]
+    [InlineData("Window A – Records", false)]
+    [InlineData("Window 1 Annex – Records", false)]
+    [InlineData("Walk-in", false)]
+    public void CardTitle_PutsNameFirstOnlyForWindowNumbers(string name, bool expected)
+    {
+        Assert.Equal(expected, new BoardCardViewModel { WindowName = name }.TitleNumberAfterName);
+    }
+
     [Fact]
     public void OfficeGroups_KeepOfficeOrderAndEnumSummaryOrder()
     {

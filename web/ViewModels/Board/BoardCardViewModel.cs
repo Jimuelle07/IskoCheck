@@ -25,6 +25,11 @@ public class BoardCardViewModel
             return separatorAt < 0 ? WindowName : WindowName[(separatorAt + TitleSeparatorLength)..];
         }
     }
+    // "Window 2 – Clearance" reads name first; a section prefix ("Budget Section – Technical") stays in front.
+    public bool TitleNumberAfterName =>
+        CardTitleNumber is { } prefix
+        && System.Text.RegularExpressions.Regex.IsMatch(prefix, @"^Window\s*\d+$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
     public string? WindowDescription { get; set; }
     public string? OfficeHours { get; set; }
     public WindowStatusView Status { get; set; } = new();

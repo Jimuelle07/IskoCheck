@@ -4700,8 +4700,13 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
 
 .window-card .title-number {
   display: inline;
-  margin-left: .35rem;
+  margin-right: .25rem;
   font-size: .82rem;
+}
+
+.window-card .title-number-after {
+  margin-right: 0;
+  margin-left: .35rem;
 }
 
 .window-card .title-name {
