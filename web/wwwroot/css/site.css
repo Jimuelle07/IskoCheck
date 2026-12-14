@@ -317,8 +317,19 @@ body {
     overflow: hidden;
     overflow-wrap: normal;
   }
+  /* Section headings are hidden in the rail; keep only a small gap where they sit. */
+  .sidebar-collapsed .side-heading.side-label {
+    height: 0;
+    margin-block: .5rem;
+    overflow: hidden;
+  }
   .sidebar-collapsed .side-bottom .language-toggle {
-    flex-direction: column;
+    margin-bottom: 0;
+  }
+  .sidebar-collapsed .side-bottom .language-toggle button {
+    min-width: 0;
+    padding-inline: 0;
+    font-size: .75rem;
   }
   /* Visually hidden, still the button's accessible name (the short label is aria-hidden). */
   .sidebar-collapsed .side-bottom .language-toggle .language-option-full {
