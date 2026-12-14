@@ -4450,24 +4450,80 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
   color: var(--ic-muted);
 }
 
-.privacy-email {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  max-width: 100%;
+.privacy-team {
+  display: grid;
+  gap: .5rem;
   margin: 0 0 .85rem;
-  padding: .55rem 1rem;
-  border: 1px solid var(--ic-maroon);
-  color: var(--ic-maroon);
-  font-weight: 700;
-  text-decoration: none;
-  overflow-wrap: anywhere;
+  padding: 0;
+  list-style: none;
 }
 
-.privacy-email:hover,
-.privacy-email:focus-visible {
+.privacy-team li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: .875rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--ic-border);
+  background: var(--ic-surface);
+}
+
+.privacy-team-photo {
+  grid-row: 1 / span 3;
+  align-self: start;
+  width: 3rem;
+  height: 3rem;
+  object-fit: cover;
+  background: var(--ic-muted-surface);
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.privacy-team-name {
+  grid-column: 2;
+  font-weight: 700;
+}
+
+.privacy-team-role {
+  grid-row: 2;
+  grid-column: 2;
+  color: var(--ic-muted);
+  font-size: .875rem;
+}
+
+.privacy-team-links {
+  grid-row: 3;
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: .5rem;
+}
+
+.privacy-team-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 .85rem;
+  border: 1px solid var(--ic-maroon-border);
+  color: var(--ic-maroon);
+  font-size: .875rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.privacy-team-links a:hover,
+.privacy-team-links a:focus-visible {
+  border-color: var(--ic-maroon);
   background: var(--ic-maroon);
   color: #fff;
+}
+
+@media (min-width: 1200px) {
+  .privacy-team {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 576px) {
