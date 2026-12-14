@@ -1,18 +1,28 @@
 @model IReadOnlyList<BoardCardViewModel>
+@inject Microsoft.Extensions.Localization.IStringLocalizer<IskoCheck.Web.SharedResource> SL
 
 @if (Model.Count == 0)
 {
-    <p class="text-muted">No service windows listed yet.</p>
+    <p class="text-muted">@L["No service windows listed yet."]</p>
+}
+else if (!string.IsNullOrWhiteSpace(Model[0].OfficeHours))
+{
+    <p class="office-hours">@L["Office hours:"] @Model[0].OfficeHours</p>
 }
 @foreach (var card in Model)
 {
     var status = card.Status;
     var student = status.StudentReport;
-    var detail = status.SourceLine is null
-        ? status.AgeText
-        : $"{status.SourceLine} · {status.AgeText}";
+    var officialDetail = status.SourceLine is null
+        ? StatusTextLocalizer.Localize(SL, status.AgeText)
+        : $"{StatusTextLocalizer.Localize(SL, status.SourceLine)} · {StatusTextLocalizer.Localize(SL, status.AgeText)}";
+    var keyLine = status.State == DisplayState.Suspended
+        ? "Official suspension"
+        : status.OutsideServiceHours
+            ? $"{StatusTextLocalizer.Localize(SL, "Outside office hours now")} ({status.ServiceHours})"
+            : null;
     <article class="ic-card window-card state-@status.State.ToString().ToLowerInvariant()" data-window-id="@card.WindowId" data-search="@($"{card.WindowName} {card.WindowDescription}")">
-        <p class="card-explanation" id="card-explain-@card.WindowId" hidden>@status.Explanation</p>
+        <p class="card-explanation" id="card-explain-@card.WindowId" hidden>@StatusTextLocalizer.Localize(SL, status.Explanation)</p>
         <div class="window-card-body">
             <div class="window-card-header">
                 <h3 class="window-title">
@@ -22,66 +32,55 @@
                             <span class="title-number">@card.CardTitleNumber</span><span class="visually-hidden"> – </span>
                         }
                         <span class="title-name">@card.CardTitleName</span>
-                        <span class="visually-hidden">, @card.OfficeName, @status.Label</span>
+                        <span class="visually-hidden">, @card.OfficeName, @StatusTextLocalizer.Localize(SL, status.Label)</span>
                     </a>
+                    <partial name="_StatusPill" model="status" />
+
                     <span class="card-chevron"><partial name="_Icon" model='"chevron-right"' /></span>
                 </h3>
                 @if (status.Summary is { } summary)
                 {
-                    <p class="card-summary"><partial name="_Icon" model='"alert-circle"' /> @summary</p>
+                    <p class="visually-hidden">@StatusTextLocalizer.Localize(SL, summary)</p>
                 }
                 @if (!string.IsNullOrWhiteSpace(card.WindowDescription))
                 {
                     <p class="window-sub">@card.WindowDescription</p>
                 }
-                @if (card.OfficeHours is { } hours)
-                {
-                    <p class="window-hours">
-                        <partial name="_Icon" model='"clock"' /><span><span class="visually-hidden">Office hours: </span>@hours</span>
-                    </p>
-                }
             </div>
             <div class="card-halves">
                 <div class="card-half office-half">
-                    <p class="half-kicker"><partial name="_Icon" model='"building"' />@(status.State == DisplayState.Suspended ? "Official suspension" : "Office says")</p>
-                    <p class="office-state">@status.Label</p>
+                    <p class="office-state visually-hidden">@StatusTextLocalizer.Localize(SL, status.Label)</p>
+                    @if (keyLine is not null)
+                    {
+                        <p class="window-keyline">@StatusTextLocalizer.Localize(SL, keyLine)</p>
+                    }
                     @if (!string.IsNullOrEmpty(status.Note))
                     {
-                        <p class="window-note">@status.Note</p>
-                        @if (status.NotePostedText is not null)
-                        {
-                            <p class="window-note-time">@status.NotePostedText</p>
-                        }
-                    }
-                    @if (status.OutsideServiceHours)
-                    {
-                        <p class="window-hint">Outside office hours now (@status.ServiceHours)</p>
-                    }
-                    @if (status.IsStale)
-                    {
-                        <p class="window-hint">Over an hour old — may have changed</p>
-                    }
-                    @if (!string.IsNullOrEmpty(status.Hint))
-                    {
-                        <p class="window-hint"><partial name="_Icon" model='"clock"' />@status.Hint</p>
+                        <p class="window-keyline window-note">@status.Note</p>
                     }
                     @if (status.CutoffReached)
                     {
-                        <p class="cutoff">@WindowStatusView.CutoffBadgeText</p>
-                        <p class="cutoff-consequence">No new people are being added to the line today.</p>
+                        <p class="window-keyline cutoff">@StatusTextLocalizer.Localize(SL, WindowStatusView.CutoffBadgeText)</p>
                     }
-                    <p class="window-meta">@detail</p>
-                    @if (!student.HasRecentReport && !student.Hidden)
+                    @if (status.IsStale)
                     {
-                        <p class="student-empty">@student.Message</p>
+                        <span class="visually-hidden">@L["Stale update: "]</span>
                     }
+                    @if (!string.IsNullOrEmpty(status.Hint))
+                    {
+                        <p class="window-hint"><partial name="_Icon" model='"clock"' />@StatusTextLocalizer.Localize(SL, status.Hint)</p>
+                    }
+                    @if (status.CutoffReached)
+                    {
+                        <p class="visually-hidden">@L["No new people are being added to the line today."]</p>
+                    }
+                    <p class="window-meta @(status.IsStale ? "is-stale" : null)">@card.OfficeName · @officialDetail</p>
                 </div>
                 @if (student.HasRecentReport)
                 {
                     var level = (int)student.Level!.Value;
                     <div class="card-half student-half">
-                            <p class="half-kicker"><partial name="_Icon" model='"user"' />Students report (queue)</p>
-                        <p class="student-level">@student.LevelText</p>
+                        <p class="student-level visually-hidden">@student.LevelText</p>
                         <div class="queue-meter" data-level="@level" aria-hidden="true">
                             @for (var segment = 0; segment < 4; segment++)
                             {
@@ -90,9 +89,15 @@
                         </div>
                         @if (student.ConflictNote is { } conflict)
                         {
-                            <p class="student-conflict"><partial name="_Icon" model='"alert-circle"' />@conflict</p>
+                            <p class="student-conflict"><partial name="_Icon" model='"alert-circle"' />@StatusTextLocalizer.Localize(SL, conflict)</p>
                         }
-                        <p class="student-line">@student.SourceLabel · @student.AgeText · @student.CountText</p>
+                        <p class="student-line window-meta">@StatusTextLocalizer.Localize(SL, student.LevelText) · @StatusTextLocalizer.Localize(SL, student.SourceLabel) · @StatusTextLocalizer.Localize(SL, student.AgeText) · @StatusTextLocalizer.Localize(SL, student.CountText)</p>
+                    </div>
+                }
+                else if (!student.Hidden)
+                {
+                    <div class="card-half student-half">
+                        <p class="student-line window-meta">@StatusTextLocalizer.Localize(SL, "No recent student reports")</p>
                     </div>
                 }
             </div>

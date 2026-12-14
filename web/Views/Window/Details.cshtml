@@ -10,7 +10,12 @@
         ? Model.OfficeName
         : $"{Model.OfficeName} · {Model.WindowDescription}";
     var confirmed = Model.Matched is not null;
-    var decisionLabels = new (string Value, string Label)[] { ("Went", "Went"), ("DidNotGo", "Did not go"), ("WentLater", "Went later") };
+    var reliabilityText = Model.ReliabilityText == "Not enough confirmations yet"
+        ? L["Not enough confirmations yet"].Value
+        : Model.ReliabilityText
+            .Replace(" matched · ", $" {L["matched"].Value} · ")
+            .Replace(" confirmations, last 30 days", $" {L["confirmations, last 30 days"].Value}");
+    var decisionLabels = new (string Value, string Label)[] { ("Went", L["Went"].Value), ("DidNotGo", L["Did not go"].Value), ("WentLater", L["Went later"].Value) };
     var studentAuthResult = await Context.AuthenticateAsync("Student");
     var signedIn = studentAuthResult.Succeeded;
     var reportReturnUrl = $"/Window/{Model.WindowId}#report";
@@ -19,7 +24,7 @@
 <div class="details-grid">
     <a class="btn btn-outline-brand back-link" href="/">
         <partial name="_Icon" model='"arrow-left"' />
-        Back to board
+        @L["Back to board"]
     </a>
 
     <section class="ic-card details-status" aria-labelledby="window-heading">
@@ -30,22 +35,22 @@
     </section>
 
     <section class="ic-card section-anchor" id="@WindowController.ReportSection" aria-labelledby="report-heading">
-        <p class="section-kicker">At the window now</p>
-        <h2 id="report-heading" class="section-title">Report the queue</h2>
+        <p class="section-kicker">@L["At the window now"]</p>
+        <h2 id="report-heading" class="section-title">@L["Report the queue"]</h2>
         <partial name="_SectionFlash" model="WindowController.ReportSection" />
         <form action="/Window/@Model.WindowId/QueueReport" method="post" asp-antiforgery="true">
             <fieldset>
-                <legend class="visually-hidden">How is the queue?</legend>
+                <legend class="visually-hidden">@L["How is the queue?"]</legend>
                 <div class="choice-grid">
-                    <label class="choice"><input type="radio" asp-for="QueueLevel" value="Short" required />Short</label>
-                    <label class="choice"><input type="radio" asp-for="QueueLevel" value="Moderate" />Moderate</label>
-                    <label class="choice"><input type="radio" asp-for="QueueLevel" value="Long" />Long</label>
-                    <label class="choice"><input type="radio" asp-for="QueueLevel" value="NotMoving" />Not moving</label>
+                    <label class="choice"><input type="radio" asp-for="QueueLevel" value="Short" required />@L["Short"]</label>
+                    <label class="choice"><input type="radio" asp-for="QueueLevel" value="Moderate" />@L["Moderate"]</label>
+                    <label class="choice"><input type="radio" asp-for="QueueLevel" value="Long" />@L["Long"]</label>
+                    <label class="choice"><input type="radio" asp-for="QueueLevel" value="NotMoving" />@L["Not moving"]</label>
                 </div>
                 <div class="cf-turnstile" data-sitekey="@turnstile.Value.SiteKey" data-error-callback="iskoReportTurnstileError"></div>
-                <p class="turnstile-error" role="alert" hidden data-turnstile-callback="iskoReportTurnstileError">Your report was not sent. Reload the page and try again. <button type="button" class="turnstile-retry">Try again</button></p>
+                <p class="turnstile-error" role="alert" hidden data-turnstile-callback="iskoReportTurnstileError">@L["Your report was not sent. Reload the page and try again."] <button type="button" class="turnstile-retry">@L["Try again"]</button></p>
                 <button class="btn btn-brand btn-arrow btn-block" type="submit">
-                    <span>Submit report</span>
+                    <span>@L["Submit report"]</span>
                     <partial name="_Icon" model='"arrow-right"' />
                 </button>
             </fieldset>
@@ -53,17 +58,20 @@
         @if (signedIn)
         {
             <div class="student-signin-footer student-signin-status">
-                <p class="student-signin-status-text"><span class="student-signin-indicator" aria-hidden="true"></span>Signed in with Google</p>
+                <p class="student-signin-status-text"><span class="student-signin-indicator" aria-hidden="true"></span>@L["Signed in with Google"]</p>
                 <form action="/Student/SignOut" method="post" asp-antiforgery="true">
                     <input type="hidden" name="returnUrl" value="@reportReturnUrl" />
-                    <button class="student-signout" type="submit">Sign out</button>
+                    <button class="student-signout" type="submit">@L["Sign out"]</button>
                 </form>
             </div>
         }
         else if (studentAuth.GoogleEnabled)
         {
             <div class="student-signin-footer student-signin-prompt">
-                <p class="student-privacy-notice"><partial name="_Icon" model='"alert-circle"' /><span class="student-privacy-notice-text">By signing in, you agree to our <a href="/Privacy">Privacy Notice</a>. We keep only a scrambled ID from your Google account, never your name or email.</span></p>
+                <details class="student-privacy-notice">
+                    <summary>@L["Why sign in?"]</summary>
+                    <p class="student-privacy-notice-text">@L["We use a scrambled Google account ID, never your name or email."] <a href="/Privacy">@L["Privacy Notice"]</a>.</p>
+                </details>
                 <a class="student-google-signin" href="@Url.Action("SignIn", "Student", new { returnUrl = reportReturnUrl })" aria-describedby="student-signin-helper">
                     <svg class="student-google-logo" viewBox="0 0 48 48" width="18" height="18" aria-hidden="true" focusable="false">
                         <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2l6.3 4.9c3.7-3.4 6.4-8.4 6.4-14.8z" />
@@ -71,49 +79,49 @@
                         <path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6l-6.5-5a20 20 0 0 0 0 17.6l6.5-5z" />
                         <path fill="#EA4335" d="M24 11.8c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.8 29.4 4 24 4 16.2 4 9.5 8.6 6.1 15.2l6.5 5c1.6-4.8 6.1-8.4 11.4-8.4z" />
                     </svg>
-                    <span>Sign in with Google</span>
+                    <span>@L["Sign in with Google"]</span>
                 </a>
-                <p class="student-signin-helper" id="student-signin-helper">You can send one report today without signing in. Sign in with Google to send another.</p>
-                <a class="student-account-link" href="@Url.Action("Index", "Student", new { returnUrl = reportReturnUrl })">New here? Create an account</a>
+                <p class="student-signin-helper" id="student-signin-helper">@L["One report per day without signing in."]</p>
+                <a class="student-account-link" href="@Url.Action("Index", "Student", new { returnUrl = reportReturnUrl })">@L["New here? Create an account"]</a>
             </div>
         }
     </section>
 
     <section class="ic-card section-anchor" id="@WindowController.ConfirmSection" aria-labelledby="confirm-heading">
-        <p class="section-kicker">After your visit</p>
-        <h2 id="confirm-heading" class="section-title">Was it right?</h2>
+        <p class="section-kicker">@L["After your visit"]</p>
+        <h2 id="confirm-heading" class="section-title">@L["Was it right?"]</h2>
         <partial name="_SectionFlash" model="WindowController.ConfirmSection" />
         <form action="/Window/@Model.WindowId/Confirmation" method="post" asp-antiforgery="true" data-confirmation-form>
             <fieldset disabled="@confirmed">
-                <legend class="visually-hidden">Did the status match what you saw?</legend>
+                <legend class="visually-hidden">@L["Did the status match what you saw?"]</legend>
                 <div class="choice-grid">
                     <button class="choice-btn @(Model.Matched == true ? "is-selected" : null)" type="submit" name="Matched" value="true"
-                            aria-pressed="@(confirmed ? (Model.Matched == true ? "true" : "false") : null)" aria-label="Went today: matched"><small>Went today:</small><strong>matched</strong><span class="selection-check"><partial name="_Icon" model='"check"' /></span></button>
+                            aria-pressed="@(confirmed ? (Model.Matched == true ? "true" : "false") : null)" aria-label="@L["Went today: matched"]"><small>@L["Went today:"]</small><strong>@L["matched"]</strong><span class="selection-check"><partial name="_Icon" model='"check"' /></span></button>
                     <button class="choice-btn @(Model.Matched == false ? "is-selected" : null)" type="submit" name="Matched" value="false"
-                            aria-pressed="@(confirmed ? (Model.Matched == false ? "true" : "false") : null)" aria-label="Went today: didn’t match"><small>Went today:</small><strong>didn’t match</strong><span class="selection-check"><partial name="_Icon" model='"check"' /></span></button>
+                            aria-pressed="@(confirmed ? (Model.Matched == false ? "true" : "false") : null)" aria-label="@L["Went today: didn’t match"]"><small>@L["Went today:"]</small><strong>@L["didn’t match"]</strong><span class="selection-check"><partial name="_Icon" model='"check"' /></span></button>
                 </div>
                 @if (!confirmed)
                 {
                     <div class="cf-turnstile" data-sitekey="@turnstile.Value.SiteKey" data-error-callback="iskoConfirmTurnstileError"></div>
-                    <p class="turnstile-error" role="alert" hidden data-turnstile-callback="iskoConfirmTurnstileError">Your answer was not sent. Reload the page and try again. <button type="button" class="turnstile-retry">Try again</button></p>
+                    <p class="turnstile-error" role="alert" hidden data-turnstile-callback="iskoConfirmTurnstileError">@L["Your answer was not sent. Reload the page and try again."] <button type="button" class="turnstile-retry">@L["Try again"]</button></p>
                 }
-                <p class="confirmation-saving" role="status" aria-live="polite" hidden>Saving your answer…</p>
+                <p class="confirmation-saving" role="status" aria-live="polite" hidden>@L["Saving your answer…"]</p>
             </fieldset>
         </form>
         @if (confirmed)
         {
-            <p class="answered">You answered today. You can answer again tomorrow.</p>
+            <p class="answered">@L["You answered today. You can answer again tomorrow."]</p>
         }
-        <p class="reliability">@Model.ReliabilityText</p>
+        <p class="reliability">@reliabilityText</p>
     </section>
 
     <section class="ic-card section-anchor" id="@WindowController.DecisionSection" aria-labelledby="decision-heading">
-        <p class="section-kicker">After your visit</p>
-        <h2 id="decision-heading" class="section-title">What did you decide?</h2>
+        <p class="section-kicker">@L["After your visit"]</p>
+        <h2 id="decision-heading" class="section-title">@L["What did you decide?"]</h2>
         <partial name="_SectionFlash" model="WindowController.DecisionSection" />
         <form action="/Window/@Model.WindowId/Decision" method="post" asp-antiforgery="true">
             <fieldset>
-                <legend class="visually-hidden">What did you decide?</legend>
+                <legend class="visually-hidden">@L["What did you decide?"]</legend>
                 <div class="choice-grid cols-3 mb-0">
                     @foreach (var (value, label) in decisionLabels)
                     {

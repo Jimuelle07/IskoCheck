@@ -1,64 +1,63 @@
 @model IskoCheck.Web.ViewModels.Shared.WindowStatusView
+@inject Microsoft.Extensions.Localization.IStringLocalizer<IskoCheck.Web.SharedResource> SL
 
 <div data-live-part="status">
     <div class="window-card-head mb-2">
         <h1 id="window-heading" class="window-title fs-1">@Model.WindowName</h1>
         <partial name="_StatusPill" model="Model" />
     </div>
-    <p class="section-kicker">Office says</p>
     @if (Model.Summary is { } summary)
     {
-        <p class="card-summary"><partial name="_Icon" model='"alert-circle"' /> @summary</p>
+        <p class="visually-hidden">@StatusTextLocalizer.Localize(SL, summary)</p>
     }
 
-    <h2 id="official-status-heading" class="visually-hidden">Official status</h2>
+    <h2 id="official-status-heading" class="visually-hidden">@L["Official status"]</h2>
     @if (Model.SuspensionBanner is { } suspension)
     {
         <div class="suspension-banner mb-0" role="status">
             <strong>@suspension.Title</strong>
-            <div>@Model.Label</div>
-            <small>@Model.SourceLine · @Model.AgeText</small>
-            <a class="d-block mt-2" href="@suspension.SourceUrl" rel="noopener noreferrer" target="_blank">View official announcement</a>
+            <div>@StatusTextLocalizer.Localize(SL, Model.Label)</div>
+            <small>@StatusTextLocalizer.Localize(SL, Model.SourceLine) · @StatusTextLocalizer.Localize(SL, Model.AgeText)</small>
+            <a class="d-block mt-2" href="@suspension.SourceUrl" rel="noopener noreferrer" target="_blank">@L["View official announcement"]</a>
         </div>
     }
     else
     {
-        @if (!string.IsNullOrWhiteSpace(Model.Note))
+        @if (Model.CutoffReached)
         {
-            <p class="window-note mb-2">@Model.Note</p>
+            <p class="window-keyline cutoff">@StatusTextLocalizer.Localize(SL, WindowStatusView.CutoffBadgeText) <span class="visually-hidden">@L["No new people are being added to the line today."]</span></p>
+        }
+        else if (Model.OutsideServiceHours)
+        {
+            <p class="window-keyline">@StatusTextLocalizer.Localize(SL, "Outside office hours now") (@Model.ServiceHours)</p>
+        }
+        else if (!string.IsNullOrWhiteSpace(Model.Note))
+        {
+            <p class="window-keyline window-note">“@Model.Note”</p>
             @if (Model.NotePostedText is not null)
             {
-                <p class="window-note-time">@Model.NotePostedText</p>
+                <p class="window-meta">@StatusTextLocalizer.Localize(SL, Model.NotePostedText)</p>
             }
-        }
-        @if (Model.OutsideServiceHours)
-        {
-            <p class="window-hint">Outside office hours now (@Model.ServiceHours)</p>
         }
         @if (Model.IsStale)
         {
-            <p class="window-hint">Over an hour old — may have changed</p>
+            <p class="visually-hidden">@L["Stale update: "]</p>
         }
         @if (!string.IsNullOrWhiteSpace(Model.Hint))
         {
-            <p class="window-hint mb-2">@Model.Hint</p>
+            <p class="window-hint mb-2">@StatusTextLocalizer.Localize(SL, Model.Hint)</p>
         }
-        @if (Model.CutoffReached)
-        {
-            <p class="cutoff mb-2">@WindowStatusView.CutoffBadgeText</p>
-            <p class="cutoff-consequence">No new people are being added to the line today.</p>
-        }
-        <p class="window-meta">
+        <p class="window-meta @(Model.IsStale ? "is-stale" : null)">
             @if (!string.IsNullOrWhiteSpace(Model.SourceLine))
             {
-                <span>@Model.SourceLine · </span>
+                <span>@StatusTextLocalizer.Localize(SL, Model.SourceLine) · </span>
             }
-            @Model.AgeText
+            @StatusTextLocalizer.Localize(SL, Model.AgeText)
         </p>
     }
 </div>
 <div data-live-part="student">
-    <div id="live-student-announcer" role="region" aria-live="polite" aria-label="Students report (queue)">
+    <div id="live-student-announcer" role="region" aria-live="polite" aria-label="@L["Students report (queue)"]">
         <partial name="_StudentReport" model="Model.StudentReport" />
     </div>
 </div>

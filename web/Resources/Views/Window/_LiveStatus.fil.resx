@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="View official announcement"><value>Tingnan ang opisyal na anunsyo</value></data>
+  <data name="Official status"><value>Opisyal na status</value></data>
+  <data name="No new people are being added to the line today."><value>Wala nang idinadagdag sa pila ngayong araw.</value></data>
+  <data name="Stale update: "><value>Luma na ang update: </value></data>
+  <data name="Students report (queue)"><value>Ulat ng mga estudyante tungkol sa pila</value></data>
+  <data name="No recent student reports"><value>Wala pang bagong ulat ng estudyante</value></data>
+</root>

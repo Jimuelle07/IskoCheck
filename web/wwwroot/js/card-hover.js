@@ -1,4 +1,13 @@
 // Public board: one tooltip for pointer and keyboard users.
+const tooltipMessages = {
+  en: { studentQueue: 'Student queue:' },
+  fil: { studentQueue: 'Queue ng mga estudyante:' }
+};
+function tooltipText(key) {
+  const language = document.documentElement.lang === 'fil' ? 'fil' : 'en';
+  return tooltipMessages[language][key];
+}
+
 // Delegation keeps it working when live refresh replaces the cards.
 (() => {
   const board = document.getElementById('board-cards');
@@ -81,7 +90,7 @@
     const lines = [
       cardText('.card-explanation'),
       cardText('.window-meta'),
-      queue && `Student queue: ${queue}`,
+      queue && `${tooltipText('studentQueue')} ${queue}`,
       cardText('.student-conflict')
     ];
     for (const value of lines) {

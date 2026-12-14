@@ -23,7 +23,6 @@
 
       confirmationForm.dataset.submitting = 'true';
       fieldset.setAttribute('aria-busy', 'true');
-      saving.textContent = 'Saving your answer…';
       saving.hidden = false;
       buttons.forEach(button => button.setAttribute('aria-disabled', 'true'));
     });
