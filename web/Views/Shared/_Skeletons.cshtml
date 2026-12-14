@@ -1,119 +1,150 @@
+@* Navigation placeholders: skeleton.js shows the matching template while the next page loads.
+   Each mirrors its page's real layout so the swap does not jump. *@
+<template id="sk-window-card">
+    <div class="skx-wcard">
+        <div class="skx-wcard-head">
+            <span class="sk skx-accent skx-wlabel"></span>
+            <span class="sk skx-wtitle"></span>
+            <span class="sk skx-pill"></span>
+        </div>
+        <span class="sk skx-box"></span>
+        <span class="sk skx-line skx-w70"></span>
+        <span class="sk skx-line skx-w45"></span>
+    </div>
+</template>
 <template id="sk-board">
-    <div class="hero sk-hero">
-        <div class="sk sk-line sk-eyebrow"></div>
-        <h1 class="sk-page-title" data-sk-title><span class="sk sk-hero-line"></span><span class="sk sk-hero-line"></span></h1>
-        <div class="sk sk-line sk-subtitle"></div>
-    </div>
-    <div class="board-filters" aria-hidden="true">
-        <div class="board-filter-query">
-            <label>@L["Search offices and windows"]</label>
-            <div class="sk-search"><span class="sk sk-search-icon"></span><span class="sk sk-line"></span></div>
+    <div class="skx-hero">
+        <div class="skx-hero-copy">
+            <span class="sk skx-accent skx-eyebrow"></span>
+            <span class="sk skx-display"></span>
+            <span class="sk skx-display skx-w70"></span>
+            <span class="sk skx-lead"></span>
         </div>
-        <div class="board-filter-status">
-            <label>@L["Office status"]</label>
-            <div class="sk-search"><span class="sk sk-line"></span></div>
-        </div>
+        <span class="sk skx-hero-photo"></span>
     </div>
-    <div class="office-head sk-office-head"><div class="sk sk-section-title"></div><div class="sk sk-line sk-count"></div></div>
-    <div class="window-list">
-        @for (var i = 0; i < 4; i++)
+    <div class="skx-filters">
+        <span class="sk skx-field skx-grow"></span>
+        <span class="sk skx-field skx-filter-btn"></span>
+        <span class="sk skx-field skx-jump"></span>
+    </div>
+    <div class="skx-list">
+        @for (var i = 0; i < 5; i++)
         {
-            <div class="ic-card window-card">
-                <div class="window-card-body">
-                    <div class="window-card-header">
-                        <div class="sk sk-line sk-eyebrow sk-accent"></div>
-                        <div class="sk sk-card-title"></div>
-                    </div>
-                    <div class="card-halves">
-                        <div class="card-half sk-office-tile">
-                            <div class="sk sk-line sk-kicker"></div>
-                            <div class="sk sk-state"></div>
-                            <div class="sk sk-line"></div>
-                            <div class="sk sk-line sk-short"></div>
-                            <div class="sk-tile-footer"><div class="sk sk-line"></div></div>
-                        </div>
-                        <div class="card-half student-half">
-                            <div class="sk sk-line sk-kicker"></div>
-                            <div class="sk sk-state"></div>
-                            <div class="sk-meter"><span class="sk"></span><span class="sk"></span><span class="sk"></span><span class="sk"></span></div>
-                            <div class="sk-tile-footer"><div class="sk sk-line"></div></div>
-                        </div>
-                    </div>
+            <div class="skx-office">
+                <div class="skx-office-text">
+                    <span class="sk skx-office-title"></span>
+                    <span class="sk skx-line skx-w55"></span>
+                    <span class="sk skx-line skx-w35"></span>
+                    <span class="skx-chips"><span class="sk skx-chip"></span><span class="sk skx-chip"></span></span>
                 </div>
+                <span class="sk skx-chevron"></span>
             </div>
         }
     </div>
 </template>
 <template id="sk-details">
-    <div class="details-grid">
-        <div class="back-link sk sk-button sk-outline"></div>
-        <div class="ic-card details-status">
-            <div class="sk sk-line sk-kicker sk-accent"></div>
-            <div class="sk-status-heading">
-                <h1 class="sk-page-title sk-details-title" data-sk-title><span class="sk sk-title-bar"></span></h1>
-                <div class="sk sk-pill"></div>
+    <div class="skx-details">
+        <span class="sk skx-field skx-back"></span>
+        <div class="skx-card skx-status">
+            <span class="sk skx-accent skx-tag"></span>
+            <div class="skx-title-row">
+                <h1 class="skx-title" data-sk-title><span class="sk skx-title-bar"></span></h1>
+                <span class="sk skx-pill"></span>
             </div>
-            <div class="sk sk-line"></div>
-            <div class="sk sk-line sk-short"></div>
-            <div class="student-block sk-student-block">
-                <div class="sk sk-line sk-kicker"></div>
-                <div class="sk sk-state"></div>
-                <div class="sk sk-line"></div>
+            <span class="sk skx-box"></span>
+            <span class="sk skx-line skx-w45"></span>
+            <span class="sk skx-line skx-w35"></span>
+        </div>
+        <div class="skx-card">
+            <span class="sk skx-accent skx-kicker"></span>
+            <span class="sk skx-heading"></span>
+            <div class="skx-choices">
+                @for (var i = 0; i < 4; i++)
+                {
+                    <span class="sk skx-choice"></span>
+                }
             </div>
+            <span class="sk skx-submit"></span>
+        </div>
+        <div class="skx-card">
+            <span class="sk skx-heading"></span>
+            <span class="sk skx-kicker"></span>
+            <div class="skx-choices skx-choices-2"><span class="sk skx-choice skx-choice-sm"></span><span class="sk skx-choice skx-choice-sm"></span></div>
+            <span class="sk skx-kicker"></span>
+            <div class="skx-choices skx-choices-3"><span class="sk skx-choice skx-choice-sm"></span><span class="sk skx-choice skx-choice-sm"></span><span class="sk skx-choice skx-choice-sm"></span></div>
+        </div>
+    </div>
+</template>
+<template id="sk-map">
+    <h1 class="skx-title" data-sk-title><span class="sk skx-title-bar"></span></h1>
+    <span class="sk skx-line skx-w45 skx-gap"></span>
+    <span class="sk skx-label"></span>
+    <span class="sk skx-field skx-map-search"></span>
+    <span class="sk skx-map"></span>
+    <span class="skx-chips skx-legend">
+        @for (var i = 0; i < 5; i++)
+        {
+            <span class="sk skx-chip"></span>
+        }
+    </span>
+</template>
+<template id="sk-page">
+    <div class="skx-page">
+        <span class="sk skx-accent skx-kicker"></span>
+        <h1 class="skx-title" data-sk-title><span class="sk skx-title-bar"></span></h1>
+        <span class="sk skx-line skx-w70"></span>
+        <span class="sk skx-line skx-w55 skx-gap"></span>
+        <div class="skx-strip">
+            @for (var i = 0; i < 4; i++)
+            {
+                <span class="sk skx-strip-cell"></span>
+            }
         </div>
         @for (var i = 0; i < 3; i++)
         {
-            <div class="ic-card">
-                <div class="sk sk-line sk-kicker"></div>
-                <div class="sk sk-section-title"></div>
-                <div class="choice-grid">
-                    @for (var choice = 0; choice < 4; choice++)
-                    {
-                        <div class="sk sk-choice sk-outline"></div>
-                    }
+            <div class="skx-section">
+                <span class="sk skx-section-title"></span>
+                <div class="skx-section-body">
+                    <span class="sk skx-line"></span>
+                    <span class="sk skx-line"></span>
+                    <span class="sk skx-line skx-w55"></span>
                 </div>
-                @if (i == 0)
-                {
-                    <div class="sk sk-button sk-full"></div>
-                }
             </div>
         }
     </div>
 </template>
 <template id="sk-table">
-    <div class="sk-heading">
-        <h1 class="sk-page-title" data-sk-title><span class="sk sk-title-bar"></span></h1>
-        <div class="sk sk-button"></div>
+    <div class="skx-table-head">
+        <h1 class="skx-title" data-sk-title><span class="sk skx-title-bar"></span></h1>
+        <span class="sk skx-submit skx-new"></span>
     </div>
-    <div class="ic-card sk-table">
-        <div class="sk-row sk-table-header">
-            <div class="sk sk-line"></div>
-            <div class="sk sk-line"></div>
-            <div class="sk sk-line"></div>
-            <div class="sk sk-line"></div>
+    <div class="skx-card skx-table">
+        <div class="skx-row skx-row-head">
+            <span class="sk skx-line skx-w55"></span>
+            <span class="sk skx-line skx-w55"></span>
+            <span class="sk skx-line skx-w55"></span>
+            <span class="sk skx-line skx-w35"></span>
         </div>
         @for (var i = 0; i < 6; i++)
         {
-            <div class="sk-row">
-                <div class="sk sk-line"></div>
-                <div class="sk sk-line sk-short"></div>
-                <div class="sk sk-pill"></div>
-                <div class="sk-actions"><div class="sk sk-action sk-outline"></div><div class="sk sk-action sk-outline"></div></div>
+            <div class="skx-row">
+                <span class="sk skx-line skx-w70"></span>
+                <span class="sk skx-line skx-w45"></span>
+                <span class="sk skx-pill"></span>
+                <span class="skx-actions"><span class="sk skx-action"></span><span class="sk skx-action"></span></span>
             </div>
         }
     </div>
 </template>
 <template id="sk-form">
-    <div class="sk-form ic-card auth-card">
-        <h1 class="sk-page-title" data-sk-title><span class="sk sk-title-bar"></span></h1>
+    <div class="skx-card skx-form">
+        <h1 class="skx-title" data-sk-title><span class="sk skx-title-bar"></span></h1>
         @for (var i = 0; i < 2; i++)
         {
-            <div class="sk-field">
-                <div class="sk sk-line sk-kicker"></div>
-                <div class="sk sk-input sk-outline"></div>
-            </div>
+            <span class="sk skx-label"></span>
+            <span class="sk skx-field skx-input"></span>
         }
-        <div class="sk sk-button sk-full"></div>
+        <span class="sk skx-submit skx-full"></span>
     </div>
 </template>
 <div class="visually-hidden" aria-live="polite" id="nav-status"></div>
