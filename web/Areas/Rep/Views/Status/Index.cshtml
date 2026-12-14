@@ -3,8 +3,12 @@
     ViewData["Title"] = "My windows";
 }
 
-<header class="mb-4">
-    <h1 class="h2 fw-bold mb-1">My windows</h1>
+<header class="admin-head">
+    <div class="admin-head-text">
+        <p class="kicker">Rep · Status</p>
+        <h1 class="admin-title">My windows</h1>
+        <p class="admin-lead">Post how each of your windows is doing right now. Students see it on the board straight away.</p>
+    </div>
 </header>
 
 @if (TempData["StatusMessage"] is string msg)
@@ -18,24 +22,22 @@
 
 @if (Model.Count == 0)
 {
-    <div class="ic-card alert alert-info mb-4" role="status">
-        You have no active windows assigned to you yet. An admin assigns windows on the Users screen.
+    <div class="admin-panel" role="status">
+        <p class="admin-empty">You have no active windows assigned to you yet. An admin assigns windows on the Users screen.</p>
     </div>
 }
 else
 {
-    <div class="row g-4">
+    <div class="row g-3">
         @foreach (var window in Model)
         {
             <div class="col-12 col-xl-6">
-                <div class="ic-card h-100">
-                    <div class="mb-4">
-                        <h2 class="section-title mb-1 text-break">@window.WindowName</h2>
-                        <p class="window-meta text-break">@window.OfficeName</p>
-                    </div>
+                <section class="admin-panel h-100 mb-0" aria-labelledby="rep-window-@window.PostForm.ServiceWindowId-heading">
+                    <p class="kicker mb-1 text-break">@window.OfficeName</p>
+                    <h2 id="rep-window-@window.PostForm.ServiceWindowId-heading" class="admin-panel-title mb-3 text-break">@window.WindowName</h2>
                     @* The posting form: one per card, filled with that card's window id. *@
                     <partial name="_PostForm" model="window.PostForm" />
-                </div>
+                </section>
             </div>
         }
     </div>
