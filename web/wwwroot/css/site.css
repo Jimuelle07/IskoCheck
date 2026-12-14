@@ -1422,6 +1422,137 @@ body {
   font-weight: 700;
 }
 
+/* Suspension notification: bottom-right on desktop, top of the screen on phones. */
+.ic-toast {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 1070;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .875rem;
+  width: min(24rem, calc(100vw - 3rem));
+  margin: 0;
+  padding: 1rem .75rem 1rem 1rem;
+  border: 1px solid var(--ic-border);
+  background: var(--ic-surface);
+  color: var(--ic-ink);
+  box-shadow: 0 12px 32px rgba(31, 29, 27, .16), 0 2px 6px rgba(31, 29, 27, .08);
+  animation: ic-toast-in 220ms var(--ic-ease) 150ms both;
+}
+
+.ic-toast[hidden],
+.ic-toast.is-dismissed {
+  display: none;
+}
+
+.ic-toast-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--ic-maroon);
+  color: #fff;
+}
+
+.ic-toast-icon .ic-icon {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.ic-toast-body {
+  min-width: 0;
+  padding-top: .1rem;
+}
+
+.ic-toast-eyebrow {
+  margin: 0 0 .2rem;
+  color: var(--ic-maroon);
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.ic-toast-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.ic-toast-meta {
+  margin: .4rem 0 0;
+  color: var(--ic-muted);
+  font-size: .8125rem;
+}
+
+.ic-toast .ic-toast-meta a {
+  color: var(--ic-maroon);
+  font-weight: 650;
+}
+
+.ic-toast-close {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: -.35rem 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ic-muted);
+  cursor: pointer;
+}
+
+.ic-toast-close:hover {
+  background: var(--ic-muted-surface);
+  color: var(--ic-ink);
+}
+
+.ic-toast-close:focus-visible {
+  outline: 2px solid var(--ic-maroon);
+  outline-offset: -2px;
+}
+
+.ic-toast-close .ic-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+@keyframes ic-toast-in {
+  from { opacity: 0; transform: translateY(.75rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 991.98px) {
+  .ic-toast {
+    top: .75rem;
+    right: .75rem;
+    bottom: auto;
+    left: .75rem;
+    width: auto;
+    animation-name: ic-toast-in-top;
+  }
+
+  @keyframes ic-toast-in-top {
+    from { opacity: 0; transform: translateY(-.75rem); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+.toast-settled .ic-toast {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ic-toast {
+    animation: none;
+  }
+}
+
 /* ---------- Window details ---------- */
 .back-link {
   grid-column: 1 / -1;

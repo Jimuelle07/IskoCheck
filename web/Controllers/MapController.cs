@@ -67,6 +67,7 @@ public class MapController(
         {
             Title = snapshot.Banner.Title,
             Type = snapshot.Banner.Type.ToString(),
+            Source = SuspensionSourceNames.Display(snapshot.Banner.SourceKind),
             SourceUrl = snapshot.Banner.SourceUrl,
             Age = snapshot.Banner.AgeText
         };

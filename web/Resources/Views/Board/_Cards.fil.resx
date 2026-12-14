@@ -5,10 +5,8 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
   <data name="Official suspension"><value>Opisyal na suspensyon</value></data>
-  <data name="Pup"><value>PUP</value></data>
-  <data name="DepEd"><value>DepEd</value></data>
-  <data name="Malacanang"><value>Malacañang</value></data>
   <data name="View source"><value>Tingnan ang pinagmulan</value></data>
+  <data name="Dismiss"><value>Isara</value></data>
   <data name="No offices are on the board yet."><value>Wala pang opisina sa status board.</value></data>
   <data name="Student records, transcripts (TOR), enrollment"><value>Mga rekord ng estudyante, transcript (TOR), enrollment</value></data>
   <data name="Payments and fees"><value>Mga bayarin at bayad</value></data>

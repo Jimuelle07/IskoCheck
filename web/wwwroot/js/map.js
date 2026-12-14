@@ -46,7 +46,7 @@ document.addEventListener("DOMContentLoaded", () => {
             thisLocation: "This location", office: "Office", allOfficesHere: "Back to all {0} offices here",
             loadingWindows: "Loading office windows…", noPin: "{0} has no map pin yet{1}.",
             notAvailable: "This office is not available on the map.", officialSuspension: "Official suspension",
-            viewAnnouncement: "View official announcement", officesCount: "{0} offices"
+            viewAnnouncement: "View official announcement", officesCount: "{0} offices", dismiss: "Dismiss"
         },
         fil: {
             webglFallback: "Hindi available ang interactive na mapa sa browser na ito. Gamitin ang paghahanap ng opisina at panel ng napiling opisina sa ibaba.",
@@ -57,7 +57,7 @@ document.addEventListener("DOMContentLoaded", () => {
             thisLocation: "Lokasyong ito", office: "Opisina", allOfficesHere: "Bumalik sa lahat ng {0} opisina rito",
             loadingWindows: "Naglo-load ng mga window ng opisina…", noPin: "Wala pang map pin ang {0}{1}.",
             notAvailable: "Hindi available sa mapa ang opisina na ito.", officialSuspension: "Opisyal na suspensyon",
-            viewAnnouncement: "Tingnan ang opisyal na anunsyo", officesCount: "{0} opisina"
+            viewAnnouncement: "Tingnan ang opisyal na anunsyo", officesCount: "{0} opisina", dismiss: "Isara"
         }
     };
     const t = (key, ...values) => {
@@ -417,31 +417,63 @@ document.addEventListener("DOMContentLoaded", () => {
             bannerEl.hidden = true;
             return;
         }
-        const fragment = document.createDocumentFragment();
-        const heading = document.createElement("strong");
-        heading.textContent = `${t("officialSuspension")}${suspension.type ? ` · ${suspension.type}` : ""}`;
-        fragment.appendChild(heading);
-        if (typeof suspension.title === "string" && suspension.title.trim()) {
-            const title = document.createElement("div");
-            title.textContent = suspension.title;
-            fragment.appendChild(title);
+        const title = typeof suspension.title === "string" ? suspension.title.trim() : "";
+        const iconWrap = document.createElement("span");
+        iconWrap.className = "ic-toast-icon";
+        iconWrap.appendChild(spriteIcon("alert-triangle"));
+        const body = document.createElement("div");
+        body.className = "ic-toast-body";
+        const heading = document.createElement("p");
+        heading.className = "ic-toast-eyebrow";
+        heading.textContent = `${t("officialSuspension")}${suspension.source ? ` · ${suspension.source}` : ""}`;
+        body.appendChild(heading);
+        if (title) {
+            const titleEl = document.createElement("p");
+            titleEl.className = "ic-toast-title";
+            titleEl.textContent = title;
+            body.appendChild(titleEl);
         }
-        if (typeof suspension.age === "string" && suspension.age.trim()) {
-            const age = document.createElement("small");
-            age.textContent = suspension.age;
-            fragment.appendChild(age);
-        }
-        if (typeof suspension.sourceUrl === "string" && /^https?:\/\//.test(suspension.sourceUrl)) {
+        const meta = document.createElement("p");
+        meta.className = "ic-toast-meta";
+        if (typeof suspension.age === "string" && suspension.age.trim()) meta.append(suspension.age);
+        if (typeof suspension.sourceUrl === "string" && /^https:\/\//.test(suspension.sourceUrl)) {
+            if (meta.childNodes.length) meta.append(" · ");
             const link = document.createElement("a");
-            link.className = "d-block mt-1";
             link.href = suspension.sourceUrl;
             link.rel = "noopener noreferrer";
             link.target = "_blank";
             link.textContent = t("viewAnnouncement");
-            fragment.appendChild(link);
+            meta.appendChild(link);
         }
-        bannerEl.replaceChildren(fragment);
+        if (meta.childNodes.length) body.appendChild(meta);
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "ic-toast-close";
+        close.dataset.toastDismiss = "";
+        close.setAttribute("aria-label", t("dismiss"));
+        close.appendChild(spriteIcon("close"));
+        bannerEl.dataset.toastKey = title;
+        bannerEl.replaceChildren(iconWrap, body, close);
         bannerEl.hidden = false;
+        window.iskoApplyToasts?.();
+    }
+
+    function spriteIcon(name) {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("class", "ic-icon");
+        svg.setAttribute("data-icon", name);
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("focusable", "false");
+        svg.setAttribute("fill", "currentColor");
+        const face = document.createElementNS(ns, "g");
+        face.setAttribute("class", "ic-face");
+        const use = document.createElementNS(ns, "use");
+        use.setAttribute("href", `#ic-${name}`);
+        face.appendChild(use);
+        svg.appendChild(face);
+        return svg;
     }
 
     function fitInitialCamera(groups) {

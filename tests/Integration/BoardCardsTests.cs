@@ -119,7 +119,7 @@ public class BoardCardsTests(DatabaseFixture db)
             {
                 await db.ResetBoardCacheAsync();
                 var html = await (await NewClient().GetAsync(url)).Content.ReadAsStringAsync();
-                var bannerAt = html.IndexOf("Official suspension · Pup", StringComparison.Ordinal);
+                var bannerAt = html.IndexOf("Official suspension · PUP", StringComparison.Ordinal);
                 Assert.True(bannerAt >= 0, $"No banner on {url}");
                 Assert.True(bannerAt < html.IndexOf("class=\"office-group\"", StringComparison.Ordinal), $"Banner not above office headers on {url}");
                 Assert.Contains(title, html);
