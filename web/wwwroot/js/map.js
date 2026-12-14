@@ -84,6 +84,8 @@ document.addEventListener("DOMContentLoaded", () => {
         showMapFallback();
     } else {
         try {
+            // CSP build: the worker loads from our origin instead of a blob: URL.
+            maplibregl.setWorkerUrl(mapContainer.dataset.workerUrl);
             map = new maplibregl.Map({
                 container: mapContainer,
                 style: "https://tiles.openfreemap.org/styles/liberty",
@@ -443,11 +445,15 @@ document.addEventListener("DOMContentLoaded", () => {
     function fitInitialCamera(groups) {
         if (initialCameraFitted || !map || mapFailed) return;
         const isPhone = window.matchMedia("(max-width: 991.98px)").matches;
-        let fitWest = isPhone ? Infinity : west;
-        let fitSouth = isPhone ? Infinity : south;
-        let fitEast = isPhone ? -Infinity : east;
-        let fitNorth = isPhone ? -Infinity : north;
-        groups.forEach((group) => {
+        // Frame the office pins; CampusBounds is a generous validation box that reaches over the river.
+        const points = groups.size
+            ? [...groups.values()]
+            : [{ lng: west, lat: south }, { lng: east, lat: north }];
+        let fitWest = Infinity;
+        let fitSouth = Infinity;
+        let fitEast = -Infinity;
+        let fitNorth = -Infinity;
+        points.forEach((group) => {
             fitWest = Math.min(fitWest, group.lng);
             fitSouth = Math.min(fitSouth, group.lat);
             fitEast = Math.max(fitEast, group.lng);
@@ -459,12 +465,10 @@ document.addEventListener("DOMContentLoaded", () => {
             ? Math.min(markerPadding * 2, Math.max(0, Math.floor((Math.min(width, height) - 1) / 4)))
             : 48;
         map.fitBounds([[fitWest, fitSouth], [fitEast, fitNorth]], {
-            padding: isPhone
-                ? { top: edgePadding, right: edgePadding, bottom: edgePadding, left: edgePadding }
-                : { top: 48, right: 400, bottom: 48, left: 48 },
+            padding: edgePadding,
             pitch: isPhone ? 45 : 55,
             bearing: -20,
-            maxZoom: 18,
+            maxZoom: 17.5,
             duration: reducedMotion() ? 0 : 600
         });
         initialCameraFitted = true;

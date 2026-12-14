@@ -45,6 +45,7 @@
   <data name="Reported after the office posted Closed"><value>Nag-ulat matapos mag-post ang opisina na sarado</value></data>
   <data name="Reported during the official suspension"><value>Nag-ulat habang may opisyal na suspensyon</value></data>
   <data name="Your report was not sent. Reload the page and try again."><value>Hindi naipadala ang report mo. I-reload ang page at subukan ulit.</value></data>
+  <data name="Your answer was not sent. Reload the page and try again."><value>Hindi naipadala ang sagot mo. I-reload ang page at subukan ulit.</value></data>
   <data name="You already reported today. Sign in with Google to report again."><value>Nag-report ka na ngayon. Mag-sign in gamit ang Google para makapag-report ulit.</value></data>
   <data name="You reported this window in the last 5 minutes."><value>Nag-report ka na sa window na ito nitong nakaraang 5 minuto.</value></data>
   <data name="Thanks, your report is in."><value>Salamat, natanggap na ang report mo.</value></data>

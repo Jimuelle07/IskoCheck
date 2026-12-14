@@ -159,7 +159,7 @@ public class AdminStatusTests(DatabaseFixture db)
             (await ctx.Users.FindAsync(userId))!.IsActive = false;
             await ctx.SaveChangesAsync();
         }
-        await AssertDeniedAsync(client, await Post("All", first.Id), anonymous: false);
+        await AssertDeniedAsync(client, await Post("All", first.Id), anonymous: true);
         Assert.Empty(await PostsForOfficeAsync(office.Id));
     }
 

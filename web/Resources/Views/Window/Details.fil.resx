@@ -25,6 +25,7 @@
   <data name="Did not go"><value>Hindi pumunta</value></data>
   <data name="Went later"><value>Magpunta mamaya</value></data>
   <data name="Try again"><value>Subukan ulit</value></data>
+  <data name="Your answer was not sent. Reload the page and try again."><value>Hindi naipadala ang sagot mo. I-reload ang page at subukan ulit.</value></data>
   <data name="Did the status match what you saw?"><value>Tugma ba ang status sa nakita mo?</value></data>
   <data name="Not enough confirmations yet"><value>Kulang pa ang mga kumpirmasyon</value></data>
   <data name="confirmations, last 30 days"><value>kumpirmasyon sa nakaraang 30 araw</value></data>

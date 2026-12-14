@@ -45,7 +45,8 @@
       "library": "maplibre-gl@5.6.0",
       "destination": "wwwroot/lib/maplibre-gl",
       "files": [
-        "dist/maplibre-gl.js",
+        "dist/maplibre-gl-csp.js",
+        "dist/maplibre-gl-csp-worker.js",
         "dist/maplibre-gl.css"
       ]
     },

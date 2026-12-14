@@ -47,8 +47,8 @@
                     <label class="choice"><input type="radio" asp-for="QueueLevel" value="Long" />@L["Long"]</label>
                     <label class="choice"><input type="radio" asp-for="QueueLevel" value="NotMoving" />@L["Not moving"]</label>
                 </div>
-                <div class="cf-turnstile" data-sitekey="@turnstile.Value.SiteKey" data-error-callback="iskoTurnstileError"></div>
-                <p id="turnstile-error" class="turnstile-error" role="alert" hidden><span data-turnstile-message>@L["Your report was not sent. Reload the page and try again."]</span> <button type="button" id="turnstile-retry">@L["Try again"]</button></p>
+                <div class="cf-turnstile" data-sitekey="@turnstile.Value.SiteKey" data-error-callback="iskoReportTurnstileError"></div>
+                <p class="turnstile-error" role="alert" hidden data-turnstile-callback="iskoReportTurnstileError">@L["Your report was not sent. Reload the page and try again."] <button type="button" class="turnstile-retry">@L["Try again"]</button></p>
                 <button class="btn btn-brand btn-arrow btn-block" type="submit">
                     <span>@L["Submit report"]</span>
                     <partial name="_Icon" model='"arrow-right"' />
@@ -100,6 +100,11 @@
                     <button class="choice-btn @(Model.Matched == false ? "is-selected" : null)" type="submit" name="Matched" value="false"
                             aria-pressed="@(confirmed ? (Model.Matched == false ? "true" : "false") : null)" aria-label="@L["Went today: didn’t match"]"><small>@L["Went today:"]</small><strong>@L["didn’t match"]</strong><span class="selection-check"><partial name="_Icon" model='"check"' /></span></button>
                 </div>
+                @if (!confirmed)
+                {
+                    <div class="cf-turnstile" data-sitekey="@turnstile.Value.SiteKey" data-error-callback="iskoConfirmTurnstileError"></div>
+                    <p class="turnstile-error" role="alert" hidden data-turnstile-callback="iskoConfirmTurnstileError">@L["Your answer was not sent. Reload the page and try again."] <button type="button" class="turnstile-retry">@L["Try again"]</button></p>
+                }
                 <p class="confirmation-saving" role="status" aria-live="polite" hidden>@L["Saving your answer…"]</p>
             </fieldset>
         </form>

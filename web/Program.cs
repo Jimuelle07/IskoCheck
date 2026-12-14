@@ -158,6 +158,18 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
     options.LoginPath = "/Account/Login";
     options.LogoutPath = "/Account/Logout";
+    // Replaces Identity's stamp validator, so run it first; then a deactivated account
+    // loses its session on the next request instead of at the next stamp check.
+    options.Events.OnValidatePrincipal = async context =>
+    {
+        await SecurityStampValidator.ValidatePrincipalAsync(context);
+        if (context.Principal is null) return;
+        var users = context.HttpContext.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await users.GetUserAsync(context.Principal);
+        if (user is { IsActive: true }) return;
+        context.RejectPrincipal();
+        await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+    };
     // The Vercel rewrite forwards with the Render host; relative redirects keep users on the public host.
     options.Events.OnRedirectToLogin = ctx => { ctx.Response.Redirect(RelativeUri(ctx.RedirectUri)); return Task.CompletedTask; };
     options.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.Redirect(RelativeUri(ctx.RedirectUri)); return Task.CompletedTask; };
@@ -213,6 +225,7 @@ if (!builder.Environment.IsDevelopment() && port is not null)
 
 var app = builder.Build();
 app.UseForwardedHeaders();
+app.UseMiddleware<SecurityHeadersMiddleware>();
 // Health probe: no DB access; must bypass the HTTPS redirect.
 app.Use(async (context, next) =>
 {

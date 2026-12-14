@@ -114,6 +114,7 @@ public class WindowDetailsTests(DatabaseFixture db)
         var confirmation = FormFor(html, $"/Window/{windowId}/Confirmation");
         Assert.Contains("name=\"Matched\" value=\"true\"", confirmation);
         Assert.Contains("name=\"Matched\" value=\"false\"", confirmation);
+        Assert.Contains("class=\"cf-turnstile\"", confirmation);
 
         var decision = FormFor(html, $"/Window/{windowId}/Decision");
         foreach (var value in new[] { "Went", "DidNotGo", "WentLater" })

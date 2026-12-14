@@ -1,8 +1,29 @@
+using IskoCheck.Web.Middleware;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 [Collection("Integration")]
 public class ResponseHeadersTests(DatabaseFixture db)
 {
+    [Fact]
+    public async Task Pages_static_files_and_error_pages_send_security_headers()
+    {
+        using var client = db.Factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false
+        });
+
+        foreach (var path in new[] { "/", "/css/site.css", "/Window/2147483647" })
+        {
+            using var response = await client.GetAsync(path);
+            Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+            Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
+            Assert.Equal("strict-origin-when-cross-origin", response.Headers.GetValues("Referrer-Policy").Single());
+            Assert.Equal(SecurityHeadersMiddleware.ContentSecurityPolicy,
+                response.Headers.GetValues("Content-Security-Policy").Single());
+        }
+    }
+
     [Fact]
     public async Task Static_assets_are_cached_and_html_is_compressed_without_compressing_the_hub()
     {

@@ -1,33 +1,13 @@
 // Window details: restores the same-origin board return link, retaining the server fallback.
 (() => {
-  const messages = {
-    en: {
-      saving: 'Saving your answer…',
-      turnstileError: 'Your report was not sent. Reload the page and try again.',
-      retry: 'Try again'
-    },
-    fil: {
-      saving: 'Sine-save ang sagot mo…',
-      turnstileError: 'Hindi naipadala ang report mo. I-reload ang page at subukan ulit.',
-      retry: 'Subukan ulit'
-    }
-  };
-  function t(key) {
-    const language = document.documentElement.lang === 'fil' ? 'fil' : 'en';
-    return messages[language][key];
-  }
-  const turnstileError = document.getElementById('turnstile-error');
-  if (turnstileError) {
-    turnstileError.querySelector('#turnstile-retry').textContent = t('retry');
-    window.iskoTurnstileError = () => {
-      turnstileError.querySelector('[data-turnstile-message]').textContent = t('turnstileError');
-      turnstileError.hidden = false;
-    };
-    document.getElementById('turnstile-retry')?.addEventListener('click', () => {
-      turnstileError.hidden = true;
-      if (window.turnstile) window.turnstile.reset();
+  document.querySelectorAll('[data-turnstile-callback]').forEach(error => {
+    const widget = error.closest('form')?.querySelector('.cf-turnstile');
+    window[error.dataset.turnstileCallback] = () => { error.hidden = false; };
+    error.querySelector('.turnstile-retry')?.addEventListener('click', () => {
+      error.hidden = true;
+      if (window.turnstile && widget) window.turnstile.reset(widget);
     });
-  }
+  });
 
   const confirmationForm = document.querySelector('[data-confirmation-form]');
   if (confirmationForm) {
@@ -43,7 +23,6 @@
 
       confirmationForm.dataset.submitting = 'true';
       fieldset.setAttribute('aria-busy', 'true');
-      saving.textContent = t('saving');
       saving.hidden = false;
       buttons.forEach(button => button.setAttribute('aria-disabled', 'true'));
     });

@@ -34,6 +34,7 @@
     <div id="campus-map" tabindex="0" aria-label="@L["Campus map. Use the keyboard to select a map marker."]"
          data-pins-url="@Url.Action("Pins", "Map")"
          data-office-id="@Model.OfficeId"
+         data-worker-url="@Url.Content("~/lib/maplibre-gl/dist/maplibre-gl-csp-worker.js")"
          data-bounds="@FormattableString.Invariant($"{CampusBounds.South},{CampusBounds.West},{CampusBounds.North},{CampusBounds.East}")"></div>
     <aside id="map-office-panel" class="map-panel" aria-label="@L["Selected office and windows"]" hidden>
         <div class="map-panel__header">
@@ -78,7 +79,7 @@
 
 
 @section Scripts {
-    <script src="~/lib/maplibre-gl/dist/maplibre-gl.js"></script>
+    <script src="~/lib/maplibre-gl/dist/maplibre-gl-csp.js"></script>
     <script src="~/lib/signalr/dist/browser/signalr.min.js" asp-append-version="true"></script>
     <script src="~/js/map.js" asp-append-version="true"></script>
 }
