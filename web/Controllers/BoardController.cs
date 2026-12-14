@@ -42,14 +42,17 @@ public class BoardController : Controller
     {
         var model = await LoadBoardAsync();
 
-        _db.UsageEvents.Add(new UsageEvent
+        if (!CrawlerDetector.IsCrawler(Request))
         {
-            Type = UsageEventType.BoardViewed,
-            DeviceHash = _hasher.Hash(HttpContext),
-            ServiceDate = _clock.Today(),
-            CreatedAtUtc = _time.GetUtcNow().UtcDateTime
-        });
-        await _db.SaveChangesAsync();
+            _db.UsageEvents.Add(new UsageEvent
+            {
+                Type = UsageEventType.BoardViewed,
+                DeviceHash = _hasher.Hash(HttpContext),
+                ServiceDate = _clock.Today(),
+                CreatedAtUtc = _time.GetUtcNow().UtcDateTime
+            });
+            await _db.SaveChangesAsync();
+        }
 
         return View(model);
     }
@@ -68,9 +71,42 @@ public class BoardController : Controller
             .SingleOrDefaultAsync(o => o.Id == id && o.IsActive);
         if (office is null) return NotFound();
 
+        var (cards, _) = await LoadOfficeCardsAsync(office);
+        return new EtagFragmentResult(PartialView("_OfficeWindows", cards));
+    }
+
+    // Full public page per office, for search engines and visitors without JavaScript.
+    // Not output-cached: the layout carries antiforgery tokens. No usage type exists for offices.
+    [HttpGet("/Office/{id:int}")]
+    public async Task<IActionResult> OfficePage(int id)
+    {
+        var office = await _db.Offices.AsNoTracking()
+            .SingleOrDefaultAsync(o => o.Id == id && o.IsActive);
+        if (office is null) return NotFound();
+
+        var (cards, defaultHours) = await LoadOfficeCardsAsync(office);
+        var pinned = office.Latitude is { } lat && office.Longitude is { } lng && CampusBounds.Contains(lat, lng);
+
+        return View(new OfficePageViewModel
+        {
+            Id = office.Id,
+            Name = office.Name,
+            Slug = OfficeGroupViewModel.SlugFor(office.Name),
+            Kind = office.Kind,
+            Building = string.IsNullOrWhiteSpace(office.Building) ? null : office.Building.Trim(),
+            Hours = office.Hours ?? defaultHours,
+            ContactNumber = string.IsNullOrWhiteSpace(office.ContactNumber) ? null : office.ContactNumber.Trim(),
+            Latitude = pinned ? office.Latitude : null,
+            Longitude = pinned ? office.Longitude : null,
+            Windows = cards
+        });
+    }
+
+    private async Task<(List<BoardCardViewModel> Cards, string DefaultOfficeHours)> LoadOfficeCardsAsync(Office office)
+    {
         var windows = await _db.ServiceWindows.AsNoTracking()
             .Include(w => w.Office)
-            .Where(w => w.OfficeId == id && w.IsActive)
+            .Where(w => w.OfficeId == office.Id && w.IsActive)
             .OrderBy(w => w.SortOrder).ThenBy(w => w.Name)
             .ToListAsync();
         var snapshot = await _loader.LoadAsync(windows);
@@ -83,7 +119,7 @@ public class BoardController : Controller
             OfficeHours = office.Hours ?? snapshot.DefaultOfficeHours,
             Status = w.Status
         }).ToList();
-        return new EtagFragmentResult(PartialView("_OfficeWindows", cards));
+        return (cards, snapshot.DefaultOfficeHours);
     }
 
     private sealed class EtagFragmentResult(IActionResult fragment) : IActionResult

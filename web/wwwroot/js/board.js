@@ -217,7 +217,7 @@
       loaded: false
     }));
     for (const group of groups) {
-      // Keep a real fragment link in the server markup for visitors without JavaScript.
+      // Keep a real office-page link in the server markup for visitors without JavaScript.
       const toggle = document.createElement('button');
       toggle.type = 'button';
       toggle.className = 'office-toggle';

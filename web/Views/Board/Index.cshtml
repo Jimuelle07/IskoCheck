@@ -1,8 +1,10 @@
 @inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider FileVersionProvider
 @inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer L
+@inject Microsoft.Extensions.Options.IOptions<IskoCheck.Web.Services.SiteOptions> Site
 @model IskoCheck.Web.ViewModels.Board.BoardViewModel
 @{
-    ViewData["Title"] = L["Status board"];
+    ViewData["FullTitle"] = L["IskoCheck – PUP Sta. Mesa office status board"].Value;
+    ViewData["Description"] = IskoCheck.Web.Services.SeoPages.BoardDescription;
     // Render the search controls visible on first paint; board.js only hides them on an empty board.
     var boardEmpty = Model.OfficeGroups.Count == 0;
     ViewData["BoardEmpty"] = boardEmpty;
@@ -10,6 +12,9 @@
     const string heroImageSizes = "(max-width: 991px) 100vw, min(32vw, 470px)";
     string ImageUrl(string file) => FileVersionProvider.AddFileVersionToPath(
         Context.Request.PathBase, Url.Content($"~/img/campus/{file}"));
+}
+@section Head {
+    @IskoCheck.Web.Services.StructuredData.Board(Site.Value.Origin, Model.OfficeGroups.Select(o => (o.Id, o.Name)))
 }
 
 <section class="hero">

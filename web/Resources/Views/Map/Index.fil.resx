@@ -5,6 +5,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
   <data name="Campus map"><value>Mapa ng campus</value></data>
+  <data name="PUP Sta. Mesa campus map"><value>Mapa ng campus ng PUP Sta. Mesa</value></data>
   <data name="Pin colours indicate each office's current status."><value>Ipinapakita ng kulay ng pin ang kasalukuyang status ng bawat opisina.</value></data>
   <data name="Find an office on the map"><value>Maghanap ng opisina sa mapa</value></data>
   <data name="Choose an office"><value>Pumili ng opisina</value></data>

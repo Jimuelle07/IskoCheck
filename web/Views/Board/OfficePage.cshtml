@@ -1,0 +1,54 @@
+@model OfficePageViewModel
+@using IskoCheck.Web.Services
+@inject Microsoft.Extensions.Options.IOptions<SiteOptions> Site
+@{
+    ViewData["Title"] = $"{Model.Name} · PUP Sta. Mesa";
+    ViewData["Description"] = $"{Model.Name} at PUP Sta. Mesa{(Model.Building is null ? "" : $" ({Model.Building})")}: office hours, location and the live status of its service windows.";
+}
+@section Head {
+    @StructuredData.Office(Site.Value.Origin, Model)
+}
+
+<div class="office-page">
+    <a class="btn btn-outline-brand back-link" href="/#office-@Model.Slug"><partial name="_Icon" model='"arrow-left"' /> @L["Back to board"]</a>
+    <nav aria-label="@L["Breadcrumb"]" class="office-breadcrumb"><a href="/">@L["Status board"]</a> › <span aria-current="page">@Model.Name</span></nav>
+    <section class="ic-card office-page-head" aria-labelledby="office-heading">
+        <p class="kicker">PUP Sta. Mesa</p>
+        <h1 id="office-heading" class="section-title">@Model.Name</h1>
+        @if (Model.Kind == OfficeKind.Registrar)
+        {
+            <p class="office-page-purpose">@L["Student records, transcripts (TOR), enrollment"]</p>
+        }
+        else if (Model.Kind == OfficeKind.Cashier)
+        {
+            <p class="office-page-purpose">@L["Payments and fees"]</p>
+        }
+        <dl class="office-facts">
+            @if (Model.Building is not null)
+            {
+                <dt>@L["Building"]</dt>
+                <dd>@Model.Building</dd>
+            }
+            @if (Model.Hours is not null)
+            {
+                <dt>@L["Office hours"]</dt>
+                <dd>@Model.Hours</dd>
+            }
+            @if (Model.ContactNumber is not null)
+            {
+                <dt>@L["Contact number"]</dt>
+                <dd>@Model.ContactNumber</dd>
+            }
+        </dl>
+        <div class="office-page-actions">
+            @if (Model.Latitude is not null)
+            {
+                <a class="btn btn-outline-brand" href="/Map?office=@Model.Id"><partial name="_Icon" model='"campus-map"' /> @L["Show on campus map"]</a>
+            }
+        </div>
+    </section>
+    <h2 class="section-title">@L["Service windows"]</h2>
+    <div class="window-list" id="office-windows">
+        <partial name="_OfficeWindows" model="Model.Windows" />
+    </div>
+</div>
