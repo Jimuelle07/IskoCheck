@@ -605,6 +605,7 @@
       const html = await response.text();
       for (const group of groups) expansion[group.slug] = !group.list.hidden;
       container.innerHTML = html;
+      window.iskoApplyToasts?.();
       indexCards();
       applyFilters(false);
       cardsEtag = response.headers.get('ETag');

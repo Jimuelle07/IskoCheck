@@ -37,6 +37,7 @@ public class MapSuspensionViewModel
 {
     public string Title { get; init; } = string.Empty;
     public string Type { get; init; } = string.Empty;
+    public string Source { get; init; } = string.Empty;
     public string SourceUrl { get; init; } = string.Empty;
     public string Age { get; init; } = string.Empty;
 }

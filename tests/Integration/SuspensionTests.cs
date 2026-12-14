@@ -42,7 +42,7 @@ public class SuspensionTests(DatabaseFixture db)
 
             var html = await response.Content.ReadAsStringAsync();
 
-            var bannerIndex = html.IndexOf("<section class=\"suspension-banner\"", StringComparison.Ordinal);
+            var bannerIndex = html.IndexOf("<section class=\"suspension-banner ic-toast\"", StringComparison.Ordinal);
             var cardsIndex = html.IndexOf("<section class=\"office-group\"", StringComparison.Ordinal);
             Assert.True(bannerIndex >= 0, "Expected suspension banner on board.");
             Assert.True(cardsIndex > bannerIndex, "Expected suspension banner before office cards.");

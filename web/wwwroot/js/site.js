@@ -104,6 +104,40 @@
   });
 })();
 
+// Suspension notification: dismissing hides it for this browser session until a new suspension is posted.
+(() => {
+  const storageKey = 'ic-toast-dismissed';
+  const dismissed = () => {
+    try { return sessionStorage.getItem(storageKey); } catch { return null; }
+  };
+
+  let settleTimer;
+
+  function applyToasts() {
+    const key = dismissed();
+    let shown = false;
+    for (const toast of document.querySelectorAll('.ic-toast[data-toast-key]')) {
+      const hide = key !== null && toast.dataset.toastKey === key;
+      toast.classList.toggle('is-dismissed', hide);
+      shown ||= !hide && !toast.hidden;
+    }
+    // Live refreshes re-render the notification; only its first appearance slides in.
+    if (shown) settleTimer ??= setTimeout(() => document.documentElement.classList.add('toast-settled'), 600);
+  }
+
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-toast-dismiss]');
+    const toast = button?.closest('.ic-toast');
+    if (!toast) return;
+    try { sessionStorage.setItem(storageKey, toast.dataset.toastKey || ''); } catch { /* storage blocked: hide for this page only */ }
+    toast.classList.add('is-dismissed');
+    document.getElementById('main')?.focus({ preventScroll: true });
+  });
+
+  window.iskoApplyToasts = applyToasts;
+  applyToasts();
+})();
+
 (() => {
   document.addEventListener('submit', event => {
     const form = event.target.closest('form[data-confirm]');
