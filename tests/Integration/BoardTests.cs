@@ -91,7 +91,7 @@ public partial class BoardTests(DatabaseFixture db)
             AssertEveryCardHasSourceAndAge(html);
 
             var (_, headers, _) = await GetBoardAsync();
-            var bannerAt = headers.IndexOf("Official suspension · Pup", StringComparison.Ordinal);
+            var bannerAt = headers.IndexOf("Official suspension · PUP", StringComparison.Ordinal);
             var officesAt = headers.IndexOf("class=\"office-group\"", StringComparison.Ordinal);
             Assert.True(bannerAt >= 0, "No suspension banner");
             Assert.True(bannerAt < officesAt, "Banner is not before the office headers");

@@ -29,6 +29,18 @@ public enum SuspensionSource
     Malacanang
 }
 
+public static class SuspensionSourceNames
+{
+    /// <summary>The issuer as people write it ("PUP", "Malacañang"), not the enum identifier.</summary>
+    public static string Display(SuspensionSource source) => source switch
+    {
+        SuspensionSource.Pup => "PUP",
+        SuspensionSource.DepEd => "DepEd",
+        SuspensionSource.Malacanang => "Malacañang",
+        _ => source.ToString()
+    };
+}
+
 public enum SuspensionType
 {
     Classes,

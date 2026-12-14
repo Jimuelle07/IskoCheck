@@ -6,17 +6,21 @@
     // Feed content: only link a real https URL, never javascript: or similar.
     var safeUrl = Uri.TryCreate(banner.SourceUrl, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
 
-    <section class="suspension-banner" role="alert" aria-label="@L["Official suspension"]">
-        <p class="small fw-bold mb-1">@L["Official suspension"] · @L[banner.SourceKind.ToString()]</p>
-        <p class="fs-5 fw-semibold mb-1 text-break">@banner.Title</p>
-        <p class="small mb-0">
-            @banner.AgeText
-            @if (safeUrl)
-            {
-                <text>·</text>
-                <a href="@banner.SourceUrl" target="_blank" rel="noopener noreferrer">@L["View source"]</a>
-            }
-        </p>
+    <section class="suspension-banner ic-toast" role="status" aria-label="@L["Official suspension"]" data-toast-key="@banner.Title">
+        <span class="ic-toast-icon"><partial name="_Icon" model='"alert-triangle"' /></span>
+        <div class="ic-toast-body">
+            <p class="ic-toast-eyebrow">@L["Official suspension"] · @SuspensionSourceNames.Display(banner.SourceKind)</p>
+            <p class="ic-toast-title">@banner.Title</p>
+            <p class="ic-toast-meta">
+                @banner.AgeText
+                @if (safeUrl)
+                {
+                    <text>·</text>
+                    <a href="@banner.SourceUrl" target="_blank" rel="noopener noreferrer">@L["View source"]</a>
+                }
+            </p>
+        </div>
+        <button type="button" class="ic-toast-close" data-toast-dismiss aria-label="@L["Dismiss"]"><partial name="_Icon" model='"close"' /></button>
     </section>
 }
 
