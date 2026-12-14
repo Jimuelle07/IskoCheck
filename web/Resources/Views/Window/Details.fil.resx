@@ -14,7 +14,7 @@
   <data name="Not moving"><value>Hindi umuusad</value></data>
   <data name="Submit report"><value>Isumite ang report</value></data>
   <data name="After your visit"><value>Pagkatapos mong pumunta</value></data>
-  <data name="Was it right?"><value>Tama ba ang status?</value></data>
+  <data name="Did the previous report match?"><value>Tugma ba ang naunang report?</value></data>
   <data name="Went today:"><value>Pumunta ngayong araw:</value></data>
   <data name="Matched"><value>Tugma</value></data>
   <data name="Didn’t match"><value>Hindi tugma</value></data>
@@ -38,4 +38,6 @@
   <data name="Sign in with Google"><value>Mag-sign in gamit ang Google</value></data>
   <data name="One report per day without signing in."><value>Isang report kada araw kahit hindi mag-sign in.</value></data>
   <data name="New here? Create an account"><value>Bago rito? Gumawa ng account</value></data>
+  <data name="Reports are paused."><value>Sarado muna ang pag-report.</value></data>
+  <data name="An official suspension is in effect, so queue reports are closed until it ends."><value>May opisyal na suspensyon, kaya sarado ang pag-report ng pila hanggang matapos ito.</value></data>
 </root>

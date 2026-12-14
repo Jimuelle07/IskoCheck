@@ -140,7 +140,7 @@ public sealed class DemoDataService(AppDbContext db, TimeProvider time, ClockSer
             reports += count;
         }
 
-        // Past days' "Was it right?" answers provide sample confirmation data for the details page.
+        // Past days' "Did the previous report match?" answers provide sample confirmation data for the details page.
         foreach (var office in windows.GroupBy(w => w.OfficeId))
         {
             var officeWindows = office.ToList();

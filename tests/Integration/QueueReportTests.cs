@@ -1,4 +1,5 @@
 using System.Net;
+using IskoCheck.Web.Controllers;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Models;
@@ -207,6 +208,38 @@ public class QueueReportTests(DatabaseFixture db)
     }
 
     [Fact]
+    public async Task QueueReport_DuringOfficialSuspension_IsRefusedAndFormHidden()
+    {
+        db.AdvanceToNextServiceDay(new TimeOnly(9, 0));
+        var windowId = await CreateWindowAsync();
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var (token, _) = await OpenDetailsAsync(client, windowId);
+        var nowUtc = db.Clock.GetUtcNow().UtcDateTime;
+        var suspensionId = await CreateSuspensionAsync(nowUtc);
+
+        try
+        {
+            var response = await PostReportAsync(client, windowId, token, "Long");
+
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.Empty(await ReportsForAsync(windowId));
+            var report = ReportSection(await (await client.GetAsync(response.Headers.Location)).Content.ReadAsStringAsync());
+            Assert.Contains(WindowController.SuspendedReportMessage, report);
+            Assert.Contains("Reports are paused.", report);
+            Assert.DoesNotContain($"/Window/{windowId}/QueueReport", report);
+        }
+        finally
+        {
+            await DeleteSuspensionAsync(suspensionId);
+        }
+
+        var reopened = ReportSection(await (await client.GetAsync($"/Window/{windowId}")).Content.ReadAsStringAsync());
+        Assert.Contains($"/Window/{windowId}/QueueReport", reopened);
+        Assert.DoesNotContain("Reports are paused.", reopened);
+    }
+
+    [Fact]
     public async Task QueueReport_UnknownWindow_ReturnsNotFound()
     {
         using var factory = CreateFactory();
@@ -307,6 +340,35 @@ public class QueueReportTests(DatabaseFixture db)
         ctx.ServiceWindows.Add(window);
         await ctx.SaveChangesAsync();
         return window.Id;
+    }
+
+    private async Task<int> CreateSuspensionAsync(DateTime nowUtc)
+    {
+        using var scope = db.Factory.Services.CreateScope();
+        var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var suspension = new Suspension
+        {
+            SourceKind = SuspensionSource.Pup,
+            Type = SuspensionType.ClassesAndWork,
+            Title = $"Test suspension {Guid.NewGuid():N}",
+            SourceUrl = "https://www.pup.edu.ph/test-suspension",
+            ExternalId = $"{Guid.NewGuid():N}{Guid.NewGuid():N}",
+            StartsAtUtc = nowUtc.AddHours(-1),
+            EndsAtUtc = nowUtc.AddHours(4),
+            PublishedAtUtc = nowUtc.AddMinutes(-10),
+            IngestedAtUtc = nowUtc,
+            Origin = SuspensionOrigin.ManualEntry
+        };
+        ctx.Suspensions.Add(suspension);
+        await ctx.SaveChangesAsync();
+        return suspension.Id;
+    }
+
+    private async Task DeleteSuspensionAsync(int id)
+    {
+        using var scope = db.Factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>()
+            .Suspensions.Where(s => s.Id == id).ExecuteDeleteAsync();
     }
 
     private async Task<List<QueueReport>> ReportsForAsync(int windowId)

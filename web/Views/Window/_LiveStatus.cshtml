@@ -1,7 +1,7 @@
 @model IskoCheck.Web.ViewModels.Shared.WindowStatusView
 @inject Microsoft.Extensions.Localization.IStringLocalizer<IskoCheck.Web.SharedResource> SL
 
-<div data-live-part="status">
+<div data-live-part="status" data-suspended="@(Model.SuspensionBanner is not null ? "true" : "false")">
     <div class="window-card-head mb-2">
         <h1 id="window-heading" class="window-title fs-1">@Model.WindowName</h1>
         <partial name="_StatusPill" model="Model" />
