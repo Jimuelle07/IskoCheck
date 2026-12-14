@@ -389,7 +389,7 @@ Row fields: `ServiceWindowId`, `Level` (`Short` / `Moderate` / `Long` / `NotMovi
 
 ## F-006 "Was it right?" confirmations
 
-**What it does.** After visiting, a student marks whether the reported status matched reality. Confirmations are stored per window and service day and are aggregated into a per-office reliability indicator shown on the details page.
+**What it does.** After visiting, a student marks whether the reported status matched reality. Confirmations are stored per window and service day for operational records; no reliability indicator is calculated or shown.
 
 ### User stories
 
@@ -400,7 +400,7 @@ Row fields: `ServiceWindowId`, `Level` (`Short` / `Moderate` / `Long` / `NotMovi
 ### Requirements covered
 
 - **FR-011** — allow a student to record "Went today: matched" or "Went today: didn’t match" for a window. *Acceptance:* the confirmation is stored against the window and service day.
-- **FR-012** — compute and display a per-office reliability indicator from student confirmations. *Acceptance:* after new confirmations are recorded, the indicator for that office updates to reflect them.
+- **FR-012** — record student confirmations. The former per-office reliability indicator was removed from the window page at the owner's request in December 2026; confirmations are still collected.
 
 ### Routes, controllers and views
 
@@ -410,14 +410,9 @@ Row fields: `ServiceWindowId`, `Level` (`Short` / `Moderate` / `Long` / `NotMovi
 
 The form is on `Views/Window/Details.cshtml` and is reachable from each map window card via its link to `/Window/{id}` (FR-018). The POST saves `Confirmation` with `ServiceWindowId`, `ServiceDate` (today, Manila), `Matched` (bool), `CreatedAtUtc`, `DeviceHash`, then redirects back to `/Window/{id}#confirm` with a message in that card. Missing-choice and duplicate submissions return to the same card with a warning.
 
-### Reliability indicator
+### Confirmations
 
-`Services/ReliabilityService.cs` computes the indicator per **office**, from confirmations on all of that office’s windows over the last 30 service days (FR-012):
-
-- Total confirmations ≥ 5 → `{pct}% matched · {total} confirmations, last 30 days`, where `pct` is `round(matched / total * 100)`.
-- Total < 5 → `Not enough confirmations yet`.
-
-It is recomputed on every request; there is no cache. Confirmations are stored per window and aggregated to the office, which resolves the FSD wording difference between "per-office" (FR-012) and "per window" (F-006); see [decisions.md](decisions.md).
+Confirmations are stored per window and service day. They remain available for operational records but are not summarized or displayed as a reliability indicator.
 
 ### Rules and edge cases
 
@@ -425,8 +420,7 @@ It is recomputed on every request; there is no cache. Confirmations are stored p
 - **Today’s answer stays visible.** A device that already confirmed today sees its answer marked, both buttons disabled and `You answered today. You can answer again tomorrow.`
 - **A missing choice saves nothing** and returns to `#confirm` with `Choose whether the status matched what you saw.`
 - **A confirmation is bound to the service day**, not to a specific `OfficeStatus` row; it judges the day’s window status as a whole.
-- **Both answers count.** "Matched" and "didn’t match" are stored as `Matched = true/false`; the percentage counts all confirmations in the window.
-- **Under five confirmations the percentage is withheld**, to avoid a 100% or 0% claim from one report (D11).
+- **Both answers are stored.** "Matched" and "didn’t match" are recorded as `Matched = true/false`; no reliability percentage is calculated or displayed.
 - **Anonymous and unauthenticated.** The first report per device per Manila service day needs no sign-in. Further reports that day require Google sign-in; no name or email is stored. The student cookie stores only the salted SHA-256 subject hash, and anonymous device identity remains a salted `DeviceHash`; no IP address or raw cookie value is persisted.
 - Rate limiting and antiforgery apply as in F-005; Turnstile applies to every queue report. Queue-report sign-in and five-minute account limits do not change the once-per-day confirmation rule.
 
@@ -439,8 +433,6 @@ It is recomputed on every request; there is no cache. Confirmations are stored p
 | Successful confirmation message | `Thanks, your answer helps the next student.` |
 | Missing choice warning | `Choose whether the status matched what you saw.` |
 | Already answered reminder | `You answered today. You can answer again tomorrow.` |
-| Reliability with enough data | `{pct}% matched · {total} confirmations, last 30 days` |
-| Reliability with too little data | `Not enough confirmations yet` |
 | Duplicate TempData message | `You already confirmed this window today.` |
 
 ## F-007 Campus map
@@ -580,7 +572,7 @@ Official posts are identified only by the non-identifying role label snapshotted
 
 ### Privacy and data retention
 
-Queue reports, confirmations (answers), and usage events, including their attached `DeviceHash` and `StudentHash` values, are automatically deleted after 90 days by the daily `DataRetentionService`. Metrics and reliability can only cover data retained from the last three months.
+Queue reports, confirmations (answers), and usage events, including their attached `DeviceHash` and `StudentHash` values, are automatically deleted after 90 days by the daily `DataRetentionService`. Metrics can only cover data retained from the last three months.
 
 ### FR-014 No payments
 
@@ -603,7 +595,7 @@ These counts are the only use of `UsageEvent`; there is no analytics third party
 
 ## Traceability
 
-Test names are defined in [testing.md](testing.md); `Resolve_*`, `Classifier_*`, `Reliability_*` and `Metrics_*` are unit tests, the rest are integration tests.
+Test names are defined in [testing.md](testing.md); `Resolve_*`, `Classifier_*` and `Metrics_*` are unit tests, the rest are integration tests.
 
 | FR | Requirement (short) | Feature | Component(s) | Test(s) |
 |---|---|---|---|---|
@@ -618,7 +610,7 @@ Test names are defined in [testing.md](testing.md); `Resolve_*`, `Classifier_*`,
 | FR-009 | Student submits a queue observation | F-005 | `WindowController.QueueReport`, `QueueReport`, `DeviceIdMiddleware` | `QueueReport_Submitted_ShowsOnWindowWithAge`, `QueueReport_FirstReportAnonymous_RepeatRequiresSignIn`, `QueueReport_SignedInSameWindowWithinFiveMinutes_Rejected`, `QueueReport_TurnstileFailure_Rejected` |
 | FR-010 | Reports shown beside, not instead of, official state | F-005 | `StatusResolver` student block, `Views/Window/Details.cshtml` | `Resolve_StudentReport_SeparateFromOfficialState` |
 | FR-011 | Record "Went today: matched / didn’t match" | F-006 | `WindowController.Confirmation`, `Confirmation` | `Confirmation_Stored_AgainstWindowAndServiceDay`, `Confirmation_SecondSameDay_Rejected` |
-| FR-012 | Per-office reliability indicator | F-006 | `ReliabilityService`, `WindowController.Details` | `Reliability_UnderFiveConfirmations_ShowsNotEnough`, `Reliability_NewConfirmation_UpdatesPercentage` |
+| FR-012 | Confirmation records remain collected; no reliability indicator is displayed | F-006 | `WindowController.Confirmation`, `Confirmation` | `Confirmation_Stored_AgainstWindowAndServiceDay`, `Confirmation_SecondSameDay_Rejected` |
 | FR-013 | No staff or student names; role label only | Built-in rules | `RoleLabelSnapshot`, public view models, views | `PublicPages_NeverContainRepEmailOrName` + manual privacy checklist in [testing.md](testing.md) |
 | FR-014 | No payment data anywhere | Built-in rules | Schema, view models, controllers | Manual payment-field review checklist in [testing.md](testing.md) (no automated test) |
 | FR-015 | Anonymous usage events feed weekly metrics | Built-in rules | `UsageEvent`, `WindowController.Decision`, `MetricsService`, `Admin/MetricsController` | `Metrics_MedianStatusAge_ExcludesTicksWithoutSameDayPost`, `Metrics_DecisionsChanged_CountsNonWent`, `Metrics_OfficePostDays_DividesByWeekdays` |

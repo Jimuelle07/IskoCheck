@@ -16,8 +16,8 @@
   <data name="After your visit"><value>Pagkatapos mong pumunta</value></data>
   <data name="Was it right?"><value>Tama ba ang status?</value></data>
   <data name="Went today:"><value>Pumunta ngayong araw:</value></data>
-  <data name="matched"><value>tugma</value></data>
-  <data name="didn’t match"><value>hindi tugma</value></data>
+  <data name="Matched"><value>Tugma</value></data>
+  <data name="Didn’t match"><value>Hindi tugma</value></data>
   <data name="Saving your answer…"><value>Sine-save ang sagot mo…</value></data>
   <data name="You answered today. You can answer again tomorrow."><value>Sumagot ka na ngayon. Maaari kang sumagot ulit bukas.</value></data>
   <data name="What did you decide?"><value>Ano ang napagpasyahan mo?</value></data>
@@ -27,8 +27,6 @@
   <data name="Try again"><value>Subukan ulit</value></data>
   <data name="Your answer was not sent. Reload the page and try again."><value>Hindi naipadala ang sagot mo. I-reload ang page at subukan ulit.</value></data>
   <data name="Did the status match what you saw?"><value>Tugma ba ang status sa nakita mo?</value></data>
-  <data name="Not enough confirmations yet"><value>Kulang pa ang mga kumpirmasyon</value></data>
-  <data name="confirmations, last 30 days"><value>kumpirmasyon sa nakaraang 30 araw</value></data>
   <data name="Went today: matched"><value>Pumunta ngayong araw: tugma</value></data>
   <data name="Went today: didn’t match"><value>Pumunta ngayong araw: hindi tugma</value></data>
   <data name="Your report was not sent. Reload the page and try again."><value>Hindi naipadala ang report mo. I-reload ang page at subukan ulit.</value></data>

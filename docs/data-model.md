@@ -205,7 +205,7 @@ Queue reports and their attached `DeviceHash` and `StudentHash` are automaticall
 | `CreatedAtUtc` | `timestamptz` | UTC |
 | `DeviceHash` | `character(64)` | Hex SHA-256 |
 
-Unique `(ServiceWindowId, ServiceDate, DeviceHash)` — one confirmation per window per device per service day. Reliability aggregates these per office over 30 service days; automatic deletion after 90 days limits retained reliability data to the last three months.
+Unique `(ServiceWindowId, ServiceDate, DeviceHash)` — one confirmation per window per device per service day. Automatic deletion after 90 days limits retained confirmation records.
 
 ### Suspension
 
@@ -247,7 +247,7 @@ Add-only official suspension record.
 | `ServiceDate` | `date` | Manila service day |
 | `CreatedAtUtc` | `timestamptz` | UTC |
 
-Usage events are automatically deleted after 90 days by the daily `DataRetentionService`. Metrics and reliability only cover data retained from the last three months.
+Usage events are automatically deleted after 90 days by the daily `DataRetentionService`. Metrics only cover data retained from the last three months.
 
 ### ApplicationUser (Identity)
 
@@ -294,7 +294,7 @@ Identity also creates `AspNetRoles` and `AspNetUserRoles`; role names are exactl
 | `OfficeStatus` | `(ServiceWindowId, PostedAtUtc DESC)` | Latest-post lookup on every board and detail request |
 | `QueueReport` | `(ServiceWindowId, CreatedAtUtc DESC)` | Latest report lookup |
 | `QueueReport` | `(StudentHash, ServiceWindowId, CreatedAtUtc)` | Signed-in account rate check |
-| `Confirmation` | Unique `(ServiceWindowId, ServiceDate, DeviceHash)` | One confirmation per device per window per day; backs the 30-day reliability query |
+| `Confirmation` | Unique `(ServiceWindowId, ServiceDate, DeviceHash)` | One confirmation per device per window per day |
 | `Suspension` | Unique `ExternalId` | Duplicate ingest is skipped |
 | `UsageEvent` | `(Type, ServiceDate)` | Weekly metrics aggregation |
 
