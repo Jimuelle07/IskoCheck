@@ -5,7 +5,7 @@
 <main class="privacy-page" aria-labelledby="privacy-heading">
     <header class="privacy-header">
         <p class="kicker">@L["Your information"]</p>
-        <h1 id="privacy-heading" class="section-title">@L["Privacy Notice"]</h1>
+        <h1 id="privacy-heading" class="privacy-title">@L["Privacy Notice"]</h1>
         <p class="privacy-lead">@L["IskoCheck works without an account. If you sign in to report again, we keep only a scrambled ID, never your name or email."]</p>
         <p class="privacy-updated">@L["Last updated: December 13, 2026"]</p>
     </header>
@@ -19,57 +19,73 @@
         </ul>
     </aside>
 
-    <div class="privacy-grid">
-        <section class="ic-card privacy-card" aria-labelledby="privacy-who">
-            <h2 id="privacy-who" class="privacy-card-title"><partial name="_Icon" model='"building"' />@L["Who we are"]</h2>
-            <p>@L["IskoCheck is a student project for PUP Sta. Mesa. It is not an official PUP service."]</p>
+    <div class="privacy-doc">
+        <section class="privacy-section" aria-labelledby="privacy-who">
+            <h2 id="privacy-who" class="privacy-section-title"><span class="privacy-num" aria-hidden="true">01</span><span>@L["Who we are"]</span></h2>
+            <div class="privacy-body">
+                <p>@L["IskoCheck is a student project for PUP Sta. Mesa. It is not an official PUP service."]</p>
+            </div>
         </section>
 
-        <section class="ic-card privacy-card" id="status-sources" aria-labelledby="privacy-sources">
-            <h2 id="privacy-sources" class="privacy-card-title"><partial name="_Icon" model='"info"' />@L["Where the status information comes from"]</h2>
-            <p>@L["Official statuses are posted by assigned office staff (reps) and IskoCheck admins. Student queue reports and “Was it right?” answers come from students and are shown separately."]</p>
-            <p>@L["Each card shows how old its official update is. Posts stop counting after IskoCheck’s time limit. When in doubt, call the office."]</p>
+        <section class="privacy-section" id="status-sources" aria-labelledby="privacy-sources">
+            <h2 id="privacy-sources" class="privacy-section-title"><span class="privacy-num" aria-hidden="true">02</span><span>@L["Where the status information comes from"]</span></h2>
+            <div class="privacy-body">
+                <p>@L["Official statuses are posted by assigned office staff (reps) and IskoCheck admins. Student queue reports and “Was it right?” answers come from students and are shown separately."]</p>
+                <p>@L["Each card shows how old its official update is. Posts stop counting after IskoCheck’s time limit. When in doubt, call the office."]</p>
+            </div>
         </section>
 
-        <section class="ic-card privacy-card" aria-labelledby="privacy-collect">
-            <h2 id="privacy-collect" class="privacy-card-title"><partial name="_Icon" model='"user"' />@L["What we collect"]</h2>
-            <ul>
-                <li>@L["Queue reports: the window, queue level, and time."]</li>
-                <li>@L["A random device cookie, stored only as a salted hash."]</li>
-                <li>@L["If you sign in with Google, a salted hash of your Google account ID."]</li>
-            </ul>
-            <p class="privacy-subheading">@L["What we never collect"]</p>
-            <ul>
-                <li>@L["Your name, email address, photo, or password."]</li>
-            </ul>
-            <p>@L["Cloudflare Turnstile checks that a real person is reporting; see"] <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">@L["Cloudflare’s privacy policy"]</a>.</p>
+        <section class="privacy-section" aria-labelledby="privacy-collect">
+            <h2 id="privacy-collect" class="privacy-section-title"><span class="privacy-num" aria-hidden="true">03</span><span>@L["What we collect"]</span></h2>
+            <div class="privacy-body">
+                <ul class="privacy-list">
+                    <li>@L["Queue reports: the window, queue level, and time."]</li>
+                    <li>@L["A random device cookie, stored only as a salted hash."]</li>
+                    <li>@L["If you sign in with Google, a salted hash of your Google account ID."]</li>
+                </ul>
+                <div class="privacy-never">
+                    <p class="privacy-subheading">@L["What we never collect"]</p>
+                    <p>@L["Your name, email address, photo, or password."]</p>
+                </div>
+                <p>@L["Cloudflare Turnstile checks that a real person is reporting; see"] <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">@L["Cloudflare’s privacy policy"]</a>.</p>
+            </div>
         </section>
 
-        <section class="ic-card privacy-card" aria-labelledby="privacy-why">
-            <h2 id="privacy-why" class="privacy-card-title"><partial name="_Icon" model='"info"' />@L["Why we use it"]</h2>
-            <p>@L["We use this information to show the live queue and stop spam or duplicate reports."]</p>
+        <section class="privacy-section" aria-labelledby="privacy-why">
+            <h2 id="privacy-why" class="privacy-section-title"><span class="privacy-num" aria-hidden="true">04</span><span>@L["Why we use it"]</span></h2>
+            <div class="privacy-body">
+                <p>@L["We use this information to show the live queue and stop spam or duplicate reports."]</p>
+            </div>
         </section>
 
-        <section class="ic-card privacy-card" aria-labelledby="privacy-retention">
-            <h2 id="privacy-retention" class="privacy-card-title"><partial name="_Icon" model='"clock"' />@L["How long we keep it"]</h2>
-            <p>@L["Queue reports, answers, and the scrambled device and Google IDs attached to them are deleted automatically after 3 months. The sign-in cookie lasts up to 30 days, and you can sign out anytime on a window page."]</p>
+        <section class="privacy-section" aria-labelledby="privacy-retention">
+            <h2 id="privacy-retention" class="privacy-section-title"><span class="privacy-num" aria-hidden="true">05</span><span>@L["How long we keep it"]</span></h2>
+            <div class="privacy-body">
+                <p>@L["Queue reports, answers, and the scrambled device and Google IDs attached to them are deleted automatically after 3 months. The sign-in cookie lasts up to 30 days, and you can sign out anytime on a window page."]</p>
+            </div>
         </section>
 
-        <section class="ic-card privacy-card" aria-labelledby="privacy-rights">
-            <h2 id="privacy-rights" class="privacy-card-title"><partial name="_Icon" model='"check"' />@L["Your rights (DPA 2012)"]</h2>
-            <p>@L["Under the Data Privacy Act of 2012 (RA 10173), you may:"]</p>
-            <ul>
-                <li>@L["Be informed;"]</li>
-                <li>@L["Access your information;"]</li>
-                <li>@L["Object to its use;"]</li>
-                <li>@L["Request erasure or blocking; and"]</li>
-                <li>@L["File a complaint with the"] <a href="https://privacy.gov.ph" target="_blank" rel="noopener noreferrer">@L["National Privacy Commission"]</a>.</li>
-            </ul>
+        <section class="privacy-section" aria-labelledby="privacy-rights">
+            <h2 id="privacy-rights" class="privacy-section-title"><span class="privacy-num" aria-hidden="true">06</span><span>@L["Your rights (DPA 2012)"]</span></h2>
+            <div class="privacy-body">
+                <p>@L["Under the Data Privacy Act of 2012 (RA 10173), you may:"]</p>
+                <ul class="privacy-list">
+                    <li>@L["Be informed;"]</li>
+                    <li>@L["Access your information;"]</li>
+                    <li>@L["Object to its use;"]</li>
+                    <li>@L["Request erasure or blocking; and"]</li>
+                    <li>@L["File a complaint with the"] <a href="https://privacy.gov.ph" target="_blank" rel="noopener noreferrer">@L["National Privacy Commission"]</a>.</li>
+                </ul>
+            </div>
         </section>
 
-        <section class="ic-card privacy-card" aria-labelledby="privacy-contact">
-            <h2 id="privacy-contact" class="privacy-card-title"><partial name="_Icon" model='"phone"' />@L["Contact"]</h2>
-            <p>@L["For access, correction, or deletion requests, email"] <a href="mailto:patronjimuelle26@gmail.com">patronjimuelle26@gmail.com</a>. @L["Please don't post privacy requests publicly."]</p>
+        <section class="privacy-section" aria-labelledby="privacy-contact">
+            <h2 id="privacy-contact" class="privacy-section-title"><span class="privacy-num" aria-hidden="true">07</span><span>@L["Contact"]</span></h2>
+            <div class="privacy-body">
+                <p>@L["For access, correction, or deletion requests, email"]</p>
+                <a class="privacy-email" href="mailto:patronjimuelle26@gmail.com">patronjimuelle26@gmail.com</a>
+                <p>@L["Please don't post privacy requests publicly."]</p>
+            </div>
         </section>
     </div>
 </main>
