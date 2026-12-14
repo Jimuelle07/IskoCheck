@@ -1,6 +1,6 @@
 # Architecture
 
-How the IskoCheck application is put together: one ASP.NET Core MVC project, controllers + Razor views, PostgreSQL behind EF Core, a background poller for official suspensions, and a SignalR hub that nudges browsers to refetch. Every name, route and rule here is defined in [decisions.md](decisions.md); the requirements come from [FSD v0.2 (approved)](idea/IskoCheck_FSD_v0.2.pdf). Data shapes are in [data-model.md](data-model.md) and behaviour per feature is in [features.md](features.md).
+How the IskoCheck application is put together: one ASP.NET Core MVC project, controllers + Razor views, PostgreSQL behind EF Core, a background poller for official suspensions, and a SignalR hub that nudges browsers to refetch. Names, routes and rules are described throughout this documentation; the requirements come from [FSD v0.2 (approved)](idea/IskoCheck_FSD_v0.2.pdf). Data shapes are in [data-model.md](data-model.md) and behaviour per feature is in [features.md](features.md).
 
 ## Stack
 
@@ -202,8 +202,8 @@ Sample `Suspensions` section:
 }
 ```
 
-Only PUP is polled. DepEd and Malacañang announcements are entered manually at `/Admin/Suspensions/Create`. See [D5](decisions.md#d5-suspension-auto-poll-every-10-minutes-plus-add-only-manual-entry) for the owner decision and source verification.
+Only PUP is polled. DepEd and Malacañang announcements are entered manually at `/Admin/Suspensions/Create`.
 
 ## Deployment scope
 
-Local development and CI use PostgreSQL 17; see [setup.md](setup.md). Production runs one free Docker web service on Render in Singapore with Neon PostgreSQL (D13/D15). `render.yaml` deploys `main` after checks pass and probes `/healthz`; the container runs migrations before starting, including after waking from sleep. Render free sleeps after 15 idle minutes, so a first request can incur a cold start. A Vercel project (configured only in Vercel, not in this repository) rewrites all paths to Render, but `https://iskocheck.vercel.app` is informal only: published links and QR codes use `https://iskocheck.onrender.com/` under [D16](decisions.md#d16-published-links-and-qr-codes-point-to-render-not-the-vercel-proxy). See [deployment.md](deployment.md) for the runbook.
+Local development and CI use PostgreSQL 17; see [setup.md](setup.md). Production runs one free Docker web service on Render in Singapore with Neon PostgreSQL (D13/D15). `render.yaml` deploys `main` after checks pass and probes `/healthz`; the container runs migrations before starting, including after waking from sleep. Render free sleeps after 15 idle minutes, so a first request can incur a cold start. A Vercel project (configured only in Vercel, not in this repository) rewrites all paths to Render, but `https://iskocheck.vercel.app` is informal only: published links and QR codes use `https://iskocheck.onrender.com/`. See [deployment.md](deployment.md) for the runbook.

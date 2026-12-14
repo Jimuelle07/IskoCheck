@@ -1,13 +1,12 @@
 # IskoCheck
 IskoCheck is a real-time status board for all PUP Main Campus offices. Students can check service-window status before travelling, browse the campus map and share queue reports; office representatives and admins can post status updates.
 
-**Live:** https://iskocheck.onrender.com/ — the published URL and QR destination ([D16](docs/decisions.md#d16-published-links-and-qr-codes-point-to-render-not-the-vercel-proxy)). The vercel.app proxy is for informal sharing only.
+**Live:** https://iskocheck.onrender.com/ — the published URL and QR destination. The vercel.app proxy is for informal sharing only.
 
 ## Docs
 
 Technical docs (ASP.NET Core MVC, .NET 10, PostgreSQL 17; Render, Vercel and Neon hosting) start at [docs/README.md](docs/README.md):
 
-- [Decisions](docs/decisions.md)
 - [Architecture](docs/architecture.md)
 - [Data model](docs/data-model.md)
 - [Features](docs/features.md)

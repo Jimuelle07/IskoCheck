@@ -152,7 +152,7 @@ Integration tests use a separate PostgreSQL database whose name must end in `_Te
 
 **HTTPS certificate warnings.** Run `dotnet dev-certs https --trust` once per machine and restart the browser. Phones cannot trust this certificate; use the `http://` URL from the phone testing section.
 
-**Only PUP is polled.** `appsettings.json` contains only the PUP feed. Enter DepEd and Malacañang announcements manually at `/Admin/Suspensions/Create`. DepEd's national/basic-ed feed is not PUP-specific; PCO returned 403 with an access challenge and its article selector could not be verified. See [D5](decisions.md#d5-suspension-auto-poll-every-10-minutes-plus-add-only-manual-entry).
+**Only PUP is polled.** `appsettings.json` contains only the PUP feed. Enter DepEd and Malacañang announcements manually at `/Admin/Suspensions/Create`. DepEd's national/basic-ed feed is not PUP-specific; PCO returned 403 with an access challenge and its article selector could not be verified.
 
 **No admin account after startup.** If no admin exists, set both seed user-secrets (`dotnet user-secrets set ... --project web`) and restart. Missing seed secrets do not stop startup and are not needed once an admin exists.
 
