@@ -77,8 +77,7 @@ public partial class BoardTests(DatabaseFixture db)
 
         var studentCard = CardHtml(html, student);
         Assert.Contains("Student-reported", studentCard);
-        Assert.Contains("Student-reported · 5 min ago · 1 report today", studentCard);
-        Assert.Contains(">Short</p>", studentCard);
+        Assert.Contains("Short · Student-reported · 5 min ago · 1 report today", studentCard);
         Assert.Contains("data-level=\"0\"", studentCard);
         Assert.Single(Regex.Matches(studentCard, "<span class=\"on\">"));
         Assert.DoesNotContain("View details", studentCard);

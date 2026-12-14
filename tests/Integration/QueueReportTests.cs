@@ -42,8 +42,9 @@ public class QueueReportTests(DatabaseFixture db)
         Assert.Contains("Thanks, your report is in.", ReportSection(html));
         var studentBlock = html[html.IndexOf("student-reports-heading", StringComparison.Ordinal)..];
         Assert.Contains("Student-reported", studentBlock);
-        Assert.Contains(">Long</p>", studentBlock);                         // the report line, not the radio label
-        Assert.Contains("just now \u00B7 1 report today", studentBlock);
+        Assert.Contains("<span class=\"student-level\">Long</span>", studentBlock);
+        Assert.Contains("<span class=\"student-line\">1 report today</span>", studentBlock);
+        Assert.Contains("<span class=\"student-line\">just now</span>", studentBlock);
 
         // FR-010: the official block is untouched by a student report.
         var officialBlock = OfficialBlock(html);

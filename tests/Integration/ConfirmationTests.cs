@@ -13,7 +13,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 public class ConfirmationTests(DatabaseFixture db)
 {
     private const string AlreadyConfirmed = "You already confirmed this window today.";
-    private const string Reliability60 = "60% matched \u00B7 5 confirmations, last 30 days";
 
     private async Task<int> CreateWindowAsync()
     {
@@ -103,8 +102,7 @@ public class ConfirmationTests(DatabaseFixture db)
         await SeedConfirmationsAsync(windowId, (1, true), (2, true), (10, false), (29, false));
         var client = db.NewClient();
 
-        var (html, token, deviceId) = await OpenDetailsAsync(client, windowId);
-        Assert.Contains("Not enough confirmations yet", html);   // 4 is below the threshold
+        var (_, token, deviceId) = await OpenDetailsAsync(client, windowId);
 
         var response = await PostAsync(client, windowId, token, "true");
 
@@ -125,8 +123,6 @@ public class ConfirmationTests(DatabaseFixture db)
 
         var page = await PageAsync(client, response);
         Assert.Contains("Thanks, your answer helps the next student.", page);
-        Assert.Contains(Reliability60, page);   // 3 of 5 matched
-        Assert.DoesNotContain("Not enough confirmations yet", page);
         Assert.DoesNotContain(AlreadyConfirmed, page);
     }
 
@@ -202,14 +198,14 @@ public class ConfirmationTests(DatabaseFixture db)
         Assert.True(start >= 0 && end > start, "Expected confirmation and decision sections in order.");
         var section = page[start..end];
         Assert.Contains("You answered today. You can answer again tomorrow.", section);
-        Assert.Contains("<fieldset disabled", section);
+        Assert.Contains("<fieldset class=\"visit-fieldset\" disabled", section);
         Assert.Contains("aria-pressed=\"true\"", ButtonWithLabel(section, "Went today: didn’t match"));
         Assert.Contains("aria-pressed=\"false\"", ButtonWithLabel(section, "Went today: matched"));
 
         var other = db.NewClient();
         var (otherPage, _, _) = await OpenDetailsAsync(other, windowId);
         Assert.DoesNotContain("You answered today", otherPage);
-        Assert.DoesNotContain("<fieldset disabled", otherPage);
+        Assert.DoesNotContain("<fieldset class=\"visit-fieldset\" disabled", otherPage);
 
         static string ButtonWithLabel(string html, string label)
         {

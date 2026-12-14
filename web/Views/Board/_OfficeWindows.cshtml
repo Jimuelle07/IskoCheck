@@ -5,10 +5,6 @@
 {
     <p class="text-muted">@L["No service windows listed yet."]</p>
 }
-else if (!string.IsNullOrWhiteSpace(Model[0].OfficeHours))
-{
-    <p class="office-hours">@L["Office hours:"] @Model[0].OfficeHours</p>
-}
 @foreach (var card in Model)
 {
     var status = card.Status;
@@ -47,59 +43,53 @@ else if (!string.IsNullOrWhiteSpace(Model[0].OfficeHours))
                     <p class="window-sub">@card.WindowDescription</p>
                 }
             </div>
-            <div class="card-halves">
-                <div class="card-half office-half">
-                    <p class="office-state visually-hidden">@StatusTextLocalizer.Localize(SL, status.Label)</p>
-                    @if (keyLine is not null)
-                    {
-                        <p class="window-keyline">@StatusTextLocalizer.Localize(SL, keyLine)</p>
-                    }
-                    @if (!string.IsNullOrEmpty(status.Note))
-                    {
-                        <p class="window-keyline window-note">@status.Note</p>
-                    }
-                    @if (status.CutoffReached)
-                    {
-                        <p class="window-keyline cutoff">@StatusTextLocalizer.Localize(SL, WindowStatusView.CutoffBadgeText)</p>
-                    }
-                    @if (status.IsStale)
-                    {
-                        <span class="visually-hidden">@L["Stale update: "]</span>
-                    }
-                    @if (!string.IsNullOrEmpty(status.Hint))
-                    {
-                        <p class="window-hint"><partial name="_Icon" model='"clock"' />@StatusTextLocalizer.Localize(SL, status.Hint)</p>
-                    }
-                    @if (status.CutoffReached)
-                    {
-                        <p class="visually-hidden">@L["No new people are being added to the line today."]</p>
-                    }
-                    <p class="window-meta @(status.IsStale ? "is-stale" : null)">@card.OfficeName · @officialDetail</p>
-                </div>
-                @if (student.HasRecentReport)
+            <div class="window-details">
+                @if (keyLine is not null)
                 {
-                    var level = (int)student.Level!.Value;
-                    <div class="card-half student-half">
-                        <p class="student-level visually-hidden">@student.LevelText</p>
-                        <div class="queue-meter" data-level="@level" aria-hidden="true">
-                            @for (var segment = 0; segment < 4; segment++)
+                    <p class="window-keyline"><partial name="_Icon" model='status.State == DisplayState.Suspended ? "alert-circle" : "clock"' />@StatusTextLocalizer.Localize(SL, keyLine)</p>
+                }
+                @if (!string.IsNullOrEmpty(status.Note))
+                {
+                    <p class="window-keyline window-note"><partial name="_Icon" model='"info"' />@status.Note</p>
+                }
+                @if (status.CutoffReached)
+                {
+                    <p class="window-keyline cutoff"><partial name="_Icon" model='"users"' />@StatusTextLocalizer.Localize(SL, WindowStatusView.CutoffBadgeText)</p>
+                    <p class="visually-hidden">@L["No new people are being added to the line today."]</p>
+                }
+                @if (status.IsStale)
+                {
+                    <span class="visually-hidden">@L["Stale update: "]</span>
+                }
+                @if (!string.IsNullOrEmpty(status.Hint))
+                {
+                    <p class="window-hint"><partial name="_Icon" model='"clock"' />@StatusTextLocalizer.Localize(SL, status.Hint)</p>
+                }
+
+                <div class="window-facts">
+                    <p class="window-meta official-meta @(status.IsStale ? "is-stale" : null)">@card.OfficeName · @officialDetail</p>
+                    @if (student.HasRecentReport)
+                    {
+                        var level = (int)student.Level!.Value;
+                        <div class="student-signal">
+                            <div class="queue-meter" data-level="@level" aria-hidden="true">
+                                @for (var segment = 0; segment < 4; segment++)
+                                {
+                                    <span class="@(segment <= level ? "on" : null)"></span>
+                                }
+                            </div>
+                            @if (student.ConflictNote is { } conflict)
                             {
-                                <span class="@(segment <= level ? "on" : null)"></span>
+                                <p class="student-conflict"><partial name="_Icon" model='"alert-circle"' />@StatusTextLocalizer.Localize(SL, conflict)</p>
                             }
+                            <p class="student-line window-meta">@StatusTextLocalizer.Localize(SL, student.LevelText) · @StatusTextLocalizer.Localize(SL, student.SourceLabel) · @StatusTextLocalizer.Localize(SL, student.AgeText) · @StatusTextLocalizer.Localize(SL, student.CountText)</p>
                         </div>
-                        @if (student.ConflictNote is { } conflict)
-                        {
-                            <p class="student-conflict"><partial name="_Icon" model='"alert-circle"' />@StatusTextLocalizer.Localize(SL, conflict)</p>
-                        }
-                        <p class="student-line window-meta">@StatusTextLocalizer.Localize(SL, student.LevelText) · @StatusTextLocalizer.Localize(SL, student.SourceLabel) · @StatusTextLocalizer.Localize(SL, student.AgeText) · @StatusTextLocalizer.Localize(SL, student.CountText)</p>
-                    </div>
-                }
-                else if (!student.Hidden)
-                {
-                    <div class="card-half student-half">
+                    }
+                    else if (!student.Hidden)
+                    {
                         <p class="student-line window-meta">@StatusTextLocalizer.Localize(SL, "No recent student reports")</p>
-                    </div>
-                }
+                    }
+                </div>
             </div>
         </div>
     </article>

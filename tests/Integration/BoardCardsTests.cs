@@ -62,10 +62,10 @@ public class BoardCardsTests(DatabaseFixture db)
     }
 
     [Fact]
-    public async Task Window_cards_show_custom_or_default_hours_without_contact_numbers()
+    public async Task Office_headers_show_custom_or_default_hours_and_window_cards_hide_contact_numbers()
     {
         int ownId, defaultId;
-        string defaultHours;
+        string ownName, defaultName, defaultHours;
         using (var scope = db.Factory.Services.CreateScope())
         {
             var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -80,6 +80,7 @@ public class BoardCardsTests(DatabaseFixture db)
             ctx.Offices.AddRange(own, fallback);
             await ctx.SaveChangesAsync();
             (ownId, defaultId) = (own.Id, fallback.Id);
+            (ownName, defaultName) = (own.Name, fallback.Name);
             defaultHours = (await ctx.SystemSettings.AsNoTracking().SingleOrDefaultAsync())?.DefaultOfficeHours
                 ?? new SystemSettings { ServiceHoursStart = new TimeOnly(8, 0), ServiceHoursEnd = new TimeOnly(17, 0) }.DefaultOfficeHours;
         }
@@ -87,12 +88,23 @@ public class BoardCardsTests(DatabaseFixture db)
         using var client = NewClient();
 
         var ownCards = WebUtility.HtmlDecode(await client.GetStringAsync($"/Board/Office/{ownId}"));
-        Assert.Contains("Wed–Sat, 9:00 AM–3:00 PM", ownCards);
         Assert.DoesNotContain("(02) 5335-1787 · Local 6287", ownCards);
         Assert.DoesNotContain("Contact number:", ownCards);
 
-        var defaultCards = WebUtility.HtmlDecode(await client.GetStringAsync($"/Board/Office/{defaultId}"));
-        Assert.Contains(defaultHours, defaultCards);
+        var boardCards = WebUtility.HtmlDecode(await client.GetStringAsync("/Board/Cards"));
+        Assert.Contains("Wed–Sat, 9:00 AM–3:00 PM", OfficeSection(boardCards, ownName));
+        Assert.Contains(defaultHours, OfficeSection(boardCards, defaultName));
+    }
+
+    private static string OfficeSection(string html, string officeName)
+    {
+        var officeAttribute = $"data-office=\"{officeName}\"";
+        var officeAt = html.IndexOf(officeAttribute, StringComparison.Ordinal);
+        Assert.True(officeAt >= 0, $"No office header for {officeName}");
+        var sectionStart = html.LastIndexOf("<section class=\"office-group\"", officeAt, StringComparison.Ordinal);
+        var sectionEnd = html.IndexOf("</section>", officeAt, StringComparison.Ordinal);
+        Assert.True(sectionStart >= 0 && sectionEnd >= officeAt, $"No office section for {officeName}");
+        return html[sectionStart..sectionEnd];
     }
 
     [Fact]

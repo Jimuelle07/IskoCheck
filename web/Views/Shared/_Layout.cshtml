@@ -127,8 +127,14 @@
                 <form method="post" action="/Language/Set" class="language-toggle">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="returnUrl" value="@returnUrl" />
-                    <button type="submit" name="culture" value="en" aria-pressed="@(currentCulture == "en")">@L["English"]</button>
-                    <button type="submit" name="culture" value="fil" aria-pressed="@(currentCulture == "fil")">@L["Tagalog"]</button>
+                    <button type="submit" name="culture" value="en" aria-label="@L["English"]" aria-pressed="@(currentCulture == "en" ? "true" : "false")">
+                        <span class="language-option-full" lang="en">@L["English"]</span>
+                        <span class="language-option-short" lang="en" aria-hidden="true">@L["EN"]</span>
+                    </button>
+                    <button type="submit" name="culture" value="fil" aria-label="@L["Tagalog"]" aria-pressed="@(currentCulture == "fil" ? "true" : "false")">
+                        <span class="language-option-full" lang="fil">@L["Tagalog"]</span>
+                        <span class="language-option-short" lang="fil" aria-hidden="true">@L["TL"]</span>
+                    </button>
                 </form>
                 @if (!signedIn)
                 {
@@ -181,8 +187,14 @@
                     <form method="post" action="/Language/Set" class="language-toggle language-toggle-header">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="returnUrl" value="@returnUrl" />
-                        <button type="submit" name="culture" value="en" aria-pressed="@(currentCulture == "en")">@L["English"]</button>
-                        <button type="submit" name="culture" value="fil" aria-pressed="@(currentCulture == "fil")">@L["Tagalog"]</button>
+                        <button type="submit" name="culture" value="en" aria-label="@L["English"]" aria-pressed="@(currentCulture == "en" ? "true" : "false")">
+                            <span class="language-option-full" lang="en">@L["English"]</span>
+                            <span class="language-option-short" lang="en" aria-hidden="true">@L["EN"]</span>
+                        </button>
+                        <button type="submit" name="culture" value="fil" aria-label="@L["Tagalog"]" aria-pressed="@(currentCulture == "fil" ? "true" : "false")">
+                            <span class="language-option-full" lang="fil">@L["Tagalog"]</span>
+                            <span class="language-option-short" lang="fil" aria-hidden="true">@L["TL"]</span>
+                        </button>
                     </form>
                     <a class="btn btn-outline-brand header-map @(string.IsNullOrEmpty(area) && controller == "Map" ? "active" : null)" asp-area="" asp-controller="Map" asp-action="Index"
                        aria-current="@(string.IsNullOrEmpty(area) && controller == "Map" ? "page" : null)" title="@L["Campus map"]">

@@ -24,7 +24,7 @@ public class WindowDetailsTests(DatabaseFixture db)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("Official status", html);
-        Assert.Contains("Student-reported", html);
+        Assert.Contains("id=\"live-student-report\"", html);
         Assert.Contains("No official post yet", html);
         Assert.Contains("No recent student reports", html);
         Assert.Contains("Short", html);

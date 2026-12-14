@@ -65,7 +65,7 @@ public class AdminDemoTests(DatabaseFixture db)
             Assert.Contains(c.ServiceWindowId, eligible);
             Assert.InRange(c.ServiceDate, today.AddDays(-30), today.AddDays(-1));
         });
-        // ReliabilityService needs five confirmations per office to show a percentage.
+        // Demo seeds past days' confirmations as sample "Was it right?" answers.
         Assert.InRange(demoConfirmations.Count(c => c.ServiceWindowId == first.Id || c.ServiceWindowId == second.Id), 6, 24);
 
         var page = await client.GetStringAsync("/Admin/Demo");
