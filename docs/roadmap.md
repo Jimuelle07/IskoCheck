@@ -1,6 +1,6 @@
 # Roadmap
 
-M0–M7 are merged into `main`. The milestones below record the build sequence and acceptance checks; current post-M7 delivery and remaining launch work are in [Deployment and data](#deployment-and-data). `M2` needs the `M1` entities, `M3` needs `M2` posts, `M4` and `M5` need `M3`'s resolver, and `M6` needs `M4`'s window forms and status blocks for the FR-018 tests. `M5` is independent of `M4` and `M6`. Names, routes and rules come from [decisions](decisions.md); test names from [testing](testing.md).
+M0–M7 are merged into `main`. The milestones below record the build sequence and acceptance checks; current post-M7 delivery and remaining launch work are in [Deployment and data](#deployment-and-data). `M2` needs the `M1` entities, `M3` needs `M2` posts, `M4` and `M5` need `M3`'s resolver, and `M6` needs `M4`'s window forms and status blocks for the FR-018 tests. `M5` is independent of `M4` and `M6`. Names, routes and rules are described throughout this documentation; test names are in [testing](testing.md).
 
 ```mermaid
 flowchart LR
@@ -157,4 +157,4 @@ See [deployment.md §4](deployment.md#4-when-a-quota-runs-out), [§6](deployment
 - A milestone is done only when the whole suite is green, not just its new tests; M7's exit check is the full run.
 - M5 may be built in parallel with M4 after M3. M6 starts after M4 because the FR-018 tests render the queue-report and confirmation forms on `/Window/{id}`. Each branch must merge without breaking the others' tests. Only one owner integrates shared files (`Program.cs`, `AppDbContext`, `_Layout.cshtml`, `StatusResolver`) at a time.
 - Do not start M2 before the M1 migration and seeder are committed; the rep tests assume the seeded roles and windows.
-- A change to a decision in [decisions](decisions.md) that alters a name, route or rule is made before the milestone that consumes it, and the affected docs and test names are updated in the same change.
+- When a name, route or rule changes, update the affected docs and test names in the same change.

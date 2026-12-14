@@ -1,16 +1,16 @@
 # Deployment plan
 
-Status: **In effect (D13, D15, D16).** Production runs on Render with Neon; §7 covers provisioning and first-admin bootstrap.
+Status: **In effect.** Production runs on Render with Neon; §7 covers provisioning and first-admin bootstrap.
 
-Hosting follows these decisions in [decisions.md](decisions.md):
+Hosting:
 
 | Record | Supersedes | Change |
 |---|---|---|
-| D13 Database on PostgreSQL (Neon) | [D2](decisions.md#d2-sql-server-2025-local-first) | PostgreSQL 17 locally and in CI; Neon in production |
-| [D15 Free-tier hosting on Render behind a Vercel rewrite](decisions.md#d15-free-tier-hosting-on-render-behind-a-vercel-rewrite) | D14's hosting decision | One Render service behind Vercel plus one Neon database, as below |
-| [D16 Published links and QR codes point to Render, not the Vercel proxy](decisions.md#d16-published-links-and-qr-codes-point-to-render-not-the-vercel-proxy) | D15's published entry URL | Every published/permanent link and QR code goes directly to Render; Vercel stays for informal sharing only |
+| D13 Database on PostgreSQL (Neon) | D2 SQL Server 2025 local-first | PostgreSQL 17 locally and in CI; Neon in production |
+| D15 Free-tier hosting on Render behind a Vercel rewrite | D14 hosting | One Render service behind Vercel plus one Neon database, as below |
+| D16 Published links and QR codes point to Render, not the Vercel proxy | D15 published entry URL | Every published/permanent link and QR code goes directly to Render; Vercel stays for informal sharing only |
 
-[D3](decisions.md#d3-signalr-with-a-60-second-refresh-fallback) keeps its fallback poll: every 5 minutes while SignalR is connected, every 60 seconds otherwise. [D4](decisions.md#d4-identity-with-admin-created-accounts) uses ASP.NET Core Identity with admin-created accounts; its tables are in PostgreSQL.
+SignalR keeps its fallback poll: every 5 minutes while connected, every 60 seconds otherwise. ASP.NET Core Identity uses admin-created accounts; its tables are in PostgreSQL.
 
 Goal: run IskoCheck at **₱0** (BR-07, R-06), sized for the agreed worst case. Open gap: casual vercel.app sharing can still exhaust Vercel Hobby (§2) and pause the whole account; every published link uses Render (§4) and the 70% CDN alert gives warning.
 
@@ -106,7 +106,7 @@ Render sleeps after 15 min without inbound traffic. While asleep, the suspension
 
 ### 3.5 Map tiles
 
-The campus map (F-007) uses OpenStreetMap tiles ([D6](decisions.md#d6-leaflet-with-openstreetmap-tiles)). At 1,500 concurrent users the map is a small share of traffic, but the OSM tile usage policy forbids heavy use; if map views grow, switch to a free-tier tile provider with an API key.
+The campus map (F-007) uses OpenStreetMap tiles. At 1,500 concurrent users the map is a small share of traffic, but the OSM tile usage policy forbids heavy use; if map views grow, switch to a free-tier tile provider with an API key.
 
 ## 4. When a quota runs out
 
@@ -118,7 +118,7 @@ Vercel forwards requests to Render; it does not provide an app fallback when Ren
 
 ### QR codes
 
-Printed QR codes on tarpaulins and posters and every published/permanent link (student council page, GitHub Pages status page, social posts, README) use exactly **https://iskocheck.onrender.com/** ([D16](decisions.md#d16-published-links-and-qr-codes-point-to-render-not-the-vercel-proxy)), so storm traffic bypasses the Vercel proxy and its quota from the start. **iskocheck.vercel.app is only for informal sharing**, never published/permanent links or printed QR codes.
+Printed QR codes on tarpaulins and posters and every published/permanent link (student council page, GitHub Pages status page, social posts, README) use exactly **https://iskocheck.onrender.com/**, so storm traffic bypasses the Vercel proxy and its quota from the start. **iskocheck.vercel.app is only for informal sharing**, never published/permanent links or printed QR codes.
 
 Use [the SVG](assets/qr/iskocheck-onrender.svg) in `docs/assets/qr/` for large-format printing (black on white, including the quiet zone), or [the PNG](assets/qr/iskocheck-onrender.png) (1025 × 1025 px, 1-bit black on white). Both use error correction H and a four-module quiet border; preserve that border when laying out print materials. If the Render service name changes, regenerate and reprint before distributing, and update every published link (status page, student council page, social posts, README) to the new onrender host.
 
