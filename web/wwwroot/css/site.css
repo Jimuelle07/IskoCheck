@@ -1618,6 +1618,8 @@ body {
   overflow-wrap: anywhere;
 }
 
+.kicker a { color: inherit; }
+
 .section-title {
   font-size: 1.45rem;
   font-weight: 700;
@@ -5621,3 +5623,14 @@ fieldset:disabled .segment-btn:not(.is-selected) {
     padding: 1rem;
   }
 }
+
+/* Office page */
+.office-page { display: grid; gap: 1rem; max-width: 960px; margin-inline: auto; }
+.office-page .back-link { justify-self: start; min-height: 44px; border-radius: 0; }
+.office-breadcrumb { font-size: .875rem; color: var(--ic-muted); overflow-wrap: anywhere; }
+.office-page-purpose { margin: 0 0 1rem; color: var(--ic-muted); }
+.office-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .35rem 1rem; margin: 0 0 1rem; }
+.office-facts dt { font-weight: 700; color: var(--ic-muted); }
+.office-facts dd { margin: 0; overflow-wrap: anywhere; }
+.office-page-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.office-page .window-list:not([hidden]) { padding-bottom: 0; }
