@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Back to board"><value>Bumalik sa status board</value></data>
+  <data name="Breadcrumb"><value>Landas ng pahina</value></data>
+  <data name="Status board"><value>Lagay ng mga opisina</value></data>
+  <data name="Student records, transcripts (TOR), enrollment"><value>Mga rekord ng estudyante, transcript (TOR), enrollment</value></data>
+  <data name="Payments and fees"><value>Mga bayarin at bayad</value></data>
+  <data name="Building"><value>Gusali</value></data>
+  <data name="Office hours"><value>Oras ng opisina</value></data>
+  <data name="Contact number"><value>Numero ng telepono</value></data>
+  <data name="Show on campus map"><value>Ipakita sa mapa ng campus</value></data>
+  <data name="Service windows"><value>Mga service window</value></data>
+</root>

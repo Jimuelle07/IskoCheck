@@ -202,6 +202,7 @@ builder.Services.AddScoped<WindowStatusLoader>();
 builder.Services.AddScoped<StatusPostingService>();
 builder.Services.AddScoped<MetricsService>();
 builder.Services.Configure<DemoOptions>(builder.Configuration.GetSection(DemoOptions.SectionName));
+builder.Services.Configure<SiteOptions>(builder.Configuration.GetSection(SiteOptions.SectionName));
 builder.Services.AddHostedService<DataRetentionService>();
 builder.Services.AddScoped<DemoDataService>();
 builder.Services.AddHostedService<DemoRefreshService>();

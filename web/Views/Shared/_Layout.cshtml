@@ -13,19 +13,55 @@
     var currentCulture = CultureInfo.CurrentUICulture.Name.StartsWith("fil", StringComparison.OrdinalIgnoreCase) ? "fil" : "en";
     var returnUrl = $"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}";
     var studentUrl = Url.Action("Index", "Student", new { area = "", returnUrl });
+    var action = ViewContext.RouteData.Values["action"] as string;
+    var canonicalPath = IskoCheck.Web.Services.SeoPages.CanonicalPath(area, controller, action, ViewContext.RouteData.Values["id"]);
+    // Views set Title to a string or an L["…"] LocalizedHtmlString, whose ToString() is its type name.
+    var titleText = ViewData["Title"] switch
+    {
+        Microsoft.AspNetCore.Mvc.Localization.LocalizedHtmlString localized => localized.Value,
+        var title => title?.ToString()
+    };
+    var pageTitle = ViewData["FullTitle"] as string ?? $"{titleText} - IskoCheck";
+    var description = ViewData["Description"] as string;
 }
 @inject IskoCheck.Web.Services.ClockService Clock
 @inject Microsoft.Extensions.Options.IOptions<IskoCheck.Web.Services.DemoOptions> Demo
+@inject Microsoft.Extensions.Options.IOptions<IskoCheck.Web.Services.SiteOptions> Site
 <!DOCTYPE html>
 <html lang="@(currentCulture == "fil" ? "fil" : "en")">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#7b1230" />
-    <title>@ViewData["Title"] - IskoCheck</title>
+    <title>@pageTitle</title>
+    @if (canonicalPath is null)
+    {
+        <meta name="robots" content="noindex" />
+    }
+    else
+    {
+        var canonicalUrl = Site.Value.Origin + canonicalPath;
+        <link rel="canonical" href="@canonicalUrl" />
+        if (description is not null)
+        {
+            <meta name="description" content="@description" />
+            <meta property="og:description" content="@description" />
+        }
+        <meta property="og:site_name" content="IskoCheck" />
+        <meta property="og:type" content="website" />
+        <meta property="og:locale" content="en_PH" />
+        <meta property="og:title" content="@pageTitle" />
+        <meta property="og:url" content="@canonicalUrl" />
+        <meta property="og:image" content="@(Site.Value.Origin)/img/og-image.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="IskoCheck: PUP Sta. Mesa office status board" />
+        <meta name="twitter:card" content="summary_large_image" />
+    }
     <link rel="icon" type="image/png" href="~/img/iskocheck-favicon.png" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
 </head>
 <body class="@(minimalChrome ? "chrome-minimal" : null)">
     <partial name="_IconSprite" />

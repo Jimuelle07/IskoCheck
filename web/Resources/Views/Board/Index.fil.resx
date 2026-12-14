@@ -5,6 +5,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
   <data name="Status board"><value>Lagay ng mga opisina</value></data>
+  <data name="IskoCheck – PUP Sta. Mesa office status board"><value>IskoCheck – Lagay ng mga opisina sa PUP Sta. Mesa</value></data>
   <data name="Your next trip,"><value>Mas handa ka</value></data>
   <data name="better informed."><value>sa susunod mong lakad.</value></data>
   <data name="Check office status before you go."><value>Silipin muna ang lagay ng opisina bago pumunta.</value></data>

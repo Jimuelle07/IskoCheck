@@ -3,17 +3,19 @@
 @using Microsoft.AspNetCore.Authentication
 @inject Microsoft.Extensions.Options.IOptions<IskoCheck.Web.Services.TurnstileOptions> turnstile
 @inject IskoCheck.Web.Services.StudentAuthOptions studentAuth
+@inject Microsoft.Extensions.Options.IOptions<IskoCheck.Web.Services.SiteOptions> Site
 @{
-    ViewData["Title"] = Model.WindowName;
+    ViewData["Title"] = $"{Model.WindowName} · {Model.OfficeName}";
+    ViewData["Description"] = $"Live status of {Model.WindowName} at {Model.OfficeName}, PUP Sta. Mesa: the office's latest posted status and recent student queue reports.";
     var status = Model.Status;
-    var kicker = string.IsNullOrWhiteSpace(Model.WindowDescription)
-        ? Model.OfficeName
-        : $"{Model.OfficeName} · {Model.WindowDescription}";
     var confirmed = Model.Matched is not null;
     var decisionLabels = new (string Value, string Label)[] { ("Went", L["Went"].Value), ("DidNotGo", L["Did not go"].Value), ("WentLater", L["Went later"].Value) };
     var studentAuthResult = await Context.AuthenticateAsync("Student");
     var signedIn = studentAuthResult.Succeeded;
     var reportReturnUrl = $"/Window/{Model.WindowId}#report";
+}
+@section Head {
+    @IskoCheck.Web.Services.StructuredData.Window(Site.Value.Origin, Model)
 }
 
 <div class="details-grid">
@@ -23,7 +25,8 @@
     </a>
 
     <section class="ic-card details-status" aria-labelledby="window-heading">
-        <p class="kicker">@kicker</p>
+        @* One span: .details-status .kicker is inline-flex, which would drop the space before the description. *@
+        <p class="kicker"><span><a href="/Office/@Model.OfficeId">@Model.OfficeName</a>@if (!string.IsNullOrWhiteSpace(Model.WindowDescription)) {<text> · @Model.WindowDescription</text>}</span></p>
         <div id="live-student-report" data-window-id="@Model.WindowId" data-report-url="@Url.Action("StudentReport", "Window", new { id = Model.WindowId })">
             <partial name="_LiveStatus" model="Model.Status" />
         </div>

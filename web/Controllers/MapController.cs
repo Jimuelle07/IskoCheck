@@ -23,15 +23,18 @@ public class MapController(
     {
         var nowUtc = time.GetUtcNow().UtcDateTime;
 
-        db.UsageEvents.Add(new UsageEvent
+        if (!CrawlerDetector.IsCrawler(Request))
         {
-            Type = UsageEventType.MapViewed,
-            DeviceHash = deviceHasher.Hash(HttpContext),
-            ServiceDate = clock.Today(),
-            CreatedAtUtc = nowUtc
-        });
+            db.UsageEvents.Add(new UsageEvent
+            {
+                Type = UsageEventType.MapViewed,
+                DeviceHash = deviceHasher.Hash(HttpContext),
+                ServiceDate = clock.Today(),
+                CreatedAtUtc = nowUtc
+            });
 
-        await db.SaveChangesAsync();
+            await db.SaveChangesAsync();
+        }
         var offices = await db.Offices.AsNoTracking()
             .Where(o => o.IsActive)
             .OrderBy(o => o.SortOrder).ThenBy(o => o.Name)

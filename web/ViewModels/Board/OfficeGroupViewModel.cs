@@ -18,7 +18,7 @@ public partial class OfficeGroupViewModel
     public OfficeGroupViewModel(string name, IReadOnlyList<BoardCardViewModel> windows)
     {
         Name = name;
-        Slug = SlugSeparators().Replace(name.ToLowerInvariant(), "-").Trim('-');
+        Slug = SlugFor(name);
         Windows = windows;
         var counts = windows.CountBy(card => card.Status.State).ToDictionary();
         StateCounts = Enum.GetValues<DisplayState>()
@@ -26,6 +26,8 @@ public partial class OfficeGroupViewModel
             .Select(state => new OfficeStateCount(state, counts[state]))
             .ToList();
     }
+
+    public static string SlugFor(string name) => SlugSeparators().Replace(name.ToLowerInvariant(), "-").Trim('-');
 
     [GeneratedRegex("[^a-z0-9]+")]
     private static partial Regex SlugSeparators();
