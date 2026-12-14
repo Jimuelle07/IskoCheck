@@ -36,6 +36,15 @@
         <p class="section-kicker">@L["At the window now"]</p>
         <h2 id="report-heading" class="section-title">@L["Report the queue"]</h2>
         <partial name="_SectionFlash" model="WindowController.ReportSection" />
+        @if (Model.Status.SuspensionBanner is not null)
+        {
+            <p class="report-paused" role="note">
+                <partial name="_Icon" model='"alert-circle"' />
+                <span><strong>@L["Reports are paused."]</strong> @L["An official suspension is in effect, so queue reports are closed until it ends."]</span>
+            </p>
+        }
+        else
+        {
         <form action="/Window/@Model.WindowId/QueueReport" method="post" asp-antiforgery="true">
             <fieldset class="queue-fieldset">
                 <legend class="visually-hidden">@L["How is the queue?"]</legend>
@@ -69,7 +78,7 @@
                 </button>
             </fieldset>
         </form>
-        @if (signedIn)
+        if (signedIn)
         {
             <div class="student-signin-footer student-signin-status">
                 <p class="student-signin-status-text"><span class="student-signin-indicator" aria-hidden="true"></span>@L["Signed in with Google"]</p>
@@ -99,13 +108,14 @@
                 <a class="student-account-link" href="@Url.Action("Index", "Student", new { returnUrl = reportReturnUrl })">@L["New here? Create an account"]</a>
             </div>
         }
+        }
     </section>
 
     <section class="ic-card section-anchor visit-card" id="@WindowController.ConfirmSection" aria-labelledby="after-heading">
         <h2 id="after-heading" class="section-title">@L["After your visit"]</h2>
 
         <div class="visit-question" aria-labelledby="confirm-heading">
-            <h3 id="confirm-heading" class="visit-question-title">@L["Was it right?"]</h3>
+            <h3 id="confirm-heading" class="visit-question-title">@L["Did the previous report match?"]</h3>
             <partial name="_SectionFlash" model="WindowController.ConfirmSection" />
             <form action="/Window/@Model.WindowId/Confirmation" method="post" asp-antiforgery="true" data-confirmation-form>
                 <fieldset class="visit-fieldset" disabled="@confirmed">

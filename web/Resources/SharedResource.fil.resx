@@ -56,4 +56,5 @@
   <data name="You already confirmed this window today."><value>Na-confirm mo na ang window na ito ngayon.</value></data>
   <data name="View official announcement"><value>Tingnan ang opisyal na anunsyo</value></data>
   <data name="No new people are being added to the line today."><value>Wala nang idinadagdag sa pila ngayong araw.</value></data>
+  <data name="Queue reports are paused during an official suspension."><value>Sarado ang pag-report ng pila habang may opisyal na suspensyon.</value></data>
 </root>
