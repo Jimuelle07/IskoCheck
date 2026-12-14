@@ -13,6 +13,7 @@
 
   let filterOpen = false;
   let focusTimer;
+  let expandTimer;
 
   function syncDisclosure() {
     if (onBoard) {
@@ -30,7 +31,19 @@
     filterToggle.classList.toggle('active', open);
   }
 
-  function setSidebarCollapsed(collapsed) {
+  function sidebarDuration() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0
+      : parseFloat(getComputedStyle(shell).getPropertyValue('--ic-sidebar-dur')) || 0;
+  }
+
+  function setSidebarCollapsed(collapsed, animate = true) {
+    clearTimeout(expandTimer);
+    // Keep the rail layout until the width has finished growing; labels then fade in.
+    const expanding = animate && !collapsed && shell.classList.contains('sidebar-collapsed');
+    shell.classList.toggle('sidebar-expanding', expanding);
+    if (expanding) {
+      expandTimer = setTimeout(() => shell.classList.remove('sidebar-expanding'), sidebarDuration() + 20);
+    }
     shell.classList.toggle('sidebar-collapsed', collapsed);
     toggle.setAttribute('aria-expanded', String(!collapsed));
     toggle.title = collapsed ? 'Expand menu' : 'Collapse menu';
@@ -38,9 +51,7 @@
   }
 
   function focusSearchAfterExpansion() {
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const duration = reducedMotion.matches ? 0
-      : parseFloat(getComputedStyle(shell).getPropertyValue('--ic-sidebar-dur')) + 100;
+    const duration = sidebarDuration() + 200;
     // Wait until the disclosure is visible so focus does not land in clipped content.
     focusTimer = setTimeout(() => {
       if (!filterForm.inert) search.focus({ preventScroll: true });
@@ -84,7 +95,7 @@
 
   // Suppress the initial transition so restoring the saved preference does not flash.
   shell.classList.add('sidebar-preload');
-  setSidebarCollapsed(localStorage.getItem(storageKey) === '1');
+  setSidebarCollapsed(localStorage.getItem(storageKey) === '1', false);
   setTimeout(() => shell.classList.remove('sidebar-preload'), 50);
   initSidebarFilters();
   new MutationObserver(syncDisclosure).observe(filterToggle, {

@@ -3,6 +3,9 @@
 @model IskoCheck.Web.ViewModels.Board.BoardViewModel
 @{
     ViewData["Title"] = L["Status board"];
+    // Render the search controls visible on first paint; board.js only hides them on an empty board.
+    var boardEmpty = Model.OfficeGroups.Count == 0;
+    ViewData["BoardEmpty"] = boardEmpty;
     // Desktop: the photo column is ~30% of the viewport, capped by the content width.
     const string heroImageSizes = "(max-width: 991px) 100vw, min(32vw, 470px)";
     string ImageUrl(string file) => FileVersionProvider.AddFileVersionToPath(
@@ -27,7 +30,7 @@
 </section>
 
 <div class="board-filters" id="board-search-wrap">
-    <div class="board-filter-controls" hidden>
+    <div class="board-filter-controls" hidden="@boardEmpty">
         <div class="board-filter-query">
             <label for="board-search" class="visually-hidden">@L["Search offices and windows"]</label>
             <div class="board-search">
@@ -36,11 +39,11 @@
             </div>
         </div>
     </div>
-    <div class="board-jump-wrap" hidden>
+    <div class="board-jump-wrap" hidden="@boardEmpty">
         <label for="board-jump" class="visually-hidden">@L["Jump to office"]</label>
         <select id="board-jump" class="form-select"><option value="">@L["Jump to office…"]</option></select>
     </div>
-    <button type="button" id="board-filter-toggle" class="board-filter-toggle" aria-expanded="false" aria-controls="board-filter-panel" hidden>
+    <button type="button" id="board-filter-toggle" class="board-filter-toggle" aria-expanded="false" aria-controls="board-filter-panel" hidden="@boardEmpty">
         <partial name="_Icon" model='"filter-sliders"' />
         <span id="board-filter-label">@L["Filters"]</span>
         <span id="board-filter-count" class="board-filter-count" hidden></span>
