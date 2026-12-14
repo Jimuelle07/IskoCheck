@@ -3,57 +3,50 @@
     ViewData["Title"] = "Create rep";
 }
 
-<div class="mb-4">
-    <h1 class="h2 fw-bold mb-1">Create rep</h1>
-</div>
+<header class="admin-head">
+    <div class="admin-head-text">
+        <p class="kicker">Admin · Users</p>
+        <h1 class="admin-title">Create rep</h1>
+        <p class="admin-lead">Create a representative account and assign its service windows.</p>
+    </div>
+</header>
 
-<div class="row">
-    <div class="col-12 col-xl-8">
-        <div class="ic-card">
-        <form method="post" asp-action="Create" class="row g-3">
-            <div asp-validation-summary="ModelOnly" class="text-danger col-12" role="alert"></div>
-
+<div class="admin-panel">
+    <form method="post" asp-action="Create" class="admin-form">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <h2 class="admin-panel-title">Account fields</h2>
+        <div class="row g-3">
             <div class="col-12">
                 <label asp-for="Email" class="form-label"></label>
                 <input asp-for="Email" class="form-control" autocomplete="off" />
                 <span asp-validation-for="Email" class="text-danger"></span>
             </div>
-
             <div class="col-12 col-md-6">
                 <label asp-for="Password" class="form-label"></label>
                 <input asp-for="Password" class="form-control" autocomplete="new-password" />
                 <span asp-validation-for="Password" class="text-danger"></span>
             </div>
-
             <div class="col-12 col-md-6">
                 <label asp-for="ConfirmPassword" class="form-label"></label>
                 <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
                 <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
             </div>
-
-            <div class="col-12">
-                <partial name="_WindowPicker" model="Model.AvailableWindows" />
-                <span asp-validation-for="WindowIds" class="text-danger d-block mb-3"></span>
-            </div>
-
-            <div class="col-12">
-                <button type="submit" class="btn btn-brand w-100">
-                    <partial name="_Icon" model='"plus"' />
-                    Create rep
-                </button>
-            </div>
-        </form>
-
-        <p class="form-text mt-3">
-            The rep signs in with this email and initial password, then changes it at Account → Change password.
-        </p>
-
-        <a class="btn btn-outline-brand" asp-action="Index">
-            <partial name="_Icon" model='"arrow-left"' />
-            Back to users
-        </a>
         </div>
-    </div>
+        <h2 class="admin-panel-title mt-4">Assigned windows</h2>
+        <partial name="_WindowPicker" model="Model.AvailableWindows" />
+        <span asp-validation-for="WindowIds" class="text-danger d-block mb-3"></span>
+        <p class="form-text">The rep signs in with this email and initial password, then changes it at Account → Change password.</p>
+        <div class="admin-form-actions">
+            <button type="submit" class="btn btn-brand">
+                <partial name="_Icon" model='"plus"' />
+                Create rep
+            </button>
+            <a class="btn btn-outline-brand" asp-action="Index">
+                <partial name="_Icon" model='"arrow-left"' />
+                Back to users
+            </a>
+        </div>
+    </form>
 </div>
 
 @section Scripts {

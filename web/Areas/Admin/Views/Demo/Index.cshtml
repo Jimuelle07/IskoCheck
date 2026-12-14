@@ -4,9 +4,13 @@
     ViewData["Title"] = "Demo data";
 }
 
-<div class="mb-4">
-    <h1 class="h2 fw-bold mb-1">Demo data</h1>
-</div>
+<header class="admin-head">
+    <div class="admin-head-text">
+        <p class="kicker">Admin · Demo</p>
+        <h1 class="admin-title">Demo data</h1>
+        <p class="admin-lead">Manage sample statuses and the typhoon simulation shown on the public board.</p>
+    </div>
+</header>
 
 @if (TempData["StatusMessage"] is string msg)
 {
@@ -19,7 +23,8 @@
 
 <div class="row">
     <div class="col-12 col-lg-10 col-xl-8">
-        <div class="ic-card">
+        <section class="admin-panel mb-3" aria-labelledby="demo-statuses-heading">
+            <h2 id="demo-statuses-heading" class="admin-panel-title">Demo statuses</h2>
             <p>
                 Fills every active window with random official statuses (65% Open, 25% Limited, 10% Closed)
                 and student queue reports, as if the offices were open now. A few windows stay Unconfirmed,
@@ -27,7 +32,7 @@
                 confirmations as sample answers. Posts are labelled "Demo data"
                 and are re-randomized automatically every 2 hours until you remove them, so the board stays fresh. Real posts are never modified.
             </p>
-            <p class="mb-4">Current demo rows: @Model.Statuses statuses, @Model.Reports reports, @Model.Confirmations confirmations</p>
+            <p class="admin-panel-note">Current demo rows: @Model.Statuses statuses, @Model.Reports reports, @Model.Confirmations confirmations</p>
             <div class="d-flex flex-wrap gap-2">
                 <form asp-area="Admin" asp-controller="Demo" asp-action="Randomize" method="post">
                     <button type="submit" class="btn btn-brand">
@@ -36,16 +41,16 @@
                     </button>
                 </form>
                 <form asp-area="Admin" asp-controller="Demo" asp-action="Clear" method="post">
-                    <button type="submit" class="btn btn-outline-secondary">
+                    <button type="submit" class="btn btn-outline-danger">
                         <partial name="_Icon" model='"trash"' />
                         Remove demo data
                     </button>
                 </form>
             </div>
-        </div>
+        </section>
 
-        <div class="ic-card mt-3">
-            <h2 class="h5 fw-bold">Typhoon simulation</h2>
+        <section class="admin-panel" aria-labelledby="typhoon-simulation-heading">
+            <h2 id="typhoon-simulation-heading" class="admin-panel-title">Typhoon simulation</h2>
             <p>Suspends every office for 1 hour and shows the official-suspension banner to everyone viewing the site.</p>
             @if (Model.TyphoonEndsAtUtc is DateTime endsAtUtc)
             {
@@ -53,7 +58,7 @@
             }
             <div class="d-flex flex-wrap gap-2">
                 <form asp-area="Admin" asp-controller="Demo" asp-action="Typhoon" method="post">
-                    <button type="submit" class="btn btn-danger">
+                    <button type="submit" class="btn btn-brand">
                         <partial name="_Icon" model='"alert-triangle"' />
                         Simulate typhoon suspension
                     </button>
@@ -61,13 +66,13 @@
                 @if (Model.TyphoonEndsAtUtc is not null)
                 {
                     <form asp-area="Admin" asp-controller="Demo" asp-action="TyphoonEnd" method="post">
-                        <button type="submit" class="btn btn-outline-secondary">
+                        <button type="submit" class="btn btn-outline-brand">
                             <partial name="_Icon" model='"close"' />
                             End simulation
                         </button>
                     </form>
                 }
             </div>
-        </div>
+        </section>
     </div>
 </div>

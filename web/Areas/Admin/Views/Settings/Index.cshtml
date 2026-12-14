@@ -3,21 +3,24 @@
     ViewData["Title"] = "Settings";
 }
 
-<div class="mb-4">
-    <h1 class="h2 fw-bold mb-1">Settings</h1>
-</div>
+<header class="admin-head">
+    <div class="admin-head-text">
+        <p class="kicker">Admin · Settings</p>
+        <h1 class="admin-title">Settings</h1>
+        <p class="admin-lead">Configure service hours and freshness rules for the public site.</p>
+    </div>
+</header>
 
 @if (TempData["StatusMessage"] is string msg)
 {
     <div class="alert alert-success" role="status">@msg</div>
 }
 
-<div class="row">
-    <div class="col-12 col-lg-10 col-xl-8">
-        <div class="ic-card">
-<form asp-area="Admin" asp-controller="Settings" asp-action="Index" method="post">
+<div class="admin-panel">
+<form asp-area="Admin" asp-controller="Settings" asp-action="Index" method="post" class="admin-form">
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
+    <h2 class="admin-panel-title">Service settings</h2>
     <div class="row g-3 mb-4">
     <div class="col-12">
         <label asp-for="StalenessThresholdMinutes" class="form-label"></label>
@@ -46,11 +49,15 @@
     </div>
     </div>
 
-    <button type="submit" class="btn btn-brand">
-        <partial name="_Icon" model='"check"' />
-        Save
-    </button>
-</form>
-        </div>
+    <div class="admin-form-actions">
+        <button type="submit" class="btn btn-brand">
+            <partial name="_Icon" model='"check"' />
+            Save
+        </button>
+        <a class="btn btn-outline-brand" asp-area="" asp-controller="Home" asp-action="Index">
+            <partial name="_Icon" model='"arrow-left"' />
+            Back to site
+        </a>
     </div>
+</form>
 </div>

@@ -3,24 +3,30 @@
     ViewData["Title"] = "Edit office";
 }
 
-<h1 class="h2 fw-bold mb-1">Edit office</h1>
+<header class="admin-head">
+    <div class="admin-head-text">
+        <p class="kicker">Admin · Offices</p>
+        <h1 class="admin-title">Edit office</h1>
+        <p class="admin-lead">Update this office’s directory details and map coordinates.</p>
+    </div>
+</header>
 
-<div class="row mt-4">
+<div class="row">
     <div class="col-12 col-lg-10 col-xl-8">
-        <div class="ic-card">
-
-        <form method="post" asp-action="Edit" asp-route-id="@ViewContext.RouteData.Values["id"]">
-            <partial name="_OfficeFields" model="Model" />
-            <button type="submit" class="btn btn-brand">
-                <partial name="_Icon" model='"check"' />
-                Save changes
-            </button>
-        </form>
-
-        <a class="btn btn-outline-brand mt-3" asp-action="Index">
-            <partial name="_Icon" model='"arrow-left"' />
-            Back to offices
-        </a>
+        <div class="admin-panel">
+            <form method="post" asp-action="Edit" asp-route-id="@ViewContext.RouteData.Values["id"]" class="admin-form">
+                <partial name="_OfficeFields" model="Model" />
+                <div class="admin-form-actions">
+                    <button type="submit" class="btn btn-brand">
+                        <partial name="_Icon" model='"check"' />
+                        Save changes
+                    </button>
+                    <a class="btn btn-outline-brand" asp-action="Index">
+                        <partial name="_Icon" model='"arrow-left"' />
+                        Back to offices
+                    </a>
+                </div>
+            </form>
         </div>
     </div>
 </div>
