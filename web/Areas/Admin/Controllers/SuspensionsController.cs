@@ -67,7 +67,19 @@ namespace IskoCheck.Web.Areas.Admin.Controllers
         [HttpGet]
         public IActionResult Create()
         {
-            return View(new SuspensionCreateViewModel());
+            var startsAt = _clockService.ToManila(_timeProvider.GetUtcNow().UtcDateTime);
+            var remainder = startsAt.Minute % 15;
+            if (remainder != 0 || startsAt.Second != 0 || startsAt.Ticks % TimeSpan.TicksPerSecond != 0)
+            {
+                startsAt = startsAt.AddMinutes(15 - remainder);
+            }
+            startsAt = startsAt.AddSeconds(-startsAt.Second).AddTicks(-startsAt.Ticks % TimeSpan.TicksPerSecond);
+
+            return View(new SuspensionCreateViewModel
+            {
+                StartsAt = startsAt,
+                EndsAt = startsAt.AddDays(1)
+            });
         }
 
         [HttpPost, ValidateAntiForgeryToken]

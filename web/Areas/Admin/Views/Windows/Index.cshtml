@@ -3,15 +3,21 @@
     ViewData["Title"] = "Windows";
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-    <h1 class="h2 fw-bold mb-1">Windows</h1>
-    <a class="btn btn-brand" asp-action="Create">
+<header class="admin-head">
+    <div class="admin-head-text">
+        <p class="kicker">Admin · Windows</p>
+        <h1 class="admin-title">Windows</h1>
+        <p class="admin-lead">Manage service windows and monitor their public board status.</p>
+    </div>
+    <div class="admin-head-actions">
+        <a class="btn btn-brand" asp-action="Create">
         <partial name="_Icon" model='"plus"' />
         Create window
-    </a>
-</div>
+        </a>
+    </div>
+</header>
 
-<form method="get" asp-action="Index" class="ic-card d-flex flex-column flex-sm-row align-items-sm-end gap-2 mb-4">
+<form method="get" asp-action="Index" class="admin-panel d-flex flex-column flex-sm-row align-items-sm-end gap-2 mb-4">
     <div>
         <label asp-for="OfficeId" class="form-label small"></label>
         <select asp-for="OfficeId" asp-items="Model.Offices" class="form-select"></select>
@@ -24,9 +30,9 @@
     </div>
 </form>
 
-<div class="ic-card p-0" id="admin-window-statuses" data-statuses-url="@Url.Action("BoardStatuses", new { officeId = Model.OfficeId })">
+<div class="admin-panel admin-panel-flush" id="admin-window-statuses" data-statuses-url="@Url.Action("BoardStatuses", new { officeId = Model.OfficeId })">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0" aria-label="Windows">
+        <table class="table table-hover align-middle mb-0 table-stack" aria-label="Windows">
             <tbody>
                 @foreach (var office in Model.Windows.GroupBy(w => w.OfficeId))
                 {
@@ -34,23 +40,23 @@
                     @foreach (var window in office)
                     {
                     <tr>
-                        <td>
+                        <td data-label="">
                             <h2 class="h6 fw-bold text-break mb-1">@window.Name</h2>
                             <div class="d-flex flex-wrap gap-2">
-                                <span class="status-pill status-unconfirmed">@window.RoleLabel</span>
-                                <span class="status-pill status-unconfirmed">Sort: @window.SortOrder</span>
+                                <span class="admin-tag admin-tag-brand">@window.RoleLabel</span>
+                                <span class="admin-tag">Sort: @window.SortOrder</span>
                                 @if (window.IsActive)
                                 {
-                                    <span class="status-pill status-open">Active</span>
+                                    <span class="admin-tag admin-tag-good">Active</span>
                                 }
                                 else
                                 {
-                                    <span class="status-pill status-unconfirmed">Inactive</span>
+                                    <span class="admin-tag admin-tag-off">Inactive</span>
                                 }
                             </div>
                             <partial name="_BoardStatus" model="window" />
                         </td>
-                        <td>
+                        <td data-label="">
                             <div class="admin-actions">
                                 <div class="admin-action-group">
                                     <a class="btn btn-sm btn-outline-brand admin-action" asp-action="Edit" asp-route-id="@window.Id">
@@ -86,9 +92,7 @@
                 @if (Model.Windows.Count == 0)
                 {
                     <tr>
-                        <td colspan="2" class="py-4 text-center text-body-secondary">
-                            No windows found.
-                        </td>
+                        <td colspan="2"><p class="admin-empty">No windows found.</p></td>
                     </tr>
                 }
             </tbody>

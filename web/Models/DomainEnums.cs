@@ -54,6 +54,27 @@ public enum SuspensionOrigin
     ManualEntry
 }
 
+public static class SuspensionTypeNames
+{
+    public static string Display(SuspensionType type) => type switch
+    {
+        SuspensionType.Classes => "Classes",
+        SuspensionType.Work => "Work",
+        SuspensionType.ClassesAndWork => "Classes and work",
+        _ => type.ToString()
+    };
+}
+
+public static class SuspensionOriginNames
+{
+    public static string Display(SuspensionOrigin origin) => origin switch
+    {
+        SuspensionOrigin.AutoIngested => "Auto-ingested",
+        SuspensionOrigin.ManualEntry => "Manual",
+        _ => origin.ToString()
+    };
+}
+
 public enum UsageEventType
 {
     BoardViewed,

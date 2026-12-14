@@ -3,12 +3,19 @@
     ViewData["Title"] = $"Update status · {Model.Office.Name}";
 }
 
-<a asp-action="Index" class="btn btn-outline-brand mb-3">
-    <partial name="_Icon" model='"arrow-left"' />
-    All offices
-</a>
-<h1 class="h2 fw-bold">@Model.Office.Name</h1>
-<p class="text-body-secondary">@Model.Windows.Count active @(Model.Windows.Count == 1 ? "window" : "windows"). Current statuses match the public board, including service hours and suspensions.</p>
+<header class="admin-head">
+    <div class="admin-head-text">
+        <p class="kicker">Admin · Status</p>
+        <h1 class="admin-title">@Model.Office.Name</h1>
+        <p class="admin-lead">@Model.Windows.Count active @(Model.Windows.Count == 1 ? "window" : "windows"). Current statuses match the public board, including service hours and suspensions.</p>
+    </div>
+    <div class="admin-head-actions">
+        <a asp-action="Index" class="btn btn-outline-brand">
+            <partial name="_Icon" model='"arrow-left"' />
+            All offices
+        </a>
+    </div>
+</header>
 @if (TempData["StatusMessage"] is string message)
 {
     <div class="alert alert-success" role="status">@message</div>
@@ -23,8 +30,8 @@
 }
 else
 {
-    <section class="ic-card status-bulk-panel p-3 mb-4" aria-labelledby="set-all-heading">
-        <h2 id="set-all-heading" class="h5">Post to every active window</h2>
+    <section class="admin-panel status-bulk-panel mb-4" aria-labelledby="set-all-heading">
+        <h2 id="set-all-heading" class="admin-panel-title">Post to every active window</h2>
         <p>This posts the same status to every active window in this office.</p>
         @{
             ViewData["OfficeName"] = Model.Office.Name;
@@ -32,11 +39,12 @@ else
         }
         <partial name="_PostForm" model="new PostStatusInputModel()" />
     </section>
-    <h2 class="h4 mb-3">Individual windows</h2>
+    <section class="admin-panel mb-3" aria-labelledby="individual-windows-heading">
+        <h2 id="individual-windows-heading" class="admin-panel-title">Individual windows</h2>
     @foreach (var resolved in Model.Windows)
     {
         var status = resolved.Status;
-        <section class="ic-card p-3 mb-3" aria-labelledby="window-@resolved.Window.Id-heading">
+        <section class="admin-panel mb-3" aria-labelledby="window-@resolved.Window.Id-heading">
             <h3 id="window-@resolved.Window.Id-heading" class="h5">@resolved.Window.Name</h3>
             <p><strong>@status.Label</strong> · @status.AgeText</p>
             @if (!string.IsNullOrEmpty(status.Note))
@@ -50,6 +58,7 @@ else
             <partial name="_PostForm" model="Model.TodayForms[resolved.Window.Id]" />
         </section>
     }
+</section>
 }
 @section Scripts {
     <script src="~/js/admin-status.js" asp-append-version="true" defer></script>
