@@ -75,14 +75,6 @@ function tooltipText(key) {
   function renderTooltip() {
     if (!activeCard) return;
     tooltip.replaceChildren();
-    const stateColor = getComputedStyle(activeCard).getPropertyValue('--state-fg');
-    tooltip.style.setProperty('--tooltip-state', stateColor);
-    const heading = document.createElement('div');
-    heading.className = 'card-tooltip-heading';
-    const swatch = document.createElement('span');
-    swatch.className = 'card-tooltip-swatch';
-    heading.append(swatch, document.createTextNode(cardText('.office-state')));
-    tooltip.append(heading);
     const level = cardText('.student-level');
     const queue = level
       ? `${level} · ${cardText('.student-line')}`

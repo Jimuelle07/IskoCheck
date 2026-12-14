@@ -940,19 +940,8 @@ body {
   margin: .4rem 0 0;
 }
 
-.card-tooltip-heading {
-  display: flex;
-  align-items: center;
-  gap: .45rem;
-  font-weight: 700;
-}
-
-.card-tooltip-swatch {
-  width: .65rem;
-  height: .65rem;
-  flex: 0 0 auto;
-  background: var(--tooltip-state);
-  border: 1px solid var(--ic-border);
+.card-tooltip p:first-child {
+  margin-top: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
