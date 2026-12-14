@@ -3039,6 +3039,41 @@ body:has(.back-to-top) .footer-base-inner > * {
     font-size: 1.2rem;
     gap: .35rem;
   }
+  /* One row in every language: long labels (Tagalog) wrap inside the button, not the bar. */
+  .app-header,
+  .header-actions {
+    flex-wrap: nowrap;
+  }
+  .app-header .brand {
+    flex: 0 0 auto;
+  }
+  .header-actions {
+    min-width: 0;
+  }
+  .header-actions > * {
+    flex-shrink: 0;
+  }
+  .header-actions > .header-account {
+    flex-shrink: 1;
+    min-width: 44px;
+  }
+  /* Signed in, Staff takes the room: Log out goes icon only, like the map button. */
+  .header-actions > form .header-action-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .header-actions .header-account {
+    padding-block: .2rem;
+  }
+  .header-account .header-action-label {
+    white-space: normal;
+    line-height: 1.1;
+    text-align: left;
+  }
   .choice {
     padding-inline: .5rem;
     gap: .35rem;
