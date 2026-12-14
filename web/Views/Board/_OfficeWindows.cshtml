@@ -24,10 +24,17 @@
             <div class="window-card-header">
                 <h3 class="window-title">
                     <a class="stretched-link" href="/Window/@card.WindowId" aria-describedby="card-explain-@card.WindowId">
-                        <span class="title-name">@card.CardTitleName</span>
-                        @if (card.CardTitleNumber is not null)
+                        @if (card.TitleNumberAfterName)
                         {
-                            <span class="visually-hidden"> – </span><span class="title-number">@card.CardTitleNumber</span>
+                            <span class="title-name">@card.CardTitleName</span><span class="visually-hidden"> – </span><span class="title-number title-number-after">@card.CardTitleNumber</span>
+                        }
+                        else
+                        {
+                            if (card.CardTitleNumber is not null)
+                            {
+                                <span class="title-number">@card.CardTitleNumber</span><span class="visually-hidden"> – </span>
+                            }
+                            <span class="title-name">@card.CardTitleName</span>
                         }
                         <span class="visually-hidden">, @card.OfficeName, @StatusTextLocalizer.Localize(SL, status.Label)</span>
                     </a>
