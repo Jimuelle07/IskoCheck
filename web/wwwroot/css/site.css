@@ -2995,6 +2995,13 @@ body:has(.back-to-top) .footer-base-inner > * {
 
 /* ---------- Shared utilities and final responsive overrides ---------- */
 
+.ic-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
 /* Two overlapping cutouts share one hue. Live status and dark surfaces
    override the ink, not the opacity of individual shapes. */
 .ic-icon {
