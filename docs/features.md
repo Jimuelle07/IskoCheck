@@ -253,7 +253,7 @@ There is no route of its own: the rule lives in `Services/StatusResolver.cs` and
 
 ### Polling and classification
 
-`Services/Suspensions/SuspensionPollingService.cs` is a `BackgroundService` using `PeriodicTimer` every **10 minutes**, plus one run at startup. The 10-minute interval resolves the FSD conflict between the section 5 "30 minutes" wording and the FR-007 15-minute SLA (recorded in [decisions.md](decisions.md)).
+`Services/Suspensions/SuspensionPollingService.cs` is a `BackgroundService` using `PeriodicTimer` every **10 minutes**, plus one run at startup. The 10-minute interval resolves the FSD conflict between the section 5 "30 minutes" wording and the FR-007 15-minute SLA.
 
 Configuration, section `Suspensions` in `appsettings.json`:
 
@@ -283,7 +283,7 @@ The effective day is the publish day in Asia/Manila, moved to the next day when 
 
 `ExternalId` = hex SHA-256 of the item link. A duplicate `ExternalId` is skipped, so repeated polls never duplicate a suspension. Fetched rows are saved with `Origin = AutoIngested`. After a new insert the service broadcasts `suspensionChanged()` on `/hubs/status`.
 
-Source failures are non-fatal: the poller logs `Suspension source {Name} failed: {status}` (or the exception) and continues with the remaining sources. Only PUP is configured for polling; DepEd and Malacañang announcements use manual entry at `/Admin/Suspensions/Create`. See [D5](decisions.md#d5-suspension-auto-poll-every-10-minutes-plus-add-only-manual-entry) for the owner decision and source verification.
+Source failures are non-fatal: the poller logs `Suspension source {Name} failed: {status}` (or the exception) and continues with the remaining sources. Only PUP is configured for polling; DepEd and Malacañang announcements use manual entry at `/Admin/Suspensions/Create`.
 
 ### Manual fallback
 
@@ -591,7 +591,7 @@ Anonymous `UsageEvent` rows are recorded so the team can produce the FSD section
 3. **Median status age.** Excluding posts by Admin-role users, sample each window every 15 minutes on weekdays between `ServiceHoursStart` and `ServiceHoursEnd`; at each tick the age is tick minus the latest same-day post at or before the tick. Ticks with no same-day post are excluded; report the median in minutes.
 4. **Decisions changed.** The share of `DecisionReported` rows whose `Value` is not `Went`, plus the raw count per value.
 
-These counts are the only use of `UsageEvent`; there is no analytics third party, no advertising identifier and no cross-site tracking. `ServiceHoursStart`/`ServiceHoursEnd` and the metrics definitions are in [data-model.md](data-model.md) and [decisions.md](decisions.md).
+These counts are the only use of `UsageEvent`; there is no analytics third party, no advertising identifier and no cross-site tracking. `ServiceHoursStart`/`ServiceHoursEnd` and the metrics definitions are in [data-model.md](data-model.md).
 
 ## Traceability
 
