@@ -25,8 +25,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const [south, west, north, east] = mapContainer.dataset.bounds.split(",").map(Number);
-    const latPad = (north - south) * 0.12;
-    const lngPad = (east - west) * 0.12;
+    // Portrait phones zoom out to ~z15 to fit the campus width, so the view is ~2 km tall:
+    // maxBounds must leave that room or MapLibre keeps the camera zoomed in.
+    const latPad = (north - south) * 2.5;
+    const lngPad = (east - west) * 1;
     const maxBounds = [[west - lngPad, south - latPad], [east + lngPad, north + latPad]];
     const center = [(west + east) / 2, (south + north) / 2];
     const pinClassByState = {
