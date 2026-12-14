@@ -9,4 +9,13 @@
   <data name="Stale update: "><value>Luma na ang update: </value></data>
   <data name="No new people are being added to the line today."><value>Wala nang idinadagdag sa pila ngayong araw.</value></data>
   <data name="Students:"><value>Mga estudyante:</value></data>
+  <data name="Now"><value>Ngayon</value></data>
+  <data name="Outside hours"><value>Sarado ngayon</value></data>
+  <data name="Office note"><value>Paalala ng opisina</value></data>
+  <data name="No note posted"><value>Walang paalala</value></data>
+  <data name="Cut-off"><value>Cut-off</value></data>
+  <data name="Reached"><value>Naabot na</value></data>
+  <data name="Taking people"><value>Tumatanggap pa</value></data>
+  <data name="No cut-off posted"><value>Walang naka-post na cut-off</value></data>
+  <data name="Line"><value>Pila</value></data>
 </root>

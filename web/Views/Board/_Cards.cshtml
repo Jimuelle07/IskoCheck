@@ -38,7 +38,7 @@ else
         <section class="office-group" id="office-@slug" aria-label="@office.Name" data-office="@office.Name" data-kind="@office.Kind" data-slug="@slug" data-window-names="@string.Join(" ", office.Windows.Select(card => card.WindowName))" data-office-url="@Url.Action("Office", "Board", new { id = office.Id })" data-search="@office.Building @string.Join(" ", office.Windows.Select(card => $"{card.WindowName} {card.WindowDescription}"))" data-states="@string.Join(" ", office.StateCounts.Select(state => state.CssName))">
             <div class="office-head">
                 <h2>
-                    <a class="office-toggle" href="@Url.Action("Office", "Board", new { id = office.Id })" aria-expanded="false" aria-controls="office-@slug-windows">
+                    <a class="office-toggle" href="@Url.Action("OfficePage", "Board", new { id = office.Id })" aria-expanded="false" aria-controls="office-@slug-windows">
                         <span class="office-name">
                             @office.Name
                             @if (office.Kind == OfficeKind.Registrar)

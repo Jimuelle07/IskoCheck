@@ -267,19 +267,23 @@ public class WindowController : Controller
             .Select(e => e.Value)
             .FirstOrDefaultAsync();
 
-        _db.UsageEvents.Add(new UsageEvent
+        if (!CrawlerDetector.IsCrawler(Request))
         {
-            Type = UsageEventType.WindowViewed,
-            ServiceWindowId = window.Id,
-            DeviceHash = deviceHash,
-            ServiceDate = today,
-            CreatedAtUtc = nowUtc
-        });
-        await _db.SaveChangesAsync();
+            _db.UsageEvents.Add(new UsageEvent
+            {
+                Type = UsageEventType.WindowViewed,
+                ServiceWindowId = window.Id,
+                DeviceHash = deviceHash,
+                ServiceDate = today,
+                CreatedAtUtc = nowUtc
+            });
+            await _db.SaveChangesAsync();
+        }
 
         return View(new WindowDetailsViewModel
         {
             WindowId = window.Id,
+            OfficeId = window.OfficeId,
             WindowName = window.Name,
             OfficeName = window.Office.Name,
             WindowDescription = WindowDescriptionText.ForPublic(window.Description),
