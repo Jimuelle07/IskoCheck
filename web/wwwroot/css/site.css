@@ -311,6 +311,27 @@ body {
     visibility: hidden;
     transition: opacity 100ms var(--ic-sidebar-ease), transform 100ms var(--ic-sidebar-ease), visibility 0s 100ms;
   }
+  /* Hidden labels must not wrap in the narrow rail, or every link grows tall. */
+  .sidebar-collapsed :is(.side-link, .side-action) {
+    white-space: nowrap;
+    overflow: hidden;
+    overflow-wrap: normal;
+  }
+  .sidebar-collapsed .side-bottom .language-toggle {
+    flex-direction: column;
+  }
+  /* Visually hidden, still the button's accessible name (the short label is aria-hidden). */
+  .sidebar-collapsed .side-bottom .language-toggle .language-option-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sidebar-collapsed .side-bottom .language-toggle .language-option-short {
+    display: inline;
+  }
   .app-content {
     margin-inline: auto;
   }
@@ -489,20 +510,22 @@ body {
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  grid-template-rows: auto auto auto;
-  align-items: center;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+  /* Copy sits as one block, centred against the photo's full height. */
+  grid-template-rows: 1fr auto auto auto 1fr;
+  column-gap: 2.5rem;
+  align-items: start;
   min-height: 20.5rem;
-  padding: 1.25rem;
+  padding: 1.25rem 0;
   margin-bottom: 2rem;
   background: var(--ic-paper);
 }
 
 .hero h1 {
   grid-column: 1;
-  grid-row: 2;
+  grid-row: 3;
   max-width: none;
-  font-size: clamp(2.2rem, 6.5vw, 3.25rem);
+  font-size: clamp(2.4rem, 4.6vw, 3.6rem);
   font-weight: 700;
   letter-spacing: -.02em;
   line-height: 1.1;
@@ -516,7 +539,7 @@ body {
 
 .hero p {
   grid-column: 1;
-  grid-row: 3;
+  grid-row: 4;
   max-width: none;
   color: var(--ic-muted);
   font-size: 1.1rem;
@@ -525,13 +548,13 @@ body {
 
 .hero .hero-campus {
   grid-column: 1;
-  grid-row: 1;
+  grid-row: 2;
   display: flex;
   align-items: center;
   gap: .35rem;
-  margin: 0 0 .6rem;
+  margin: 0 0 .75rem;
   color: var(--ic-maroon);
-  font-size: .875rem;
+  font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -541,12 +564,13 @@ body {
 .hero-media {
   position: relative;
   grid-column: 2;
-  grid-row: 1 / 4;
+  grid-row: 1 / -1;
+  align-self: stretch;
   z-index: 0;
   width: 100%;
   height: 100%;
   min-height: 16rem;
-  margin-left: 1.5rem;
+  margin-left: 0;
   overflow: hidden;
   border-left: 1px solid var(--ic-border);
   border-radius: 0;
@@ -621,16 +645,17 @@ body {
 @media (min-width: 768px) {
   .hero {
     min-height: 20rem;
-    padding: 1.75rem 2rem;
+    padding: 1.75rem 0;
   }
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 991.98px) {
   .hero {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto auto;
+    column-gap: 0;
     min-height: 0;
-    padding: 1rem;
+    padding: 0;
     border: 1px solid var(--ic-border);
   }
 
@@ -2882,15 +2907,16 @@ body:has(.back-to-top) .footer-base-inner > * {
     margin-bottom: .75rem;
   }
   .hero h1 {
-    font-size: clamp(1.5rem, 6vw, 1.75rem);
+    font-size: clamp(1.8rem, 8vw, 2.15rem);
     margin-bottom: 0;
-    max-width: 17rem;
+    max-width: 20rem;
   }
   .hero > p:not(.hero-campus) {
     display: none;
   }
   .hero .hero-campus {
     margin-bottom: .4rem;
+    font-size: .95rem;
   }
 
   .window-card-body {
@@ -2981,8 +3007,15 @@ body:has(.back-to-top) .footer-base-inner > * {
   color: var(--icon-ink, color-mix(in srgb, var(--ic-maroon) 42%, var(--ic-muted)));
 }
 
-.ic-icon .ic-light { opacity: .4; }
 .ic-icon .ic-face { opacity: .88; }
+
+/* Keep duotone status marks legible against their pale state surfaces. */
+.status-pill .ic-icon,
+.state-mark .ic-icon,
+.ic-icon:where([data-icon^="status-"], [data-icon="x-circle"],
+  [data-icon="help-circle"], [data-icon="alert-triangle"]) {
+  opacity: 1;
+}
 
 .btn-brand, .btn-primary, .btn-danger, .btn-outline-brand:active, .btn-outline-brand.active,
 .btn-outline-primary:active, .app-header .dropdown-toggle.show, .dropdown-item.active, .dropdown-item:active,
@@ -3013,67 +3046,44 @@ body:has(.back-to-top) .footer-base-inner > * {
   opacity: 1;
 }
 
-/* Tactile motion: icon-fx.js marks only the glyph that belongs to the hovered or pressed control.
-   The SVG root never moves; existing transforms on it (search centring, office rotation) stay intact. */
-.ic-icon :is(.ic-face, .ic-fold, .ic-pl, .ic-pr) {
-  transform-box: fill-box;
-  transition: transform 150ms ease-out;
-}
-
+/* Tactile motion belongs to the glyph face; the SVG root remains layout-stable. */
 .ic-icon .ic-face {
-  transition: translate 160ms ease-out;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 150ms ease-out, translate 160ms ease-out;
 }
 
-.ic-icon.is-raised .ic-fold { transform: translateY(-1px); }
-.ic-icon.is-raised[data-icon="grid"] .ic-fold { transform: translateY(-2px); }
-.ic-icon.is-raised[data-icon="campus-map"] .ic-fold { transform: translateY(-1.5px); }
-.ic-icon.is-raised .ic-pl { transform: translate(-.8px, .4px); }
-.ic-icon.is-raised .ic-pr { transform: translate(.8px, -.4px); }
-.ic-icon[data-icon="window"] .ic-fold { transform-origin: 50% 0; }
-.ic-icon.is-raised[data-icon="window"] .ic-fold { transform: translateY(-.5px) scaleY(.86); }
-.ic-icon[data-icon="search"] .ic-fold { transform-origin: 0 0; }
-.ic-icon.is-raised[data-icon="search"] .ic-fold { transform: rotate(-12deg); }
-.ic-icon[data-icon="settings"] .ic-fold { transform-origin: 50% 50%; }
-.ic-icon.is-raised[data-icon="settings"] .ic-fold { transform: rotate(30deg); }
-.ic-icon.is-raised:is([data-icon="arrow-right"], [data-icon="sign-in"], [data-icon="sign-out"]) .ic-fold { transform: translateX(1.5px); }
-.ic-icon.is-raised[data-icon="arrow-left"] .ic-fold { transform: translateX(-1.5px); }
-.ic-icon.is-raised[data-icon="arrow-up"] .ic-fold { transform: translateY(-1.5px); }
-.ic-icon.is-raised[data-icon="external"] .ic-fold { transform: translate(1.06px, -1.06px); }
-.ic-icon.is-raised[data-icon="chevron-right"] .ic-fold { transform: translateX(1px); }
-.ic-icon.is-raised[data-icon="chevron-down"] .ic-fold { transform: translateX(1px); }
+.ic-icon.is-raised .ic-face { translate: 0 -1px; }
+.ic-icon.is-raised[data-icon="search"] .ic-face { transform: rotate(-12deg); }
+.ic-icon.is-raised[data-icon="settings"] .ic-face { transform: rotate(30deg); }
+.ic-icon.is-raised:is([data-icon="arrow-right"], [data-icon="sign-in"], [data-icon="sign-out"]) .ic-face { translate: 1.5px -1px; }
+.ic-icon.is-raised[data-icon="arrow-left"] .ic-face { translate: -1.5px -1px; }
+.ic-icon.is-raised[data-icon="arrow-up"] .ic-face { translate: 0 -2.5px; }
+.ic-icon.is-raised[data-icon="external"] .ic-face { translate: 1px -2px; }
+.ic-icon.is-raised:is([data-icon="chevron-right"], [data-icon="chevron-down"]) .ic-face { translate: 1px -1px; }
 
-/* Press: the planes lock together for 70ms, then return over 160ms. */
 .ic-icon.is-pressed[data-icon] .ic-face {
   translate: 0 1px;
-  transition-duration: 70ms;
-}
-
-.ic-icon.is-pressed[data-icon] :is(.ic-fold, .ic-pl, .ic-pr) {
-  transform: none;
   transition-duration: 70ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ic-icon .ic-face {
     translate: none !important;
-    transition: none !important;
-  }
-
-  .ic-icon :is(.ic-fold, .ic-pl, .ic-pr) {
     transform: none !important;
     transition: none !important;
   }
 }
 
+
 @media (forced-colors: active) {
   .ic-icon { color: inherit; }
   .ic-icon .ic-face { opacity: 1; }
-  .ic-icon .ic-light { opacity: .65; }
-  .ic-icon:is([data-icon="clock"], [data-icon="info"], [data-icon="alert-circle"]) .ic-light {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.5;
-  }
+}
+
+.ic-icon:where([data-icon^="status-"], [data-icon="x-circle"],
+  [data-icon="help-circle"], [data-icon="alert-triangle"]) .ic-face {
+  opacity: 1;
 }
 
 .card-summary .ic-icon, .student-conflict .ic-icon {
@@ -4395,6 +4405,11 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
   align-items: start;
   grid-auto-rows: min-content;
   gap: .75rem;
+}
+
+/* Expanded office: leave clear room before the next office row. */
+.window-list:not([hidden]) {
+  padding-bottom: 2rem;
 }
 
 @media (min-width: 768px) {
