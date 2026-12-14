@@ -13,6 +13,8 @@ public enum DisplayState
 
 public class SuspensionBannerView
 {
+    /// <summary>Unique per suspension, so a new suspension shows even if an earlier one was dismissed.</summary>
+    public string Key { get; init; } = string.Empty;
     public string Title { get; init; } = string.Empty;
     public SuspensionType Type { get; init; }
     public SuspensionSource SourceKind { get; init; }

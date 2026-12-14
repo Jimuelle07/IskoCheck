@@ -57,8 +57,7 @@ public class DemoController(
         if (!options.Value.Enabled) return NotFound();
         if (await ActiveAdminAsync() is null) return Forbid();
 
-        var homeUrl = Url.Action("Index", "Board", null, Request.Scheme)!;
-        var endsAtUtc = await demo.StartTyphoonAsync(homeUrl, HttpContext.RequestAborted);
+        var endsAtUtc = await demo.StartTyphoonAsync(HttpContext.RequestAborted);
         var endsAt = clock.ToManila(endsAtUtc).ToString("h:mm tt");
         TempData["StatusMessage"] = $"Typhoon simulation started: every office shows Suspended (official) until {endsAt} Manila. Open boards and maps update automatically.";
         return RedirectToAction(nameof(Index));

@@ -13,7 +13,7 @@ public class SkeletonTemplatesTests(DatabaseFixture db)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = await response.Content.ReadAsStringAsync();
 
-        foreach (var id in new[] { "sk-board", "sk-details", "sk-table", "sk-form" })
+        foreach (var id in new[] { "sk-board", "sk-details", "sk-map", "sk-page", "sk-table", "sk-form", "sk-window-card" })
             Assert.Equal(1, html.Split($"id=\"{id}\"", StringSplitOptions.None).Length - 1);
         Assert.Contains("src=\"/js/skeleton.js", html);
     }

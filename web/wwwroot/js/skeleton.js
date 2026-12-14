@@ -34,10 +34,12 @@
     if (/^\/Account\/Logout\/?$/i.test(path)) return 'sk-board';
     if (path === '/' || /^\/Board(?:\/|$)/i.test(path)) return 'sk-board';
     if (/^\/Window\/\d+(?:\/|$)/i.test(path)) return 'sk-details';
+    if (/^\/Map(?:\/|$)/i.test(path)) return 'sk-map';
     if (/^\/Admin\/[^/]+(?:\/Index)?\/?$/i.test(path) || /^\/Rep\/?$/i.test(path)) {
       return 'sk-table';
     }
-    return 'sk-form';
+    if (/^\/(?:Account|Admin|Rep)(?:\/|$)/i.test(path)) return 'sk-form';
+    return 'sk-page';
   }
 
   function navigationTitle(link) {

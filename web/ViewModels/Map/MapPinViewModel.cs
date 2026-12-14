@@ -35,6 +35,7 @@ public class MapWindowViewModel
 /// <summary>The active official suspension shown on every pin while it applies.</summary>
 public class MapSuspensionViewModel
 {
+    public string Key { get; init; } = string.Empty;
     public string Title { get; init; } = string.Empty;
     public string Type { get; init; } = string.Empty;
     public string Source { get; init; } = string.Empty;

@@ -6,7 +6,7 @@
     // Feed content: only link a real https URL, never javascript: or similar.
     var safeUrl = Uri.TryCreate(banner.SourceUrl, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
 
-    <section class="suspension-banner ic-toast" role="status" aria-label="@L["Official suspension"]" data-toast-key="@banner.Title">
+    <section class="suspension-banner ic-toast" role="status" aria-label="@L["Official suspension"]" data-toast-key="@banner.Key">
         <span class="ic-toast-icon"><partial name="_Icon" model='"alert-triangle"' /></span>
         <div class="ic-toast-body">
             <p class="ic-toast-eyebrow">@L["Official suspension"] · @SuspensionSourceNames.Display(banner.SourceKind)</p>
