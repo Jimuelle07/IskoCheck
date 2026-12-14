@@ -131,6 +131,7 @@
     if (!toast) return;
     try { sessionStorage.setItem(storageKey, toast.dataset.toastKey || ''); } catch { /* storage blocked: hide for this page only */ }
     toast.classList.add('is-dismissed');
+    document.getElementById('main')?.focus({ preventScroll: true });
   });
 
   window.iskoApplyToasts = applyToasts;
