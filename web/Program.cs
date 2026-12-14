@@ -60,8 +60,10 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
 builder.Services.AddControllersWithViews().AddViewLocalization();
 builder.Services.AddSignalR();
+// Fragments render in the visitor's language: one cache entry per UI culture.
 builder.Services.AddOutputCache(options => options.AddPolicy(BroadcastCoalescer.BoardPolicy,
-    p => p.Expire(TimeSpan.FromSeconds(60)).Tag(BroadcastCoalescer.BoardTag)));
+    p => p.Expire(TimeSpan.FromSeconds(60)).Tag(BroadcastCoalescer.BoardTag)
+        .VaryByValue(_ => new KeyValuePair<string, string>("culture", System.Globalization.CultureInfo.CurrentUICulture.Name))));
 builder.Services.AddSingleton<BroadcastCoalescer>();
 builder.Services.AddResponseCompression(options =>
 {

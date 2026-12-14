@@ -28,6 +28,8 @@
   <data name="Demo data"><value>Demo data</value></data>
   <data name="English"><value>English</value></data>
   <data name="Tagalog"><value>Tagalog</value></data>
+  <data name="EN"><value>EN</value></data>
+  <data name="TL"><value>TL</value></data>
   <data name="Student account"><value>Student account</value></data>
   <data name="Student sign in"><value>Mag-sign in bilang estudyante</value></data>
   <data name="Log out"><value>Mag-sign out</value></data>

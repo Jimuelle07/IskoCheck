@@ -6,7 +6,7 @@ IskoCheck has **272 automated tests**: unit tests for time and rule logic, and i
 
 |Level|What it exercises|Runs against|Used for|
 |---|---|---|---|
-|Unit|`StatusResolver`, `SuspensionClassifier`, `ReliabilityService`, `MetricsService` — pure inputs and outputs|No database, no HTTP; injected `FakeTimeProvider`|Status precedence, staleness, classifier keywords, five-minute and same-day limits expressed as service logic, reliability arithmetic, metric arithmetic|
+|Unit|`StatusResolver`, `SuspensionClassifier`, `MetricsService` — pure inputs and outputs|No database, no HTTP; injected `FakeTimeProvider`|Status precedence, staleness, classifier keywords, five-minute and same-day limits expressed as service logic, metric arithmetic|
 |Integration|Controllers, filters, antiforgery, Identity, EF Core mappings and migrations, JSON endpoints, the poller's single pass|`WebApplicationFactory<Program>` and PostgreSQL 17 with `Host=localhost;Port=5432;Database=IskoCheck_Test;Username=postgres;Password=postgres`|Routes, authorization, persistence, unique indexes, rendered HTML payloads, `/Map/Pins` JSON, poller ingestion|
 |Manual review|What needs eyes: 360 px layout, tap targets, privacy wording, absence of payment fields|A browser at 360 px and a second browser|FR-013, FR-014 and the NFRs listed at the end|
 
@@ -83,7 +83,7 @@ This is deliberate. Forging an authentication cookie or replacing the authorizat
 
 - Construct `StatusResolver` directly with entity instances and a `FakeTimeProvider`; assert the returned view object's `DisplayState`, label, source, age text, banner fields and student-report block. No mocking framework.
 - `SuspensionClassifier` is constructed with the keyword lists from the real configuration shape; feed it title/link/publish date and assert classification, `Type`, effective Manila day and `ExternalId`.
-- `ReliabilityService` and `MetricsService` are fed lists of confirmations, statuses, decisions and usage events with explicit dates; assert exact strings such as `67% matched · 6 confirmations, last 30 days` and numeric results.
+- `MetricsService` is fed lists of statuses, decisions and usage events with explicit dates; assert numeric results.
 - Age text cases are pinned to the shared format: `just now` under one minute, `{m} min ago`, `{h} h {m} min ago`, `yesterday`, `{d} days ago`.
 
 ## Suspension poller tests
@@ -141,8 +141,7 @@ Every test below is the canonical name used in the [features](features.md) trace
 |`Classifier_PupManilaSuspension_Detected`|Unit|FR-007|Given PUP item `PUP Manila suspends classes, work on Oct 30`. When classified. Then it is a suspension, `Type = ClassesAndWork`, `ExternalId` is the SHA-256 of the link, and the window is the Manila day 2026-10-30 (`StartsAtUtc` 2026-10-29T16:00Z, `EndsAtUtc` 2026-10-30T16:00Z).|
 |`Classifier_DepEdWithoutLevelTerm_NotSuspension`|Unit|FR-007|Given a DepEd item with `suspension` and `Manila` but no level term. When classified. Then it is not a suspension (condition c fails for DepEd/Malacanang sources).|
 |`Classifier_TomorrowKeyword_SetsNextServiceDay`|Unit|FR-007|Given a Manila-area item published 2026-10-29 containing `walang pasok tomorrow`. When classified. Then the effective service day is 2026-10-30, not the publish day.|
-|`Reliability_UnderFiveConfirmations_ShowsNotEnough`|Unit|FR-012|Given four confirmations in the last 30 service days for the office's windows. When computed. Then the text is exactly `Not enough confirmations yet`.|
-|`Reliability_NewConfirmation_UpdatesPercentage`|Unit|FR-012|Given five confirmations, three matched. When computed. Then `60% matched · 5 confirmations, last 30 days`; after one more matched confirmation, `67% matched · 6 confirmations, last 30 days`; a confirmation dated 31 service days ago is excluded.|
+
 |`Metrics_MedianStatusAge_ExcludesTicksWithoutSameDayPost`|Unit|FR-015|Given service hours 08:00–17:00 and 15-minute ticks, a window with a 09:00 post on one weekday and no post at all on the next. When the median age is computed. Then only ticks at or after the same-day post contribute, and the result equals the median of those ages; the empty day contributes nothing instead of a 24-hour age.|
 |`Metrics_DecisionsChanged_CountsNonWent`|Unit|FR-015|Given seven `DecisionReported` events: four `Went`, two `DidNotGo`, one `WentLater`. When computed. Then changed = 3 of 7 (43%) and the raw counts are `{Went: 4, DidNotGo: 2, WentLater: 1}`.|
 |`Metrics_OfficePostDays_DividesByWeekdays`|Unit|FR-015|Given a Monday-start week and an office with posts on Monday, Wednesday and Friday only. When computed. Then office post days = 3 divided by 5 weekdays = 60%.|
@@ -164,7 +163,7 @@ Every test below is the canonical name used in the [features](features.md) trace
 |`QueueReport_SignedInSameWindowWithinFiveMinutes_Rejected`|Integration|FR-009|Given a signed-in student account that reported a window at 09:00. When the same account reports that window again before five minutes have elapsed. Then the second report is refused, the row count is unchanged, and the message is `You reported this window in the last 5 minutes.`|
 |`QueueReport_TurnstileFailure_Rejected`|Integration|FR-009|Given a queue report with a missing, rejected or failed Turnstile verification. When submitted. Then the report is refused, no row is saved, and the message is `Please complete the human check and try again.`|
 |`QueueReport_NoLevelChosen_ShowsHintAndSavesNothing`|Integration|FR-009|Given a report form with no queue level chosen. When submitted. Then no report is saved, the redirect returns to `#report`, and that card shows `Choose how long the queue is, then submit.`|
-|`Confirmation_Stored_AgainstWindowAndServiceDay`|Integration|FR-011|Given an anonymous client. When POSTing `Matched=true` to `/Window/{id}/Confirmation`. Then one `Confirmation` row exists for that window and today's `ServiceDate` with the device hash, and the page's reliability text reflects it.|
+|`Confirmation_Stored_AgainstWindowAndServiceDay`|Integration|FR-011|Given an anonymous client. When POSTing `Matched=true` to `/Window/{id}/Confirmation`. Then one `Confirmation` row exists for that window and today's `ServiceDate` with the device hash.|
 |`Confirmation_SecondSameDay_Rejected`|Integration|FR-011|Given one confirmation today. When the same device posts again. Then the count stays one and TempData says `You already confirmed this window today.`; a second client (new device) succeeds, and the first device succeeds again after the clock advances to the next service day.|
 |`Confirmation_Answered_ShowsChoiceAndDisablesButtons`|Integration|FR-011|Given a device has confirmed today. When it returns to the window. Then its answer is marked, the confirmation buttons are disabled, and `You answered today. You can answer again tomorrow.` is shown.|
 |`Decision_Chosen_IsMarkedOnReturn`|Integration|FR-015|Given a device submits a decision today. When it returns to the window. Then its latest choice is marked and the decision buttons remain enabled.|

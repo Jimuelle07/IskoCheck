@@ -7,7 +7,7 @@ flowchart LR
     M0["M0 Scaffold"] --> M1["M1 Data + admin config"]
     M1 --> M2["M2 F-001 rep posting"]
     M2 --> M3["M3 F-002 / F-003 board + real-time"]
-    M3 --> M4["M4 F-005 / F-006 reports + reliability"]
+    M3 --> M4["M4 F-005 / F-006 reports + confirmations"]
     M3 --> M5["M5 F-004 suspensions"]
     M3 --> M6["M6 F-007 map"]
     M4 --> M6
@@ -73,13 +73,13 @@ flowchart LR
 
 ## M4 F-005 and F-006 — queue reports, confirmations, reliability, decision prompt
 
-**Scope.** Build `WindowController.Details`, `QueueReport`, `Confirmation` and `Decision` with the anonymous forms, `public-post` rate limit policy, `DeviceIdMiddleware` cookie, `DeviceHash`, the per-window 15-minute and per-service-day limits, and the exact TempData messages. Implement `ReliabilityService` and render its text per office, plus the decision form with `Went`, `DidNotGo` and `WentLater`. Broadcast `windowUpdated` after a queue report so the board and window cards refresh. Keep student content in its own labelled block.
+**Scope.** Build `WindowController.Details`, `QueueReport`, `Confirmation` and `Decision` with the anonymous forms, `public-post` rate limit policy, `DeviceIdMiddleware` cookie, `DeviceHash`, the per-window 15-minute and per-service-day limits, and the exact TempData messages. Implement the reliability calculation and render its text per office, plus the decision form with `Went`, `DidNotGo` and `WentLater`. Broadcast `windowUpdated` after a queue report so the board and window cards refresh. Keep student content in its own labelled block. (The reliability indicator was later removed at the owner's request, Dec 2026; confirmations are still recorded.)
 
 **FRs closed.** FR-009, FR-010, FR-011, FR-012.
 
 **Exit check.**
 - `QueueReport_Submitted_ShowsOnWindowWithAge`, `QueueReport_SecondWithin15Min_Rejected`, `Confirmation_Stored_AgainstWindowAndServiceDay`, `Confirmation_SecondSameDay_Rejected`, `Resolve_StudentReport_SeparateFromOfficialState`, `Reliability_UnderFiveConfirmations_ShowsNotEnough` and `Reliability_NewConfirmation_UpdatesPercentage` pass.
-- Manually: a second report within 15 minutes shows the exact rejection message; a second confirmation the same day does too; the reliability text reaches the 5-confirmation threshold and then updates.
+- Manually: a second report within 15 minutes shows the exact rejection message; a second confirmation the same day does too.
 - `dotnet test` is green, including the full board suite from M3.
 
 **Depends on.** M3. Independent of M5. M6 builds on it.

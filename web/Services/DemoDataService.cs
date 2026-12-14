@@ -140,8 +140,7 @@ public sealed class DemoDataService(AppDbContext db, TimeProvider time, ClockSer
             reports += count;
         }
 
-        // Past days' "Was it right?" answers, at least ReliabilityService's minimum of five per office,
-        // so office cards show a reliability percentage instead of "Not enough confirmations yet".
+        // Past days' "Was it right?" answers provide sample confirmation data for the details page.
         foreach (var office in windows.GroupBy(w => w.OfficeId))
         {
             var officeWindows = office.ToList();
