@@ -43,6 +43,7 @@
     const announcer = report.querySelector('#live-student-announcer');
     let lastStatusHtml = status.innerHTML;
     let lastStudentHtml = announcer.innerHTML;
+    const renderedSuspended = status.dataset.suspended;
 
     window.iskoStatusRefresh(async () => {
       const response = await fetch(reportUrl, { cache: 'no-store' });
@@ -53,6 +54,12 @@
       const studentPart = template.content.querySelector('[data-live-part="student"]');
       const nextStatusHtml = statusPart.innerHTML;
       const nextStudentHtml = studentPart.querySelector('#live-student-announcer').innerHTML;
+
+      // The report form is server-rendered for the suspension state; reload when a suspension starts or ends.
+      if (statusPart.dataset.suspended !== renderedSuspended) {
+        location.reload();
+        return;
+      }
 
       if (nextStatusHtml !== lastStatusHtml) {
         status.innerHTML = nextStatusHtml;

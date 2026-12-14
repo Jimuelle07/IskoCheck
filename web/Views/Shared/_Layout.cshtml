@@ -110,6 +110,11 @@
                     <partial name="_Icon" model='"campus-map"' />
                     <span class="side-label">@L["Campus map"]</span>
                 </a>
+                <a class="side-link @(string.IsNullOrEmpty(area) && controller == "Home" && action == "Privacy" ? "active" : null)" asp-area="" asp-controller="Home" asp-action="Privacy"
+                   aria-current="@(string.IsNullOrEmpty(area) && controller == "Home" && action == "Privacy" ? "page" : null)" title="@L["Privacy"]">
+                    <partial name="_Icon" model='"shield"' />
+                    <span class="side-label">@L["Privacy"]</span>
+                </a>
 
                 @if (isRep)
                 {

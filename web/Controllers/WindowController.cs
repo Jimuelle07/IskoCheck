@@ -23,6 +23,7 @@ public class WindowController : Controller
     public const string SignedInCooldownMessage = "You reported this window in the last 5 minutes.";
     public const string ReportThanksMessage = "Thanks, your report is in.";
     public const string NoLevelMessage = "Choose how long the queue is, then submit.";
+    public const string SuspendedReportMessage = "Queue reports are paused during an official suspension.";
     public const string ConfirmThanksMessage = "Thanks, your answer helps the next student.";
     public const string NoMatchChoiceMessage = "Choose whether the status matched what you saw.";
     public const string DecisionThanksMessage = "Thanks, noted.";
@@ -85,6 +86,13 @@ public class WindowController : Controller
             return NotFound();
         }
 
+        // Official suspensions (including the typhoon demo) close every window, so a queue report would mislead.
+        var nowUtc = _time.GetUtcNow().UtcDateTime;
+        if (await _db.Suspensions.AsNoTracking().ActiveAt(nowUtc).AnyAsync())
+        {
+            return BackTo(id, ReportSection, SuspendedReportMessage, success: false);
+        }
+
         // Nothing picked: send the student back to the card instead of an error page.
         if (queueLevel is null && ModelState.IsValid)
         {
@@ -102,7 +110,6 @@ public class WindowController : Controller
             return BackTo(id, ReportSection, HumanCheckFailedMessage, success: false);
         }
 
-        var nowUtc = _time.GetUtcNow().UtcDateTime;
         var today = _clock.Today();
         var deviceHash = _deviceHasher.Hash(HttpContext);
         var studentAuth = await HttpContext.AuthenticateAsync("Student");
