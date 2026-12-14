@@ -47,7 +47,7 @@
                     <span class="side-label">@L["Status board"]</span>
                 </a>
                 <button type="button" class="side-link sidebar-filter-toggle" id="sidebar-board-toggle" aria-expanded="false"
-                        aria-controls="sidebar-board-form" title="@L["Search & filter"]" hidden>
+                        aria-controls="sidebar-board-form" title="@L["Search & filter"]" hidden="@(ViewData["BoardEmpty"] is true)">
                     <partial name="_Icon" model='"search"' />
                     <span class="side-label">@L["Search & filter"]</span>
                 </button>
