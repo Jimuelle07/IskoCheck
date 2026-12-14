@@ -75,6 +75,10 @@ function tooltipText(key) {
   function renderTooltip() {
     if (!activeCard) return;
     tooltip.replaceChildren();
+    // The card's state-* class brings --state-bg/--state-fg, which colour the tooltip.
+    const state = [...activeCard.classList].find(name => name.startsWith('state-'));
+    tooltip.classList.remove(...[...tooltip.classList].filter(name => name.startsWith('state-')));
+    if (state) tooltip.classList.add(state);
     const level = cardText('.student-level');
     const queue = level
       ? `${level} · ${cardText('.student-line')}`
