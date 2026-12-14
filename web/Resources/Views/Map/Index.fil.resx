@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Campus map"><value>Mapa ng campus</value></data>
+  <data name="Pin colours indicate each office's current status."><value>Ipinapakita ng kulay ng pin ang kasalukuyang status ng bawat opisina.</value></data>
+  <data name="Find an office on the map"><value>Maghanap ng opisina sa mapa</value></data>
+  <data name="Choose an office"><value>Pumili ng opisina</value></data>
+  <data name="Campus map. Use the keyboard to select a map marker."><value>Mapa ng campus. Gamitin ang keyboard para pumili ng marker sa mapa.</value></data>
+  <data name="Selected office and windows"><value>Napiling opisina at mga window</value></data>
+  <data name="Close"><value>Isara</value></data>
+  <data name="Offices at this location"><value>Mga opisina sa lokasyong ito</value></data>
+  <data name="Open on board"><value>Buksan sa status board</value></data>
+  <data name="Map legend"><value>Legend ng mapa</value></data>
+  <data name="Open"><value>Bukas</value></data>
+  <data name="Limited"><value>Limitado</value></data>
+  <data name="Closed"><value>Sarado</value></data>
+  <data name="Unconfirmed"><value>Hindi pa kumpirmado</value></data>
+  <data name="Suspended"><value>Suspendido</value></data>
+</root>

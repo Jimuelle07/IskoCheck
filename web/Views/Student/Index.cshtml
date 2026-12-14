@@ -1,5 +1,5 @@
 @{
-    ViewData["Title"] = "Sign in";
+    ViewData["Title"] = L["Sign in"];
     var returnUrl = (string)ViewData["ReturnUrl"]!;
     var googleEnabled = (bool)ViewData["GoogleEnabled"]!;
     var signedIn = (bool)ViewData["SignedIn"]!;
@@ -9,36 +9,36 @@
 <section class="ic-card student-account-page" aria-labelledby="student-account-heading">
     <header class="student-account-header">
         <img class="student-account-logo" src="~/img/iskocheck-logo-small.webp" asp-append-version="true" alt="" width="48" height="44" />
-        <p class="student-account-kicker">Student account</p>
+        <p class="student-account-kicker">@L["Student account"]</p>
         @if (signedIn)
         {
-            <h1 id="student-account-heading" class="student-account-title">You're signed in</h1>
-            <p class="student-account-lead">Your Google account is connected. You can report again today.</p>
+            <h1 id="student-account-heading" class="student-account-title">@L["You're signed in"]</h1>
+            <p class="student-account-lead">@L["Your Google account is connected. You can report again today."]</p>
         }
         else
         {
-            <h1 id="student-account-heading" class="student-account-title">Sign in to IskoCheck</h1>
-            <p class="student-account-lead">Use your Google account to keep reporting queues after your first report of the day.</p>
+            <h1 id="student-account-heading" class="student-account-title">@L["Sign in to IskoCheck"]</h1>
+            <p class="student-account-lead">@L["Use your Google account to keep reporting queues after your first report of the day."]</p>
         }
     </header>
 
     @if (signedIn)
     {
-        <p class="student-signin-status-text student-account-status"><span class="student-signin-indicator" aria-hidden="true"></span>Signed in with Google</p>
+        <p class="student-signin-status-text student-account-status"><span class="student-signin-indicator" aria-hidden="true"></span>@L["Signed in with Google"]</p>
         <div class="student-account-actions">
-            <a class="btn btn-brand" href="@returnUrl">Continue</a>
+            <a class="btn btn-brand" href="@returnUrl">@L["Continue"]</a>
             <form action="/Student/SignOut" method="post" asp-antiforgery="true">
                 <input type="hidden" name="returnUrl" value="@returnUrl" />
                 <button class="btn btn-outline-brand" type="submit">
                     <partial name="_Icon" model='"sign-out"' />
-                    Sign out
+                    @L["Sign out"]
                 </button>
             </form>
         </div>
     }
     else if (!googleEnabled)
     {
-        <p class="student-account-unavailable" role="status">Sign-in is not available right now. You can still make your first report of the day without an account.</p>
+        <p class="student-account-unavailable" role="status">@L["Sign-in is not available right now. You can still make your first report of the day without an account."]</p>
     }
     else
     {
@@ -49,16 +49,16 @@
                 <path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6l-6.5-5a20 20 0 0 0 0 17.6l6.5-5z" />
                 <path fill="#EA4335" d="M24 11.8c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.8 29.4 4 24 4 16.2 4 9.5 8.6 6.1 15.2l6.5 5c1.6-4.8 6.1-8.4 11.4-8.4z" />
             </svg>
-            <span>Sign in with Google</span>
+            <span>@L["Sign in with Google"]</span>
         </a>
-        <p class="student-account-create">New to IskoCheck? <a href="@signInUrl">Create an account with Google</a></p>
+        <p class="student-account-create">@L["New to IskoCheck?"] <a href="@signInUrl">@L["Create an account with Google"]</a></p>
 
-        <ul class="student-account-points" aria-label="How student accounts work">
-            <li><partial name="_Icon" model='"check"' /><span>Your first report each day needs no account.</span></li>
-            <li><partial name="_Icon" model='"check"' /><span>Your account is created the first time you continue with Google.</span></li>
-            <li><partial name="_Icon" model='"check"' /><span>We keep only a scrambled ID, never your name or email.</span></li>
+        <ul class="student-account-points" aria-label="@L["How student accounts work"]">
+            <li><partial name="_Icon" model='"check"' /><span>@L["Your first report each day needs no account."]</span></li>
+            <li><partial name="_Icon" model='"check"' /><span>@L["Your account is created the first time you continue with Google."]</span></li>
+            <li><partial name="_Icon" model='"check"' /><span>@L["We keep only a scrambled ID, never your name or email."]</span></li>
         </ul>
 
-        <p class="student-account-legal">By signing in, you agree to our <a href="/Privacy">Privacy Notice</a>.</p>
+        <p class="student-account-legal">@L["By signing in, you agree to our"] <a href="/Privacy">@L["Privacy Notice"]</a>.</p>
     }
 </section>

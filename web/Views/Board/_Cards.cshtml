@@ -1,3 +1,4 @@
+@inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer L
 @model BoardViewModel
 
 @if (Model.Banner is { } banner)
@@ -5,15 +6,15 @@
     // Feed content: only link a real https URL, never javascript: or similar.
     var safeUrl = Uri.TryCreate(banner.SourceUrl, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
 
-    <section class="suspension-banner" role="alert" aria-label="Official suspension">
-        <p class="small fw-bold mb-1">Official suspension · @banner.SourceKind</p>
+    <section class="suspension-banner" role="alert" aria-label="@L["Official suspension"]">
+        <p class="small fw-bold mb-1">@L["Official suspension"] · @L[banner.SourceKind.ToString()]</p>
         <p class="fs-5 fw-semibold mb-1 text-break">@banner.Title</p>
         <p class="small mb-0">
             @banner.AgeText
             @if (safeUrl)
             {
                 <text>·</text>
-                <a href="@banner.SourceUrl" target="_blank" rel="noopener noreferrer">View source</a>
+                <a href="@banner.SourceUrl" target="_blank" rel="noopener noreferrer">@L["View source"]</a>
             }
         </p>
     </section>
@@ -21,7 +22,7 @@
 
 @if (Model.OfficeGroups.Count == 0)
 {
-    <p class="text-muted">No offices are on the board yet.</p>
+    <p class="text-muted">@L["No offices are on the board yet."]</p>
 }
 else
 {
@@ -29,6 +30,7 @@ else
     {
         var count = office.Windows.Count;
         var slug = office.Slug;
+        var officeHours = office.Windows.Select(card => card.OfficeHours).FirstOrDefault(hours => hours is not null);
         <section class="office-group" id="office-@slug" aria-label="@office.Name" data-office="@office.Name" data-kind="@office.Kind" data-slug="@slug" data-window-names="@string.Join(" ", office.Windows.Select(card => card.WindowName))" data-office-url="@Url.Action("Office", "Board", new { id = office.Id })" data-search="@office.Building @string.Join(" ", office.Windows.Select(card => $"{card.WindowName} {card.WindowDescription}"))" data-states="@string.Join(" ", office.StateCounts.Select(state => state.CssName))">
             <div class="office-head">
                 <h2>
@@ -37,32 +39,33 @@ else
                             @office.Name
                             @if (office.Kind == OfficeKind.Registrar)
                             {
-                                <span class="office-purpose">Student records, transcripts (TOR), enrollment</span>
+                                <span class="office-purpose">@L["Student records, transcripts (TOR), enrollment"]</span>
                             }
                             else if (office.Kind == OfficeKind.Cashier)
                             {
-                                <span class="office-purpose">Payments and fees</span>
+                                <span class="office-purpose">@L["Payments and fees"]</span>
                             }
                         </span>
                         @if (office.Building is { } building)
                         {
                             <span class="office-location"><partial name="_Icon" model='"map-pin"' />@building</span>
                         }
+                        @if (officeHours is not null)
+                        {
+                            <span class="office-hours"><span class="visually-hidden">@L["Office hours: "]</span>@officeHours</span>
+                        }
                         <span class="office-info">
-                        <span class="office-count">@count @(count == 1 ? "window" : "windows")</span>
+                        <span class="office-count">@L[count == 1 ? "{0} window" : "{0} windows", count]</span>
                         <span class="office-summary">
                             @foreach (var state in office.StateCounts)
                             {
-                                <span><span class="state-mark state-@state.CssName" aria-hidden="true"><partial name="_StateIcon" model="state.State" /></span>@state.Count @state.Label</span>
+                                <span><span class="state-mark state-@state.CssName" aria-hidden="true"><partial name="_StateIcon" model="state.State" /></span>@state.Count @L[state.Label]</span>
                             }
                         </span>
                         </span>
                         <span class="office-indicator"><partial name="_Icon" model='"chevron-down"' /></span>
                     </a>
-                    @if (office.HasMapPin)
-                    {
-                        <a class="office-map-link" href="/Map?office=@office.Id">Show on map</a>
-                    }
+
                 </h2>
             </div>
             <div class="window-list" id="office-@slug-windows" hidden></div>

@@ -1,21 +1,22 @@
 @model IskoCheck.Web.ViewModels.Shared.StudentReportView
+@inject Microsoft.Extensions.Localization.IStringLocalizer<IskoCheck.Web.SharedResource> SL
 
 @if (!Model.Hidden)
 {
     <div class="student-block mt-3">
-        <h2 id="student-reports-heading" class="student-label">Student-reported</h2>
+        <h2 id="student-reports-heading" class="student-label">@StatusTextLocalizer.Localize(SL, "Student-reported")</h2>
         @if (Model.HasRecentReport)
         {
-            <p class="student-level">@Model.LevelText</p>
-            <p class="student-line small text-muted">@Model.AgeText · @Model.CountText</p>
+            <p class="student-level">@StatusTextLocalizer.Localize(SL, Model.LevelText)</p>
+            <p class="student-line small text-muted">@StatusTextLocalizer.Localize(SL, Model.AgeText) · @StatusTextLocalizer.Localize(SL, Model.CountText)</p>
             @if (Model.ConflictNote is { } conflict)
             {
-                <p class="student-conflict"><partial name="_Icon" model='"alert-circle"' />@conflict</p>
+                <p class="student-conflict"><partial name="_Icon" model='"alert-circle"' />@StatusTextLocalizer.Localize(SL, conflict)</p>
             }
         }
         else
         {
-            <p class="student-empty">@Model.Message</p>
+            <p class="student-empty">@StatusTextLocalizer.Localize(SL, Model.Message)</p>
         }
     </div>
 }

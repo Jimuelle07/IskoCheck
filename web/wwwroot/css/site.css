@@ -186,8 +186,9 @@ body {
   font-size: .9rem;
   border: 1px solid transparent;
   min-height: 44px;
-  white-space: nowrap;
-  overflow: hidden;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
   transition: background-color .2s ease, color .2s ease, border-color .2s ease;
 }
 
@@ -267,8 +268,8 @@ body {
   min-height: 44px;
   font-size: .875rem;
   padding: .4rem .9rem;
-  white-space: nowrap;
-  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
   transition: background-color .2s ease, border-color .2s ease, transform .2s ease;
 }
 
@@ -291,7 +292,8 @@ body {
 
 .side-heading.side-label {
   display: block;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 992px) {
@@ -822,6 +824,11 @@ body {
   margin: 0;
   width: 100%;
   min-width: 0;
+  padding: .75rem 1rem;
+  background: var(--ic-surface);
+  border: 1px solid var(--ic-border);
+  border-radius: var(--ic-radius);
+  box-shadow: var(--ic-shadow);
 }
 
 .office-head span {
@@ -1185,6 +1192,69 @@ body {
   font-size: .875rem;
   color: var(--ic-muted);
   overflow-wrap: anywhere;
+}
+.window-keyline {
+  margin: .35rem 0;
+  padding: .55rem .75rem;
+  border-left: 3px solid var(--ic-border);
+  border-radius: .35rem;
+  background: var(--ic-muted-surface);
+  font-weight: 600;
+}
+
+.window-keyline.window-note {
+  border-left-color: var(--state-fg, var(--ic-brand));
+  font-style: italic;
+}
+
+.window-keyline.cutoff,
+.window-keyline:has(.visually-hidden) {
+  border-left-color: var(--state-fg, #a34d00);
+}
+
+.window-meta.is-stale {
+  color: #a34d00;
+  font-weight: 600;
+}
+
+.window-card .card-halves {
+  gap: .45rem;
+}
+
+.window-card .card-half {
+  padding-top: .4rem;
+  padding-bottom: .4rem;
+}
+
+.window-card .status-pill {
+  flex: 0 0 auto;
+  font-size: 1rem;
+}
+
+.student-empty {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.office-location {
+  color: var(--ic-muted);
+  font-size: .82rem;
+}
+
+.student-privacy-notice {
+  color: var(--ic-muted);
+  font-size: .82rem;
+}
+
+.student-privacy-notice summary {
+  cursor: pointer;
 }
 
 .window-hint {
@@ -2408,6 +2478,154 @@ fieldset:disabled .choice-btn.is-selected {
 .board-filters .board-jump-wrap {
   flex: 0 1 16rem;
 }
+.board-filter-controls {
+  flex: 1 1 16rem;
+}
+
+.board-filters .board-jump-wrap {
+  flex: 0 1 13rem;
+}
+
+.board-filter-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 44px;
+  padding: .35rem .75rem;
+  border: 1px solid var(--ic-border);
+  border-radius: var(--ic-radius-sm);
+  background: var(--ic-surface);
+  color: var(--ic-ink);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.board-filter-toggle:hover,
+.board-filter-toggle:focus-visible {
+  border-color: var(--ic-maroon);
+}
+
+.board-filter-count {
+  color: var(--ic-maroon);
+  font-weight: 700;
+}
+
+.board-filter-panel {
+  position: absolute;
+  z-index: 101;
+  top: calc(100% + .25rem);
+  right: 0;
+  display: grid;
+  gap: .75rem;
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: min(70vh, 36rem);
+  overflow-y: auto;
+  padding: 1rem;
+  border: 1px solid var(--ic-border);
+  border-radius: var(--ic-radius-sm);
+  background: var(--ic-surface);
+  box-shadow: var(--ic-shadow-sm);
+}
+
+.board-filter-panel[hidden] {
+  display: none;
+}
+
+.board-filter-section {
+  min-width: 0;
+  margin: 0;
+}
+
+.board-filter-section h2,
+.board-filter-section > legend {
+  margin: 0 0 .35rem;
+  color: var(--ic-ink);
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.board-filter-panel .quick-tasks {
+  column-gap: .5rem;
+  row-gap: .25rem;
+}
+
+.board-filter-panel .task-link {
+  min-height: 44px;
+  padding-inline: .5rem;
+}
+
+.board-filter-panel .chip-row {
+  gap: .35rem;
+}
+
+.board-filter-panel .board-filter-actions {
+  display: flex;
+}
+
+.board-filter-feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+}
+
+.board-filter-clear {
+  min-height: 44px;
+  padding: 0 .25rem;
+  border: 0;
+  background: none;
+  color: var(--ic-maroon);
+  font: inherit;
+  font-size: .875rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.board-filter-clear[hidden] {
+  display: none;
+}
+
+.board-filter-feedback .board-task-hint {
+  flex: 1 1 auto;
+  margin: 0 0 .5rem;
+}
+
+@media (max-width: 575.98px) {
+  .board-filters {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .board-filter-controls {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .board-filters .board-jump-wrap {
+    flex: initial;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .board-filter-panel {
+    position: absolute;
+    top: calc(100% + .25rem);
+    right: 0;
+    left: 0;
+    width: 100%;
+    max-height: min(70vh, 36rem);
+    border-radius: 0 0 var(--ic-radius-sm) var(--ic-radius-sm);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-filter-panel {
+    scroll-behavior: auto;
+  }
+}
 
 #board-expand {
   flex: 0 0 auto;
@@ -2478,12 +2696,16 @@ html {
   gap: .35rem 1rem;
   min-height: 44px;
   width: 100%;
-  padding: .75rem 1rem;
-  background: var(--ic-surface);
-  border: 1px solid var(--ic-border);
-  border-radius: var(--ic-radius);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
   text-align: left;
   color: var(--ic-ink);
+}
+
+.office-head .office-toggle {
+  box-shadow: none;
 }
 
 button.office-toggle {
@@ -2522,6 +2744,8 @@ button.office-toggle {
   color: var(--ic-muted);
   font-size: .875rem;
   font-weight: 400;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .office-head .office-map-link {
@@ -2530,6 +2754,8 @@ button.office-toggle {
   align-items: center;
   color: var(--ic-maroon);
   font-size: .875rem;
+  position: relative;
+  z-index: 1;
 }
 
 
@@ -2632,6 +2858,71 @@ body:has(.back-to-top) .footer-base-inner > * {
   justify-content: center;
   padding-block: .25rem;
 }
+/* Compact accessible language controls in the desktop sidebar and mobile header. */
+.language-toggle {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+.language-toggle button {
+  min-height: 44px;
+  padding: .35rem .55rem;
+  border: 1px solid var(--ic-border);
+  border-radius: var(--ic-radius-sm);
+  background: var(--ic-surface);
+  color: var(--ic-ink);
+  font-size: .8rem;
+}
+
+.language-toggle button[aria-pressed="true"] {
+  border-color: var(--ic-maroon);
+  color: var(--ic-maroon);
+  font-weight: 700;
+}
+
+.language-toggle-header {
+  flex: 0 0 auto;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--ic-border);
+  border-radius: var(--ic-radius-sm);
+}
+
+.language-toggle-header button {
+  border: 0;
+  border-radius: 0;
+}
+
+.language-toggle-header button + button {
+  border-left: 1px solid var(--ic-border);
+}
+
+.language-toggle-header button[aria-pressed="true"] {
+  background: var(--ic-maroon-soft);
+}
+
+@media (max-width: 479.98px) {
+  .language-toggle-header button {
+    width: 32px;
+    min-width: 32px;
+    padding-inline: 0;
+    font-size: 0;
+  }
+
+  .language-toggle-header button::after {
+    font-size: .8rem;
+  }
+
+  .language-toggle-header button[value="en"]::after {
+    content: "EN";
+  }
+
+  .language-toggle-header button[value="fil"]::after {
+    content: "TL";
+  }
+}
+
 
 @media (min-width: 992px) and (max-height: 820px) {
   .hero {
@@ -3044,6 +3335,52 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
 }
 
 /* ---------- Campus map & legend ---------- */
+.map-controls {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 0 .4rem;
+}
+
+.map-view-toggle {
+    min-width: 44px;
+    min-height: 44px;
+    padding: .35rem .8rem;
+    border: 1px solid var(--ic-border);
+    border-radius: var(--ic-radius-sm);
+    background: var(--ic-surface);
+    color: var(--ic-ink);
+    font-weight: 700;
+}
+
+.map-view-toggle:hover,
+.map-view-toggle:focus-visible {
+    border-color: var(--ic-maroon);
+}
+
+.map-fallback-message {
+    padding: .75rem 1rem;
+    margin: 0 0 .75rem;
+    border: 1px solid var(--ic-border);
+    border-radius: var(--ic-radius-sm);
+    background: var(--ic-surface);
+    color: var(--ic-ink);
+}
+
+.map-layout #campus-map[hidden] {
+    display: none;
+}
+
+.map-layout:has(#campus-map[hidden]) {
+    height: auto;
+    min-height: 0;
+}
+
+.map-layout:has(#campus-map[hidden]) .map-panel:not([hidden]) {
+    position: static;
+    flex: 1 1 auto;
+    width: 100%;
+}
+
 .map-layout {
     display: flex;
     width: 100%;
@@ -3064,6 +3401,17 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
 
 .map-layout:has(.map-panel:not([hidden])) #campus-map {
     width: auto;
+}
+
+.map-layout:has(#campus-map[hidden]) {
+    height: auto;
+    min-height: 0;
+}
+
+.map-layout:has(#campus-map[hidden]) .map-panel:not([hidden]) {
+    position: static;
+    flex: 1 1 auto;
+    width: 100%;
 }
 
 .map-pin--selected {
@@ -3092,6 +3440,33 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
     border: 0;
     transition: transform .18s ease, filter .18s ease;
     transform-origin: 50% 98%;
+}
+
+/* MapLibre HTML markers retain shared SVG status art and provide a keyboard target. */
+#campus-map .map-pin-wrap {
+    display: block;
+    padding: 0;
+    cursor: pointer;
+    appearance: none;
+}
+
+#campus-map .map-pin-wrap:focus-visible {
+    outline: 3px solid var(--ic-maroon);
+    outline-offset: 2px;
+}
+
+@media (max-width: 991.98px), (pointer: coarse) {
+    #campus-map .maplibregl-ctrl-group button {
+        width: 44px;
+        height: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #campus-map .map-pin-wrap,
+    #campus-map .map-pin-art {
+        transition: none;
+    }
 }
 
 .map-pin-wrap.map-pin--open, .map-legend__pin.map-pin--open { color: var(--map-status-open); }
@@ -3426,14 +3801,6 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
     font-weight: 600;
 }
 
-/* Leaflet zoom buttons carry the folded plus/minus, centred in the existing control. */
-.leaflet-bar.leaflet-control-zoom a {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-indent: 0;
-}
-
 .leaflet-control-zoom .ic-icon {
     width: 20px;
     height: 20px;
@@ -3765,7 +4132,6 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
     min-height: 44px;
   }
 
-  #campus-map .leaflet-control-zoom a,
   #admin-pin-map .leaflet-control-zoom a {
     display: flex;
     align-items: center;

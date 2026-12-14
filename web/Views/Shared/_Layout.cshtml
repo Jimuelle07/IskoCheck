@@ -1,4 +1,5 @@
 ﻿@using Microsoft.AspNetCore.Authentication
+@using System.Globalization
 @{
     var controller = ViewContext.RouteData.Values["controller"] as string;
     var area = ViewContext.RouteData.Values["area"] as string;
@@ -8,13 +9,15 @@
     var signedIn = User.Identity?.IsAuthenticated == true;
     var minimalChrome = ViewData["Chrome"] as string == "minimal";
     var studentSignedIn = !signedIn && (await Context.AuthenticateAsync("Student")).Succeeded;
-    var studentLabel = studentSignedIn ? "Student account" : "Student sign in";
-    var studentUrl = Url.Action("Index", "Student", new { area = "", returnUrl = $"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}" });
+    var studentLabel = studentSignedIn ? L["Student account"].Value : L["Student sign in"].Value;
+    var currentCulture = CultureInfo.CurrentUICulture.Name.StartsWith("fil", StringComparison.OrdinalIgnoreCase) ? "fil" : "en";
+    var returnUrl = $"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}";
+    var studentUrl = Url.Action("Index", "Student", new { area = "", returnUrl });
 }
 @inject IskoCheck.Web.Services.ClockService Clock
 @inject Microsoft.Extensions.Options.IOptions<IskoCheck.Web.Services.DemoOptions> Demo
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@(currentCulture == "fil" ? "fil" : "en")">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -25,34 +28,34 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body class="@(minimalChrome ? "chrome-minimal" : null)">
-    <a id="top" class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
+    <a id="top" class="visually-hidden-focusable skip-link" href="#main">@L["Skip to content"]</a>
     <div class="app-shell">
         @if (!minimalChrome)
         {
-        <aside class="app-sidebar d-none d-lg-flex" id="app-sidebar" aria-label="Main">
-            <button type="button" class="brand brand-toggle" id="sidebar-toggle" aria-controls="app-sidebar" aria-expanded="true" title="Collapse menu">
+        <aside class="app-sidebar d-none d-lg-flex" id="app-sidebar" aria-label="@L["Main"]">
+            <button type="button" class="brand brand-toggle" id="sidebar-toggle" aria-controls="app-sidebar" aria-expanded="true" title="@L["Collapse menu"]">
                 <img src="~/img/iskocheck-logo-small.webp" asp-append-version="true" alt="" width="40" height="37" />
                 <span class="side-label">IskoCheck</span>
-                <span class="visually-hidden">Toggle menu</span>
+                <span class="visually-hidden">@L["Toggle menu"]</span>
             </button>
 
             <nav class="side-nav">
                 <a class="side-link @(onBoard ? "active" : null)" asp-area="" asp-controller="Board" asp-action="Index"
-                   aria-current="@(onBoard ? "page" : null)" title="Status board">
+                   aria-current="@(onBoard ? "page" : null)" title="@L["Status board"]">
                     <partial name="_Icon" model='"grid"' />
-                    <span class="side-label">Status board</span>
+                    <span class="side-label">@L["Status board"]</span>
                 </a>
                 <button type="button" class="side-link sidebar-filter-toggle" id="sidebar-board-toggle" aria-expanded="false"
-                        aria-controls="sidebar-board-form" title="Search &amp; filter" hidden>
+                        aria-controls="sidebar-board-form" title="@L["Search & filter"]" hidden>
                     <partial name="_Icon" model='"search"' />
-                    <span class="side-label">Search &amp; filter</span>
+                    <span class="side-label">@L["Search & filter"]</span>
                 </button>
                 <form id="sidebar-board-form" class="sidebar-board-filters" method="get"
-                      asp-area="" asp-controller="Board" asp-action="Index" role="search" aria-label="Status board" hidden>
+                      asp-area="" asp-controller="Board" asp-action="Index" role="search" aria-label="@L["Status board"]" hidden>
                     <div class="sidebar-filter-content">
-                    <label for="sidebar-board-search">Search offices and windows</label>
-                    <input type="search" id="sidebar-board-search" name="q" class="form-control" placeholder="Office or window" autocomplete="off" />
-                    <label for="sidebar-board-status">Office status</label>
+                    <label for="sidebar-board-search">@L["Search offices and windows"]</label>
+                    <input type="search" id="sidebar-board-search" name="q" class="form-control" placeholder="@L["Office or window"]" autocomplete="off" />
+                    <label for="sidebar-board-status">@L["Office status"]</label>
                     <select id="sidebar-board-status" name="status" class="form-select">
                         <partial name="_BoardStatusOptions" />
                     </select>
@@ -60,67 +63,73 @@
                     {
                         <button type="submit" class="btn btn-outline-brand">
                             <partial name="_Icon" model='"search"' />
-                            Search board
+                            @L["Search board"]
                         </button>
                     }
                     </div>
                 </form>
                 <a class="side-link @(string.IsNullOrEmpty(area) && controller == "Map" ? "active" : null)" asp-area="" asp-controller="Map" asp-action="Index"
-                   aria-current="@(string.IsNullOrEmpty(area) && controller == "Map" ? "page" : null)" title="Campus map">
+                   aria-current="@(string.IsNullOrEmpty(area) && controller == "Map" ? "page" : null)" title="@L["Campus map"]">
                     <partial name="_Icon" model='"campus-map"' />
-                    <span class="side-label">Campus map</span>
+                    <span class="side-label">@L["Campus map"]</span>
                 </a>
 
                 @if (isRep)
                 {
-                    <p class="side-heading side-label">Office rep</p>
-                    <a class="side-link @(area == "Rep" ? "active" : null)" asp-area="Rep" asp-controller="Status" asp-action="Index" title="Post status">
+                    <p class="side-heading side-label">@L["Office rep"]</p>
+                    <a class="side-link @(area == "Rep" ? "active" : null)" asp-area="Rep" asp-controller="Status" asp-action="Index" title="@L["Post status"]">
                         <partial name="_Icon" model='"pencil"' />
-                        <span class="side-label">Post status</span>
+                        <span class="side-label">@L["Post status"]</span>
                     </a>
                 }
                 @if (isAdmin)
                 {
-                    <p class="side-heading side-label">Admin</p>
-                    <a class="side-link @(area == "Admin" && controller == "Status" ? "active" : null)" asp-area="Admin" asp-controller="Status" asp-action="Index" title="Update status">
+                    <p class="side-heading side-label">@L["Admin"]</p>
+                    <a class="side-link @(area == "Admin" && controller == "Status" ? "active" : null)" asp-area="Admin" asp-controller="Status" asp-action="Index" title="@L["Update status"]">
                         <partial name="_Icon" model='"pencil"' />
-                        <span class="side-label">Update status</span>
+                        <span class="side-label">@L["Update status"]</span>
                     </a>
-                    <a class="side-link @(area == "Admin" && controller == "Offices" ? "active" : null)" asp-area="Admin" asp-controller="Offices" asp-action="Index" title="Offices">
+                    <a class="side-link @(area == "Admin" && controller == "Offices" ? "active" : null)" asp-area="Admin" asp-controller="Offices" asp-action="Index" title="@L["Offices"]">
                         <partial name="_Icon" model='"building"' />
-                        <span class="side-label">Offices</span>
+                        <span class="side-label">@L["Offices"]</span>
                     </a>
-                    <a class="side-link @(area == "Admin" && controller == "Windows" ? "active" : null)" asp-area="Admin" asp-controller="Windows" asp-action="Index" title="Windows">
+                    <a class="side-link @(area == "Admin" && controller == "Windows" ? "active" : null)" asp-area="Admin" asp-controller="Windows" asp-action="Index" title="@L["Windows"]">
                         <partial name="_Icon" model='"window"' />
-                        <span class="side-label">Windows</span>
+                        <span class="side-label">@L["Windows"]</span>
                     </a>
-                    <a class="side-link @(area == "Admin" && controller == "Users" ? "active" : null)" asp-area="Admin" asp-controller="Users" asp-action="Index" title="Users">
+                    <a class="side-link @(area == "Admin" && controller == "Users" ? "active" : null)" asp-area="Admin" asp-controller="Users" asp-action="Index" title="@L["Users"]">
                         <partial name="_Icon" model='"users"' />
-                        <span class="side-label">Users</span>
+                        <span class="side-label">@L["Users"]</span>
                     </a>
-                    <a class="side-link @(area == "Admin" && controller == "Suspensions" ? "active" : null)" asp-area="Admin" asp-controller="Suspensions" asp-action="Index" title="Suspensions">
+                    <a class="side-link @(area == "Admin" && controller == "Suspensions" ? "active" : null)" asp-area="Admin" asp-controller="Suspensions" asp-action="Index" title="@L["Suspensions"]">
                         <partial name="_Icon" model='"alert-triangle"' />
-                        <span class="side-label">Suspensions</span>
+                        <span class="side-label">@L["Suspensions"]</span>
                     </a>
-                    <a class="side-link @(area == "Admin" && controller == "Metrics" ? "active" : null)" asp-area="Admin" asp-controller="Metrics" asp-action="Index" title="Metrics">
+                    <a class="side-link @(area == "Admin" && controller == "Metrics" ? "active" : null)" asp-area="Admin" asp-controller="Metrics" asp-action="Index" title="@L["Metrics"]">
                         <partial name="_Icon" model='"chart"' />
-                        <span class="side-label">Metrics</span>
+                        <span class="side-label">@L["Metrics"]</span>
                     </a>
-                    <a class="side-link @(area == "Admin" && controller == "Settings" ? "active" : null)" asp-area="Admin" asp-controller="Settings" asp-action="Index" title="Settings">
+                    <a class="side-link @(area == "Admin" && controller == "Settings" ? "active" : null)" asp-area="Admin" asp-controller="Settings" asp-action="Index" title="@L["Settings"]">
                         <partial name="_Icon" model='"settings"' />
-                        <span class="side-label">Settings</span>
+                        <span class="side-label">@L["Settings"]</span>
                     </a>
                     @if (Demo.Value.Enabled)
                     {
-                        <a class="side-link @(area == "Admin" && controller == "Demo" ? "active" : null)" asp-area="Admin" asp-controller="Demo" asp-action="Index" title="Demo data">
+                        <a class="side-link @(area == "Admin" && controller == "Demo" ? "active" : null)" asp-area="Admin" asp-controller="Demo" asp-action="Index" title="@L["Demo data"]">
                             <partial name="_Icon" model='"filter-sliders"' />
-                            <span class="side-label">Demo data</span>
+                            <span class="side-label">@L["Demo data"]</span>
                         </a>
                     }
                 }
             </nav>
 
             <div class="side-bottom">
+                <form method="post" action="/Language/Set" class="language-toggle">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <button type="submit" name="culture" value="en" aria-pressed="@(currentCulture == "en")">@L["English"]</button>
+                    <button type="submit" name="culture" value="fil" aria-pressed="@(currentCulture == "fil")">@L["Tagalog"]</button>
+                </form>
                 @if (!signedIn)
                 {
                     <a class="btn btn-brand side-action" href="@studentUrl" title="@studentLabel">
@@ -131,17 +140,17 @@
                 @if (signedIn)
                 {
                     <form method="post" asp-area="" asp-controller="Account" asp-action="Logout">
-                        <button type="submit" class="btn btn-outline-brand side-action" title="Log out">
+                        <button type="submit" class="btn btn-outline-brand side-action" title="@L["Log out"]">
                             <partial name="_Icon" model='"sign-out"' />
-                            <span class="side-label">Log out</span>
+                            <span class="side-label">@L["Log out"]</span>
                         </button>
                     </form>
                 }
                 else
                 {
-                    <a class="btn btn-outline-brand side-action" asp-area="" asp-controller="Account" asp-action="Login" title="Staff sign in">
+                    <a class="btn btn-outline-brand side-action" asp-area="" asp-controller="Account" asp-action="Login" title="@L["Staff sign in"]">
                         <partial name="_Icon" model='"sign-in"' />
-                        <span class="side-label">Staff sign in</span>
+                        <span class="side-label">@L["Staff sign in"]</span>
                     </a>
                 }
             </div>
@@ -157,7 +166,7 @@
                     </a>
                     <a class="btn btn-outline-brand btn-sm" asp-area="" asp-controller="Board" asp-action="Index">
                         <partial name="_Icon" model='"arrow-left"' />
-                        Back<span class="visually-hidden"> to the status board</span>
+                        @L["Back"]<span class="visually-hidden"> @L["to the status board"]</span>
                     </a>
                 </div>
             }
@@ -169,34 +178,40 @@
                     <span>IskoCheck</span>
                 </a>
                 <div class="header-actions">
+                    <form method="post" action="/Language/Set" class="language-toggle language-toggle-header">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <button type="submit" name="culture" value="en" aria-pressed="@(currentCulture == "en")">@L["English"]</button>
+                        <button type="submit" name="culture" value="fil" aria-pressed="@(currentCulture == "fil")">@L["Tagalog"]</button>
+                    </form>
                     <a class="btn btn-outline-brand header-map @(string.IsNullOrEmpty(area) && controller == "Map" ? "active" : null)" asp-area="" asp-controller="Map" asp-action="Index"
-                       aria-current="@(string.IsNullOrEmpty(area) && controller == "Map" ? "page" : null)" title="Campus map">
+                       aria-current="@(string.IsNullOrEmpty(area) && controller == "Map" ? "page" : null)" title="@L["Campus map"]">
                         <partial name="_Icon" model='"campus-map"' />
-                        <span class="header-map-label">Map</span>
+                        <span class="header-map-label">@L["Map"]</span>
                     </a>
                     @if (signedIn)
                     {
                         @if (isAdmin || isRep)
                         {
                             <div class="dropdown">
-                                <button class="btn btn-outline-brand dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Staff<partial name="_Icon" model='"chevron-down"' /></button>
+                                <button class="btn btn-outline-brand dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">@L["Staff"]<partial name="_Icon" model='"chevron-down"' /></button>
                                 <ul class="dropdown-menu dropdown-menu-end">
                                     @if (isRep)
                                     {
-                                        <li><a class="dropdown-item" asp-area="Rep" asp-controller="Status" asp-action="Index"><partial name="_Icon" model='"pencil"' />Post status</a></li>
+                                        <li><a class="dropdown-item" asp-area="Rep" asp-controller="Status" asp-action="Index"><partial name="_Icon" model='"pencil"' />@L["Post status"]</a></li>
                                     }
                                     @if (isAdmin)
                                     {
-                                        <li><a class="dropdown-item @(area == "Admin" && controller == "Status" ? "active" : null)" asp-area="Admin" asp-controller="Status" asp-action="Index" aria-current="@(area == "Admin" && controller == "Status" ? "page" : null)"><partial name="_Icon" model='"pencil"' />Update status</a></li>
-                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Offices" asp-action="Index"><partial name="_Icon" model='"building"' />Offices</a></li>
-                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Windows" asp-action="Index"><partial name="_Icon" model='"window"' />Windows</a></li>
-                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Users" asp-action="Index"><partial name="_Icon" model='"users"' />Users</a></li>
-                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Suspensions" asp-action="Index"><partial name="_Icon" model='"alert-triangle"' />Suspensions</a></li>
-                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Metrics" asp-action="Index"><partial name="_Icon" model='"chart"' />Metrics</a></li>
-                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Settings" asp-action="Index"><partial name="_Icon" model='"settings"' />Settings</a></li>
+                                        <li><a class="dropdown-item @(area == "Admin" && controller == "Status" ? "active" : null)" asp-area="Admin" asp-controller="Status" asp-action="Index" aria-current="@(area == "Admin" && controller == "Status" ? "page" : null)"><partial name="_Icon" model='"pencil"' />@L["Update status"]</a></li>
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Offices" asp-action="Index"><partial name="_Icon" model='"building"' />@L["Offices"]</a></li>
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Windows" asp-action="Index"><partial name="_Icon" model='"window"' />@L["Windows"]</a></li>
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Users" asp-action="Index"><partial name="_Icon" model='"users"' />@L["Users"]</a></li>
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Suspensions" asp-action="Index"><partial name="_Icon" model='"alert-triangle"' />@L["Suspensions"]</a></li>
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Metrics" asp-action="Index"><partial name="_Icon" model='"chart"' />@L["Metrics"]</a></li>
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Settings" asp-action="Index"><partial name="_Icon" model='"settings"' />@L["Settings"]</a></li>
                                         @if (Demo.Value.Enabled)
                                         {
-                                            <li><a class="dropdown-item" asp-area="Admin" asp-controller="Demo" asp-action="Index"><partial name="_Icon" model='"filter-sliders"' />Demo data</a></li>
+                                            <li><a class="dropdown-item" asp-area="Admin" asp-controller="Demo" asp-action="Index"><partial name="_Icon" model='"filter-sliders"' />@L["Demo data"]</a></li>
                                         }
                                     }
                                 </ul>
@@ -205,14 +220,14 @@
                         <form method="post" asp-area="" asp-controller="Account" asp-action="Logout">
                             <button type="submit" class="btn btn-outline-brand header-account">
                                 <partial name="_Icon" model='"sign-out"' />
-                                <span class="header-action-label">Log out</span>
+                                <span class="header-action-label">@L["Log out"]</span>
                             </button>
                         </form>
                     }
                     else
                     {
                         <a class="btn btn-outline-brand btn-arrow header-account" asp-area="" asp-controller="Account" asp-action="Login">
-                            <span class="header-action-label">Staff sign in</span>
+                            <span class="header-action-label">@L["Staff sign in"]</span>
                             <partial name="_Icon" model='"arrow-right"' />
                         </a>
                     }
@@ -231,45 +246,45 @@
                 <div class="footer-band">
                     <div class="footer-grid">
                         <div class="footer-campus">
-                            <p class="footer-name">Polytechnic University of the Philippines</p>
+                            <p class="footer-name">@L["Polytechnic University of the Philippines"]</p>
                             <p class="footer-line">
                                 <partial name="_Icon" model='"map-pin"' />
-                                <span>A. Mabini Campus, Anonas St., Sta. Mesa, Manila 1016</span>
+                                <span>@L["A. Mabini Campus, Anonas St., Sta. Mesa, Manila 1016"]</span>
                             </p>
                             <p class="footer-line footer-phones">
                                 <partial name="_Icon" model='"phone"' />
-                                <span class="visually-hidden">Trunk lines</span>
+                                <span class="visually-hidden">@L["Trunk lines"]</span>
                                 <a href="tel:+63253351787">(02) 5335-1787</a>
                                 <a href="tel:+63253351777">(02) 5335-1777</a>
                             </p>
                         </div>
-                        <nav class="footer-official" aria-labelledby="footer-official">
-                            <h2 class="footer-heading" id="footer-official">Official PUP pages</h2>
+                        <nav class="footer-official" aria-labelledby="footer-official" aria-label="@L["Official PUP pages"]">
+                            <h2 class="footer-heading" id="footer-official">@L["Official PUP pages"]</h2>
                             <ul class="footer-links">
-                                <li><a href="https://www.pup.edu.ph/" rel="external">Website<partial name="_Icon" model='"external"' /></a></li>
-                                <li><a href="https://www.pup.edu.ph/announcements/" rel="external">Announcements<partial name="_Icon" model='"external"' /></a></li>
-                                <li><a href="https://www.pup.edu.ph/about/contactinformation" rel="external">Contact directory<partial name="_Icon" model='"external"' /></a></li>
-                                <li><a href="https://sisstudents.pup.edu.ph/" rel="external">Student Information System (SIS)<partial name="_Icon" model='"external"' /></a></li>
-                                <li><a href="https://www.facebook.com/ThePUPOfficial" rel="external">Facebook<partial name="_Icon" model='"external"' /></a></li>
+                                <li><a href="https://www.pup.edu.ph/" rel="external">@L["Website"]<partial name="_Icon" model='"external"' /></a></li>
+                                <li><a href="https://www.pup.edu.ph/announcements/" rel="external">@L["Announcements"]<partial name="_Icon" model='"external"' /></a></li>
+                                <li><a href="https://www.pup.edu.ph/about/contactinformation" rel="external">@L["Contact directory"]<partial name="_Icon" model='"external"' /></a></li>
+                                <li><a href="https://sisstudents.pup.edu.ph/" rel="external">@L["Student Information System (SIS)"]<partial name="_Icon" model='"external"' /></a></li>
+                                <li><a href="https://www.facebook.com/ThePUPOfficial" rel="external">@L["Facebook"]<partial name="_Icon" model='"external"' /></a></li>
                             </ul>
                         </nav>
                     </div>
                 </div>
                 <div class="footer-base">
                     <div class="footer-base-inner">
-                        <p class="footer-notice"><a href="/Privacy#status-sources">Not an official PUP service</a></p>
+                        <p class="footer-notice"><a href="/Privacy#status-sources">@L["Not an official PUP service"]</a></p>
                         @if (!signedIn)
                         {
                             <a class="d-lg-none" href="@studentUrl">@studentLabel</a>
                         }
                         <p>&copy; @Clock.Today().Year IskoCheck</p>
-                        <a href="https://www.openstreetmap.org/copyright" rel="external">Map &copy; OpenStreetMap contributors</a>
-                        <a href="/Privacy">Privacy</a>
+                        <a href="https://www.openstreetmap.org/copyright" rel="external">@L["Map"] &copy; @L["OpenStreetMap contributors"]</a>
+                        <a href="/Privacy">@L["Privacy"]</a>
                         @await RenderSectionAsync("PhotoUtilities", required: false)
                         @if (!string.IsNullOrEmpty(area) || controller != "Board")
                         {
                             <a class="footer-top" href="#top">
-                                Back to top
+                                @L["Back to top"]
                                 <partial name="_Icon" model='"arrow-up"' />
                             </a>
                         }

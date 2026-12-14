@@ -1,7 +1,8 @@
 @inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider FileVersionProvider
+@inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer L
 @model IskoCheck.Web.ViewModels.Board.BoardViewModel
 @{
-    ViewData["Title"] = "Status board";
+    ViewData["Title"] = L["Status board"];
     const string heroImageSizes = "(max-width: 991px) 100vw, calc(100vw - 240px)";
     string ImageUrl(string file) => FileVersionProvider.AddFileVersionToPath(
         Context.Request.PathBase, Url.Content($"~/img/campus/{file}"));
@@ -21,72 +22,83 @@
         <partial name="_Icon" model='"map-pin"' />
         PUP Sta. Mesa
     </p>
-    <h1>Your next trip, <em>better informed.</em></h1>
-    <p>Check office status before you go.</p>
+    <h1>@L["Your next trip,"] <em>@L["better informed."]</em></h1>
+    <p>@L["Check office status before you go."]</p>
 </section>
 
 <div class="board-filters" id="board-search-wrap">
     <div class="board-filter-controls" hidden>
-    <div class="board-filter-query">
-        <label for="board-search" class="visually-hidden">Search offices and windows</label>
-        <div class="board-search">
-            <partial name="_Icon" model='"search"' />
-            <input type="search" id="board-search" class="form-control" placeholder="Search an office, window or task" autocomplete="off" />
+        <div class="board-filter-query">
+            <label for="board-search" class="visually-hidden">@L["Search offices and windows"]</label>
+            <div class="board-search">
+                <partial name="_Icon" model='"search"' />
+                <input type="search" id="board-search" class="form-control" placeholder="@L["Search an office, window or task"]" autocomplete="off" />
+            </div>
         </div>
     </div>
+    <div class="board-jump-wrap" hidden>
+        <label for="board-jump" class="visually-hidden">@L["Jump to office"]</label>
+        <select id="board-jump" class="form-select"><option value="">@L["Jump to office…"]</option></select>
     </div>
-</div>
-<div class="board-secondary-controls" hidden>
-    <div class="quick-tasks" role="group" aria-label="Common tasks">
-        <span class="popular-label">Popular:</span>
-        @foreach (var (key, label) in new[] { ("tor", "Transcript (TOR)"), ("enrollment", "Enrollment"), ("clearance", "Clearance"), ("id", "ID"), ("payments", "Payments") })
-        {
-            <button type="button" class="task-link" data-task="@key">@label</button>
-        }
-    </div>
-    <fieldset class="status-chips">
-        <legend class="visually-hidden">Office status</legend>
-        <div class="chip-row">
-            @foreach (var (value, label) in new[] { ("", "All"), ("open", "Open"), ("limited", "Limited"), ("closed", "Closed"), ("unconfirmed", "Unconfirmed"), ("suspended", "Suspended") })
-            {
-                <input type="radio" id="board-status-@label" name="board-status" value="@value" checked="@(value == "")" />
-                <label for="board-status-@label"><span class="chip-check"><partial name="_Icon" model='"check"' /></span>@label</label>
-            }
+    <button type="button" id="board-filter-toggle" class="board-filter-toggle" aria-expanded="false" aria-controls="board-filter-panel" hidden>
+        <partial name="_Icon" model='"filter-sliders"' />
+        <span id="board-filter-label">@L["Filters"]</span>
+        <span id="board-filter-count" class="board-filter-count" hidden></span>
+    </button>
+    <div class="board-filter-panel" id="board-filter-panel" hidden>
+        <section class="board-filter-section">
+            <h2>@L["Common tasks"]</h2>
+            <div class="quick-tasks" role="group" aria-label="@L["Common tasks"]">
+                @foreach (var (key, label) in new[] { ("tor", L["Transcript (TOR)"].Value), ("enrollment", L["Enrollment"].Value), ("clearance", L["Clearance"].Value), ("id", L["ID"].Value), ("payments", L["Payments"].Value) })
+                {
+                    <button type="button" class="task-link" data-task="@key">@label</button>
+                }
+            </div>
+        </section>
+        <fieldset class="status-chips board-filter-section">
+            <legend>@L["Status"]</legend>
+            <div class="chip-row">
+                @foreach (var (value, label) in new[] { ("", L["All"].Value), ("open", L["Open"].Value), ("limited", L["Limited"].Value), ("closed", L["Closed"].Value), ("unconfirmed", L["Unconfirmed"].Value), ("suspended", L["Suspended"].Value) })
+                {
+                    <input type="radio" id="board-status-@(value == "" ? "all" : value)" name="board-status" value="@value" checked="@(value == "")" />
+                    <label for="board-status-@(value == "" ? "all" : value)"><span class="chip-check"><partial name="_Icon" model='"check"' /></span>@label</label>
+                }
+            </div>
+        </fieldset>
+        <div class="board-filter-actions">
+            <button type="button" id="board-expand" class="toolbar-link" hidden>@L["Expand all"]</button>
         </div>
-    </fieldset>
-</div>
-<p class="board-task-hint" id="board-task-hint" role="status" hidden></p>
-    <div class="board-tools">
-        <div class="board-jump-wrap" hidden>
-            <label for="board-jump" class="visually-hidden">Jump to office</label>
-            <select id="board-jump" class="form-select"><option value="">Jump to office…</option></select>
-        </div>
-        <button type="button" id="board-expand" class="toolbar-link" hidden>Expand all</button>
-        <details class="status-legend" open>
-            <summary><partial name="_Icon" model='"info"' /> What the statuses mean</summary>
+        <details class="status-legend board-filter-section">
+            <summary><partial name="_Icon" model='"info"' /> @L["What the statuses mean"]</summary>
             <div class="legend-panel">
                 @foreach (var state in Enum.GetValues<DisplayState>())
                 {
-                    var label = state == DisplayState.Unconfirmed ? "Unconfirmed today" : state == DisplayState.Suspended ? "Suspended (official)" : state.ToString();
-                    <p><span class="state-mark state-@state.ToString().ToLowerInvariant()" aria-hidden="true"><partial name="_StateIcon" model="state" /></span><strong>@label</strong> — @WindowStatusView.ExplanationFor(state)</p>
+                    var label = state == DisplayState.Unconfirmed ? L["Unconfirmed today"].Value : state == DisplayState.Suspended ? L["Suspended (official)"].Value : L[state.ToString()].Value;
+                    <p><span class="state-mark state-@state.ToString().ToLowerInvariant()" aria-hidden="true"><partial name="_StateIcon" model="state" /></span><strong>@label</strong> — @L[WindowStatusView.ExplanationFor(state)]</p>
                 }
-                <p><strong>Office status</strong> — the status the office officially posted. <strong>Students</strong> — recent reports from people at a service window; these can differ from the office status.</p>
-                <p>A <strong>window</strong> is a service counter or section within an office.</p>
+                <p><strong>@L["Office status"]</strong> — @L["the status the office officially posted."] <strong>@L["Students"]</strong> — @L["recent reports from people at a service window; these can differ from the office status."]</p>
+                <p>@L["A"] <strong>@L["window"]</strong> @L["is a service counter or section within an office."]</p>
             </div>
         </details>
     </div>
+</div>
+<div class="board-filter-feedback">
+    <p class="board-task-hint" id="board-task-hint" role="status" hidden></p>
+    <button type="button" class="board-filter-clear" id="board-filter-clear" hidden>@L["Clear"]</button>
+</div>
 <p class="board-search-empty" id="board-search-empty" role="status" hidden></p>
+<p class="visually-hidden" id="board-jump-status" role="status" aria-live="polite"></p>
 
 @* board.js refreshes office headers and the banner; expanded offices load their own cards. *@
 <div id="board-cards" data-cards-url="@Url.Action("Cards", "Board")">
     <partial name="_Cards" model="Model" />
 </div>
 <div id="card-tooltip" class="card-tooltip" aria-hidden="true"></div>
-<a href="#top" class="back-to-top" hidden><partial name="_Icon" model='"arrow-up"' /> Top</a>
+<a href="#top" class="back-to-top" hidden><partial name="_Icon" model='"arrow-up"' /> @L["Top"]</a>
 
 @section PhotoUtilities {
-    <a href="~/img/campus/credits.txt">Campus photography</a>
-    <button type="button" class="footer-photo-toggle" hidden>Pause background motion</button>
+    <a href="~/img/campus/credits.txt">@L["Campus photography"]</a>
+    <button type="button" class="footer-photo-toggle" hidden>@L["Pause background motion"]</button>
 }
 
 @section Scripts {

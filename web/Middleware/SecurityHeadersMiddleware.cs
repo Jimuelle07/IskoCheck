@@ -2,12 +2,15 @@ namespace IskoCheck.Web.Middleware;
 
 public class SecurityHeadersMiddleware
 {
-    // Turnstile loads from challenges.cloudflare.com, map tiles from tile.openstreetmap.org,
-    // and Bootstrap CSS embeds data: SVGs. Inline styles stay allowed for third-party widgets.
+    // Turnstile loads from challenges.cloudflare.com, admin pin tiles from tile.openstreetmap.org,
+    // the campus map's style, tiles, sprites and glyphs from tiles.openfreemap.org (MapLibre fetches
+    // them and decodes images through blob: URLs), and Bootstrap CSS embeds data: SVGs.
+    // Inline styles stay allowed for third-party widgets.
     public const string ContentSecurityPolicy =
         "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; " +
-        "style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; " +
-        "connect-src 'self'; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; " +
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; " +
+        "connect-src 'self' https://tiles.openfreemap.org; worker-src 'self'; " +
+        "frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; " +
         "form-action 'self'; base-uri 'self'; object-src 'none'";
 
     private readonly RequestDelegate _next;

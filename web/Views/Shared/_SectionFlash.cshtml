@@ -1,8 +1,9 @@
 @model string
+@inject Microsoft.Extensions.Localization.IStringLocalizer<IskoCheck.Web.SharedResource> SL
 @using IskoCheck.Web.Controllers
 @* One-shot feedback for the card a form posted from (see WindowController.BackTo). *@
 @if (TempData[WindowController.FlashKey(Model)] is string message)
 {
     var success = TempData[WindowController.FlashKindKey(Model)] as string == "success";
-    <div class="alert @(success ? "alert-success" : "alert-warning") flash" role="@(success ? "status" : "alert")">@message</div>
+    <div class="alert @(success ? "alert-success" : "alert-warning") flash" role="@(success ? "status" : "alert")">@StatusTextLocalizer.Localize(SL, message)</div>
 }

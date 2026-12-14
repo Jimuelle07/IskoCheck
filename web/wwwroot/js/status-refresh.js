@@ -1,4 +1,12 @@
 // Board, admin, and window-detail pages: coalesces live status events and periodic refreshes.
+const refreshMessages = {
+  en: { paused: 'Live updates paused — refreshing every minute' },
+  fil: { paused: 'Live updates naka-pause — nagre-refresh kada minuto' }
+};
+function refreshText(key) {
+  const language = document.documentElement.lang === 'fil' ? 'fil' : 'en';
+  return refreshMessages[language][key];
+}
 window.iskoStatusRefresh = function (update, eventDelay = () => 1000, options = {}) {
   let debounceTimer = null;
   let inFlight = false;
@@ -13,7 +21,7 @@ window.iskoStatusRefresh = function (update, eventDelay = () => 1000, options = 
   const connectionStatus = document.createElement('p');
   connectionStatus.className = 'live-updates-status';
   connectionStatus.setAttribute('role', 'status');
-  connectionStatus.textContent = 'Live updates paused — refreshing every minute';
+  connectionStatus.textContent = refreshText('paused');
   const statusHost = document.querySelector('.app-header') || document.querySelector('.app-main');
   if (statusHost) statusHost.append(connectionStatus);
 
