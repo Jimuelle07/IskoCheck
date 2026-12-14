@@ -65,6 +65,7 @@ public class MapController(
 
         var suspension = snapshot.Banner is null ? null : new MapSuspensionViewModel
         {
+            Key = snapshot.Banner.Key,
             Title = snapshot.Banner.Title,
             Type = snapshot.Banner.Type.ToString(),
             Source = SuspensionSourceNames.Display(snapshot.Banner.SourceKind),

@@ -452,7 +452,7 @@ document.addEventListener("DOMContentLoaded", () => {
         close.dataset.toastDismiss = "";
         close.setAttribute("aria-label", t("dismiss"));
         close.appendChild(spriteIcon("close"));
-        bannerEl.dataset.toastKey = title;
+        bannerEl.dataset.toastKey = typeof suspension.key === "string" && suspension.key ? suspension.key : title;
         bannerEl.replaceChildren(iconWrap, body, close);
         bannerEl.hidden = false;
         window.iskoApplyToasts?.();

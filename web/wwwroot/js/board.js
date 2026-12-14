@@ -294,10 +294,18 @@
     if (!group.loaded) {
       group.list.setAttribute('aria-busy', 'true');
       const loading = document.createElement('p');
-      loading.className = 'small text-muted';
+      loading.className = 'visually-hidden';
       loading.setAttribute('role', 'status');
       loading.textContent = t('loading');
-      group.list.replaceChildren(loading);
+      const cardTemplate = document.getElementById('sk-window-card');
+      const placeholders = cardTemplate
+        ? [0, 1].map(() => {
+          const card = cardTemplate.content.firstElementChild.cloneNode(true);
+          card.setAttribute('aria-hidden', 'true');
+          return card;
+        })
+        : [];
+      group.list.replaceChildren(loading, ...placeholders);
     }
     try {
       // A refresh must follow an earlier in-flight load, not reuse its pre-event result.
