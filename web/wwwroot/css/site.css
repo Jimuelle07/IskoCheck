@@ -3992,14 +3992,6 @@ button.office-toggle:hover, button.office-toggle:focus-visible {
 .admin-action {
     min-height: 44px;
 }
-}
-
-/* ---------- Admin status panel ---------- */
-.status-bulk-panel {
-  border: 2px solid var(--ic-maroon-border);
-  border-left: .4rem solid var(--ic-maroon);
-  background: var(--ic-maroon-soft);
-}
 
 @media (max-width: 991.98px) {
     .map-layout {
