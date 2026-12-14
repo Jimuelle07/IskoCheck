@@ -66,6 +66,7 @@ public class StatusResolver
                 ServiceHours = FormatServiceHours(window, settings),
                 SuspensionBanner = new SuspensionBannerView
                 {
+                    Key = active.ExternalId,
                     Title = active.Title,
                     Type = active.Type,
                     SourceKind = active.SourceKind,

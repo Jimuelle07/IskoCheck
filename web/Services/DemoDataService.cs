@@ -169,7 +169,10 @@ public sealed class DemoDataService(AppDbContext db, TimeProvider time, ClockSer
         return new DemoResult(windows.Count, open, limited, closed, unconfirmed, reports, confirmations, suspended);
     }
 
-    public async Task<DateTime> StartTyphoonAsync(string homeUrl, CancellationToken ct = default)
+    /// <summary>Sample announcement the demo links to, showing what a real suspension post looks like.</summary>
+    public const string TyphoonSampleUrl = "https://www.facebook.com/share/p/1A7N9DFxGt/";
+
+    public async Task<DateTime> StartTyphoonAsync(CancellationToken ct = default)
     {
         var now = time.GetUtcNow().UtcDateTime;
         await DeleteDemoSuspensionsAsync(ct);
@@ -179,7 +182,7 @@ public sealed class DemoDataService(AppDbContext db, TimeProvider time, ClockSer
             SourceKind = SuspensionSource.Pup,
             Type = SuspensionType.ClassesAndWork,
             Title = "Typhoon simulation (demo): classes and work suspended",
-            SourceUrl = homeUrl,
+            SourceUrl = TyphoonSampleUrl,
             StartsAtUtc = now,
             EndsAtUtc = endsAt,
             PublishedAtUtc = now,
