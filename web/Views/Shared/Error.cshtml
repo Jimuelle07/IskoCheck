@@ -1,18 +1,18 @@
 ﻿@model ErrorViewModel
 @{
-    ViewData["Title"] = "Something went wrong";
+    ViewData["Title"] = L["Something went wrong"];
 }
 
 <section class="ic-card status-page">
-    <p class="kicker">Error</p>
-    <h1 class="section-title">Something went wrong</h1>
-    <p>Please go back to the board and try again.</p>
+    <p class="kicker">@L["Error"]</p>
+    <h1 class="section-title">@L["Something went wrong"]</h1>
+    <p>@L["Please go back to the board and try again."]</p>
     @if (Model.ShowRequestId)
     {
-        <p class="small text-muted">Reference: <code>@Model.RequestId</code></p>
+        <p class="small text-muted">@L["Reference"]: <code>@Model.RequestId</code></p>
     }
     <a class="btn btn-brand" asp-controller="Board" asp-action="Index">
         <partial name="_Icon" model='"arrow-left"' />
-        Back to the board
+        @L["Back to the board"]
     </a>
 </section>

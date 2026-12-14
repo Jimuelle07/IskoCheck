@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Privacy Notice"><value>Paunawa sa Privacy</value></data>
+  <data name="Your information"><value>Impormasyon mo</value></data>
+  <data name="IskoCheck works without an account. If you sign in to report again, we keep only a scrambled ID, never your name or email."><value>Gumagana ang IskoCheck kahit walang account. Kung mag-sign in ka para mag-report ulit, scrambled ID lang ang itinatago namin—hindi ang pangalan o email mo.</value></data>
+  <data name="Last updated: December 13, 2026"><value>Huling update: Disyembre 13, 2026</value></data>
+  <data name="Privacy at a glance"><value>Privacy sa madaling tingin</value></data>
+  <data name="No name, email, photo or password stored"><value>Walang iniimbak na pangalan, email, litrato, o password</value></data>
+  <data name="Sign-in only after your first report each day"><value>Mag-sign in lang pagkatapos ng una mong report sa araw na iyon</value></data>
+  <data name="Sign out anytime"><value>Mag-sign out kahit kailan</value></data>
+  <data name="Deleted after 3 months"><value>Buburahin pagkalipas ng 3 buwan</value></data>
+  <data name="Who we are"><value>Sino kami</value></data>
+  <data name="IskoCheck is a student project for PUP Sta. Mesa. It is not an official PUP service."><value>Proyektong pang-estudyante ang IskoCheck para sa PUP Sta. Mesa. Hindi ito opisyal na serbisyo ng PUP.</value></data>
+  <data name="Where the status information comes from"><value>Saan galing ang impormasyon sa status</value></data>
+  <data name="Official statuses are posted by assigned office staff (reps) and IskoCheck admins. Student queue reports and “Was it right?” answers come from students and are shown separately."><value>Ang opisyal na status ay pino-post ng mga itinalagang staff ng opisina (reps) at admin ng IskoCheck. Galing sa mga estudyante ang mga report tungkol sa pila at sagot sa “Tama ba ito?” at hiwalay itong ipinapakita.</value></data>
+  <data name="Each card shows how old its official update is. Posts stop counting after IskoCheck’s time limit. When in doubt, call the office."><value>Ipinapakita sa bawat card kung gaano na katagal ang opisyal na update. Hindi na binibilang ang mga post kapag lumampas na sa time limit ng IskoCheck. Kung hindi sigurado, tawagan ang opisina.</value></data>
+  <data name="What we collect"><value>Mga kinokolekta namin</value></data>
+  <data name="Queue reports: the window, queue level, and time."><value>Mga report sa pila: window, dami ng tao sa pila, at oras.</value></data>
+  <data name="A random device cookie, stored only as a salted hash."><value>Random na device cookie na salted hash lang ang iniimbak.</value></data>
+  <data name="If you sign in with Google, a salted hash of your Google account ID."><value>Kung mag-sign in ka gamit ang Google, salted hash ng Google account ID mo.</value></data>
+  <data name="What we never collect"><value>Mga hindi namin kinokolekta kailanman</value></data>
+  <data name="Your name, email address, photo, or password."><value>Pangalan, email address, litrato, o password mo.</value></data>
+  <data name="Cloudflare Turnstile checks that a real person is reporting; see"><value>Tinitiyak ng Cloudflare Turnstile na totoong tao ang nagre-report; basahin ang</value></data>
+  <data name="Cloudflare’s privacy policy"><value>patakaran sa privacy ng Cloudflare</value></data>
+  <data name="Why we use it"><value>Bakit namin ginagamit ang impormasyong ito</value></data>
+  <data name="We use this information to show the live queue and stop spam or duplicate reports."><value>Ginagamit namin ito para ipakita ang kasalukuyang pila at pigilan ang spam o paulit-ulit na report.</value></data>
+  <data name="How long we keep it"><value>Gaano katagal namin ito itinatago</value></data>
+  <data name="Queue reports, answers, and the scrambled device and Google IDs attached to them are deleted automatically after 3 months. The sign-in cookie lasts up to 30 days, and you can sign out anytime on a window page."><value>Awtomatikong binubura pagkalipas ng 3 buwan ang mga report sa pila, sagot, at scrambled device at Google ID na kaugnay ng mga ito. Tumatagal nang hanggang 30 araw ang sign-in cookie, at puwede kang mag-sign out kahit kailan sa page ng window.</value></data>
+  <data name="Your rights (DPA 2012)"><value>Mga karapatan mo (DPA 2012)</value></data>
+  <data name="Under the Data Privacy Act of 2012 (RA 10173), you may:"><value>Ayon sa Data Privacy Act of 2012 (RA 10173), maaari mong:</value></data>
+  <data name="Be informed;"><value>Malaman kung paano ginagamit ang impormasyon mo;</value></data>
+  <data name="Access your information;"><value>Ma-access ang impormasyon mo;</value></data>
+  <data name="Object to its use;"><value>Tumanggi sa paggamit nito;</value></data>
+  <data name="Request erasure or blocking; and"><value>Humiling na burahin o i-block ito; at</value></data>
+  <data name="File a complaint with the"><value>Magsampa ng reklamo sa</value></data>
+  <data name="National Privacy Commission"><value>National Privacy Commission</value></data>
+  <data name="Contact"><value>Makipag-ugnayan</value></data>
+  <data name="For access, correction, or deletion requests, email"><value>Para sa kahilingan na makita, itama, o burahin ang impormasyon, mag-email sa</value></data>
+  <data name="Please don't post privacy requests publicly."><value>Huwag mag-post ng mga kahilingan tungkol sa privacy sa pampublikong lugar.</value></data>
+</root>

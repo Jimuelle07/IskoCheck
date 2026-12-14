@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="We can’t find that page"><value>Hindi namin mahanap ang pahinang iyan</value></data>
+  <data name="The window or office may have been removed, or the link is mistyped."><value>Maaaring inalis na ang window o opisina, o mali ang pagkaka-type sa link.</value></data>
+  <data name="Too many tries"><value>Masyadong maraming pagsubok</value></data>
+  <data name="Please wait a minute, then try again."><value>Maghintay muna ng isang minuto, saka subukan ulit.</value></data>
+  <data name="That didn’t go through"><value>Hindi natuloy iyon</value></data>
+  <data name="The form may have expired. Go back, reload the page and try again."><value>Maaaring nag-expire na ang form. Bumalik, i-reload ang pahina, at subukan ulit.</value></data>
+  <data name="Something went wrong"><value>May nangyaring mali</value></data>
+  <data name="Please go back to the board and try again."><value>Bumalik sa status board at subukan ulit.</value></data>
+  <data name="Error"><value>Error</value></data>
+  <data name="Back to the board"><value>Bumalik sa status board</value></data>
+</root>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Sign in"><value>Mag-sign in</value></data>
+  <data name="Student account"><value>Account ng estudyante</value></data>
+  <data name="You're signed in"><value>Naka-sign in ka na</value></data>
+  <data name="Your Google account is connected. You can report again today."><value>Nakakonekta na ang Google account mo. Maaari ka nang mag-ulat ulit ngayong araw.</value></data>
+  <data name="Sign in to IskoCheck"><value>Mag-sign in sa IskoCheck</value></data>
+  <data name="Use your Google account to keep reporting queues after your first report of the day."><value>Gamitin ang Google account mo para makapag-ulat pa tungkol sa pila pagkatapos ng una mong ulat ngayong araw.</value></data>
+  <data name="Signed in with Google"><value>Naka-sign in gamit ang Google</value></data>
+  <data name="Continue"><value>Magpatuloy</value></data>
+  <data name="Sign out"><value>Mag-sign out</value></data>
+  <data name="Sign-in is not available right now. You can still make your first report of the day without an account."><value>Hindi available ang pag-sign in sa ngayon. Maaari ka pa ring magbigay ng unang ulat mo ngayong araw kahit walang account.</value></data>
+  <data name="Sign in with Google"><value>Mag-sign in gamit ang Google</value></data>
+  <data name="New to IskoCheck?"><value>Bago ka sa IskoCheck?</value></data>
+  <data name="Create an account with Google"><value>Gumawa ng account gamit ang Google</value></data>
+  <data name="How student accounts work"><value>Paano gumagana ang mga account ng estudyante</value></data>
+  <data name="Your first report each day needs no account."><value>Hindi kailangan ng account sa unang ulat mo bawat araw.</value></data>
+  <data name="Your account is created the first time you continue with Google."><value>Gagawin ang account mo sa unang pagkakataong magpatuloy ka gamit ang Google.</value></data>
+  <data name="We keep only a scrambled ID, never your name or email."><value>Randomized na ID lang ang itinatago namin, hindi ang pangalan o email mo.</value></data>
+  <data name="By signing in, you agree to our"><value>Sa pag-sign in, sumasang-ayon ka sa aming</value></data>
+  <data name="Privacy Notice"><value>Paunawa sa Privacy</value></data>
+</root>

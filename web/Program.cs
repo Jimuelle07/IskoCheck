@@ -57,7 +57,8 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 });
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
+builder.Services.AddControllersWithViews().AddViewLocalization();
 builder.Services.AddSignalR();
 builder.Services.AddOutputCache(options => options.AddPolicy(BroadcastCoalescer.BoardPolicy,
     p => p.Expire(TimeSpan.FromSeconds(60)).Tag(BroadcastCoalescer.BoardTag)));
@@ -257,6 +258,21 @@ app.UseStaticFiles(new StaticFileOptions
             ? "public, max-age=31536000, immutable"
             : "public, max-age=604800";
     }
+});
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new Microsoft.AspNetCore.Localization.RequestCulture("en"),
+    SupportedCultures = [System.Globalization.CultureInfo.GetCultureInfo("en")],
+    SupportedUICultures =
+    [
+        System.Globalization.CultureInfo.GetCultureInfo("en"),
+        System.Globalization.CultureInfo.GetCultureInfo("fil")
+    ],
+    RequestCultureProviders =
+    [
+        new Microsoft.AspNetCore.Localization.CookieRequestCultureProvider(),
+        new Microsoft.AspNetCore.Localization.AcceptLanguageHeaderRequestCultureProvider()
+    ]
 });
 app.UseRouting();
 // On a conditional cache miss, let output caching store the full 200 before emitting a 304.

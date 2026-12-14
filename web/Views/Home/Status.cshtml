@@ -2,20 +2,20 @@
 @{
     var (title, body) = Model switch
     {
-        404 => ("We can’t find that page", "The window or office may have been removed, or the link is mistyped."),
-        429 => ("Too many tries", "Please wait a minute, then try again."),
-        400 => ("That didn’t go through", "The form may have expired. Go back, reload the page and try again."),
-        _ => ("Something went wrong", "Please go back to the board and try again.")
+        404 => (L["We can’t find that page"], L["The window or office may have been removed, or the link is mistyped."]),
+        429 => (L["Too many tries"], L["Please wait a minute, then try again."]),
+        400 => (L["That didn’t go through"], L["The form may have expired. Go back, reload the page and try again."]),
+        _ => (L["Something went wrong"], L["Please go back to the board and try again."])
     };
     ViewData["Title"] = title;
 }
 
 <section class="ic-card status-page">
-    <p class="kicker">Error @Model</p>
+    <p class="kicker">@L["Error"] @Model</p>
     <h1 class="section-title">@title</h1>
     <p>@body</p>
     <a class="btn btn-brand" asp-controller="Board" asp-action="Index">
         <partial name="_Icon" model='"arrow-left"' />
-        Back to the board
+        @L["Back to the board"]
     </a>
 </section>

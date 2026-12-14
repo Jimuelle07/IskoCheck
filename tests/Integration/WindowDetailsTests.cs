@@ -34,7 +34,10 @@ public class WindowDetailsTests(DatabaseFixture db)
         Assert.Contains("Went today: matched", html);
         Assert.Contains("Went today: didn’t match", html);
         Assert.Contains("WentLater", html);
-        Assert.Equal(3, CountOccurrences(html, "name=\"__RequestVerificationToken\""));
+        var mainStart = html.IndexOf("<main", StringComparison.Ordinal);
+        var mainEnd = html.IndexOf("</main>", mainStart, StringComparison.Ordinal);
+        var mainHtml = html[mainStart..mainEnd];
+        Assert.Equal(3, CountOccurrences(mainHtml, "name=\"__RequestVerificationToken\""));
         Assert.DoesNotContain("PostedByUserId", html);
         Assert.DoesNotContain("@test.local", html);
 

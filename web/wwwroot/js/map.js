@@ -1,4 +1,4 @@
-// Campus map: Leaflet pins, office panel, suspension banner, and live refresh.
+// Campus map: MapLibre 3D buildings, office panel, suspension banner, and live refresh.
 
 document.addEventListener("DOMContentLoaded", () => {
     const mapContainer = document.getElementById("campus-map");
@@ -12,6 +12,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const panelClose = document.getElementById("map-panel-close");
     const officeSearch = document.getElementById("map-office-search");
     const officeSearchStatus = document.getElementById("map-office-search-status");
+    const fallbackMessage = document.getElementById("map-fallback-message");
+    const viewToggle = document.getElementById("map-view-toggle");
     if (!mapContainer || !panel || !panelHeading) return;
     const panelBackLabel = panelBack.querySelector(".map-panel__back-label");
     const boardLinkChevron = panelBoardLink.querySelector("svg");
@@ -22,38 +24,114 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
-    const bannerEl = document.getElementById("map-suspension-banner");
     const [south, west, north, east] = mapContainer.dataset.bounds.split(",").map(Number);
-    const bounds = L.latLngBounds([south, west], [north, east]);
-    const map = L.map(mapContainer, { maxBoundsViscosity: 1.0, maxZoom: 19, zoomControl: false });
-    L.control.zoom({
-        zoomInText: document.getElementById("map-zoom-in").innerHTML,
-        zoomOutText: document.getElementById("map-zoom-out").innerHTML
-    }).addTo(map);
-
-    function lockToCampus() {
-        const zoom = map.getBoundsZoom(bounds);
-        map.setMinZoom(zoom);
-        const centre = map.project(bounds.getCenter(), zoom);
-        const size = map.getSize();
-        map.setMaxBounds(L.latLngBounds(
-            map.unproject(centre.add([-size.x, size.y]), zoom),
-            map.unproject(centre.add([size.x, -size.y]), zoom)));
-    }
-    map.fitBounds(bounds);
-    lockToCampus();
-    map.on("resize", lockToCampus);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
-        maxZoom: 19
-    }).addTo(map);
-
+    const latPad = (north - south) * 0.12;
+    const lngPad = (east - west) * 0.12;
+    const maxBounds = [[west - lngPad, south - latPad], [east + lngPad, north + latPad]];
+    const center = [(west + east) / 2, (south + north) / 2];
     const pinClassByState = {
         Open: "map-pin--open", Limited: "map-pin--limited", Closed: "map-pin--closed",
         Unconfirmed: "map-pin--unconfirmed", Suspended: "map-pin--suspended"
     };
     const statePriority = { Suspended: 0, Open: 1, Limited: 2, Closed: 3, Unconfirmed: 4 };
-    const markers = L.layerGroup().addTo(map);
+    const dictionaries = {
+        en: {
+            webglFallback: "The interactive map is unavailable in this browser. Use the office finder and selected-office panel below.",
+            view2d: "2D", view3d: "3D", campusOffice: "Campus office", window: "Window",
+            suspended: "Suspended", noActiveWindows: "No active windows",
+            windowCountNone: "{0} {1} · none serving now", windowCountServing: "{0} {1} · {2} serving now",
+            windowPlural: "windows", windowSingular: "window", officesHere: "{0} offices here",
+            thisLocation: "This location", office: "Office", allOfficesHere: "Back to all {0} offices here",
+            loadingWindows: "Loading office windows…", noPin: "{0} has no map pin yet{1}.",
+            notAvailable: "This office is not available on the map.", officialSuspension: "Official suspension",
+            viewAnnouncement: "View official announcement", officesCount: "{0} offices"
+        },
+        fil: {
+            webglFallback: "Hindi available ang interactive na mapa sa browser na ito. Gamitin ang paghahanap ng opisina at panel ng napiling opisina sa ibaba.",
+            view2d: "2D", view3d: "3D", campusOffice: "Opisina sa campus", window: "Window",
+            suspended: "Suspendido", noActiveWindows: "Walang aktibong window",
+            windowCountNone: "{0} {1} · walang nagse-serve ngayon", windowCountServing: "{0} {1} · {2} ang nagse-serve ngayon",
+            windowPlural: "mga window", windowSingular: "window", officesHere: "{0} opisina rito",
+            thisLocation: "Lokasyong ito", office: "Opisina", allOfficesHere: "Bumalik sa lahat ng {0} opisina rito",
+            loadingWindows: "Naglo-load ng mga window ng opisina…", noPin: "Wala pang map pin ang {0}{1}.",
+            notAvailable: "Hindi available sa mapa ang opisina na ito.", officialSuspension: "Opisyal na suspensyon",
+            viewAnnouncement: "Tingnan ang opisyal na anunsyo", officesCount: "{0} opisina"
+        }
+    };
+    const t = (key, ...values) => {
+        const language = document.documentElement.lang === "fil" ? "fil" : "en";
+        return values.reduce((text, value, index) => text.replaceAll(`{${index}}`, value), dictionaries[language][key] || dictionaries.en[key]);
+    };
+    const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let map = null;
+    let mapFailed = false;
+    let isThreeDimensional = true;
+
+    function showMapFallback() {
+        if (mapFailed) return;
+        mapFailed = true;
+        if (map) {
+            map.remove();
+            map = null;
+        }
+        mapContainer.hidden = true;
+        viewToggle.hidden = true;
+        fallbackMessage.textContent = t("webglFallback");
+        fallbackMessage.hidden = false;
+    }
+
+    if (!window.maplibregl || window.maplibregl.supported?.() === false) {
+        showMapFallback();
+    } else {
+        try {
+            map = new maplibregl.Map({
+                container: mapContainer,
+                style: "https://tiles.openfreemap.org/styles/liberty",
+                center,
+                zoom: 17,
+                pitch: 58,
+                bearing: -20,
+                maxBounds,
+                maxZoom: 20,
+                attributionControl: false,
+                dragRotate: true,
+                pitchWithRotate: true,
+                touchPitch: true
+            });
+            map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+            map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
+            map.once("error", () => showMapFallback());
+            map.on("style.load", () => {
+                const buildings = map.getLayer("building-3d");
+                if (buildings) {
+                    map.setPaintProperty("building-3d", "fill-extrusion-color", "#c9b9a7");
+                    map.setPaintProperty("building-3d", "fill-extrusion-opacity", 0.85);
+                    map.setLayoutProperty("building-3d", "visibility", isThreeDimensional ? "visible" : "none");
+                }
+            });
+        } catch (error) {
+            console.warn("Could not initialize campus map:", error);
+            showMapFallback();
+        }
+    }
+    viewToggle.textContent = t("view2d");
+    viewToggle.setAttribute("aria-pressed", "true");
+    viewToggle.addEventListener("click", () => {
+        if (!map || mapFailed) return;
+        const threeDimensional = viewToggle.getAttribute("aria-pressed") === "true";
+        const pitch = threeDimensional ? 0 : 58;
+        isThreeDimensional = !threeDimensional;
+        viewToggle.setAttribute("aria-pressed", String(isThreeDimensional));
+        viewToggle.textContent = threeDimensional ? t("view3d") : t("view2d");
+        const visibility = threeDimensional ? "none" : "visible";
+        if (map.getLayer("building-3d")) map.setLayoutProperty("building-3d", "visibility", visibility);
+        if (reducedMotion()) map.jumpTo({ pitch });
+        else map.easeTo({ pitch, duration: 600 });
+    });
+
+    const bannerEl = document.getElementById("map-suspension-banner");
+    let mapMarkers = new Set();
+    let initialCameraFitted = false;
     // Panel shows either a building (every office at one pin) or one office's window cards.
     let selectedGroupKey = null;
     let selectedOfficeId = null;
@@ -76,15 +154,25 @@ document.addEventListener("DOMContentLoaded", () => {
         return pinMarkup[state] ?? pinMarkup.Unconfirmed;
     }
 
-    function createPinIcon(state, selected, count = 1) {
+    function createPinElement(state, selected, count = 1, title = t("campusOffice")) {
         const statusClass = pinClassByState[state] ?? "map-pin--unconfirmed";
         const grouped = count > 1 ? `<span class="map-pin__count" aria-hidden="true">${count}</span>` : "";
-        return L.divIcon({
-            className: `map-pin-wrap ${statusClass}${selected ? " map-pin--selected" : ""}`,
-            html: `<span class="map-pin-art">${pinSvg(state)}${grouped}</span>`,
-            iconSize: [44, 48],
-            iconAnchor: [22, 43]
-        });
+        const element = document.createElement("button");
+        element.type = "button";
+        element.className = `map-pin-wrap ${statusClass}${selected ? " map-pin--selected is-selected" : ""}`;
+        element.setAttribute("aria-label", title);
+        element.title = title;
+        element.innerHTML = `<span class="map-pin-art">${pinSvg(state)}${grouped}</span>`;
+        return element;
+    }
+
+    function setMarkerSelected(marker, selected) {
+        marker.element.classList.toggle("map-pin--selected", selected);
+        marker.element.classList.toggle("is-selected", selected);
+    }
+
+    function clearMarkerSelection() {
+        mapMarkers.forEach((marker) => setMarkerSelected(marker, false));
     }
 
     function updatePanelRole() {
@@ -95,7 +183,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function invalidateMap() {
-        requestAnimationFrame(() => map.invalidateSize({ pan: false }));
+        if (map && !mapFailed) requestAnimationFrame(() => map.resize());
     }
     function focusPanelHeading() {
         panelHeading.focus();
@@ -112,9 +200,9 @@ document.addEventListener("DOMContentLoaded", () => {
         selectedGroupKey = null;
         selectedOfficeId = null;
         selectedMarker = null;
-        markers.eachLayer((marker) => marker.setIcon(createPinIcon(marker._mapPinState, false, marker._mapPinCount)));
+        clearMarkerSelection();
         invalidateMap();
-        if (returnFocus) mapContainer.focus();
+        if (returnFocus && !mapFailed) mapContainer.focus();
     }
 
     panelClose.addEventListener("click", () => closePanel());
@@ -133,7 +221,7 @@ document.addEventListener("DOMContentLoaded", () => {
         (Array.isArray(pin.windows) ? pin.windows : []).forEach((windowInfo) => {
             const item = document.createElement("li");
             const title = document.createElement("strong");
-            title.textContent = windowInfo.name || "Window";
+            title.textContent = windowInfo.name || t("window");
             item.appendChild(title);
             const meta = [windowInfo.label || windowInfo.displayState, windowInfo.age].filter(Boolean).join(" · ");
             if (meta) {
@@ -171,19 +259,19 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function officeSummary(office) {
-        if (office.worstState === "Suspended") return "Suspended";
+        if (office.worstState === "Suspended") return t("suspended");
         const windows = Array.isArray(office.windows) ? office.windows : [];
-        if (windows.length === 0) return "No active windows";
+        if (windows.length === 0) return t("noActiveWindows");
         const open = windows.filter((w) => w.displayState === "Open" || w.displayState === "Limited").length;
-        const noun = windows.length === 1 ? "window" : "windows";
-        return open === 0 ? `${windows.length} ${noun} · none serving now` : `${windows.length} ${noun} · ${open} serving now`;
+        const noun = windows.length === 1 ? t("windowSingular") : t("windowPlural");
+        return open === 0 ? t("windowCountNone", windows.length, noun) : t("windowCountServing", windows.length, noun, open);
     }
 
     function renderBuilding(group, focusOfficeId = null) {
         const building = sharedBuilding(group);
-        panelBuilding.textContent = `${group.offices.length} offices here`;
+        panelBuilding.textContent = t("officesHere", group.offices.length);
         panelBuilding.hidden = false;
-        panelHeading.textContent = building || "This location";
+        panelHeading.textContent = building || t("thisLocation");
         panelBack.hidden = true;
         panelBoardLink.hidden = true;
         panelCards.hidden = true;
@@ -204,7 +292,7 @@ document.addEventListener("DOMContentLoaded", () => {
             text.className = "map-panel__office-text";
             const name = document.createElement("span");
             name.className = "map-panel__office-name";
-            name.textContent = office.name || "Office";
+            name.textContent = office.name || t("office");
             const meta = document.createElement("span");
             meta.className = "map-panel__office-meta";
             meta.textContent = officeSummary(office);
@@ -229,18 +317,18 @@ document.addEventListener("DOMContentLoaded", () => {
         const building = sharedBuilding(group) || (typeof pin.building === "string" ? pin.building : "");
         panelBuilding.textContent = building;
         panelBuilding.hidden = !building;
-        panelHeading.textContent = pin.name || "Office";
+        panelHeading.textContent = pin.name || t("office");
         if (officeSearch) officeSearch.value = String(pin.officeId);
         if (officeSearchStatus) officeSearchStatus.textContent = "";
         panelOffices.hidden = true;
         panelOffices.replaceChildren();
         panelBack.hidden = !multiple;
-        panelBackLabel.textContent = multiple ? `All ${group.offices.length} offices here` : "";
+        panelBackLabel.textContent = multiple ? t("allOfficesHere", group.offices.length) : "";
         panelBoardLink.hidden = false;
         panelBoardLink.href = `/?q=${encodeURIComponent(pin.name || "")}`;
         panelCards.hidden = false;
         if (fetchCards) {
-            if (panelCards.childNodes.length === 0) panelCards.textContent = "Loading office windows…";
+            if (panelCards.childNodes.length === 0) panelCards.textContent = t("loadingWindows");
             loadOfficeCards(pin);
         }
     }
@@ -265,12 +353,11 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     function selectGroup(group, marker) {
-        if (selectedMarker && selectedMarker !== marker)
-            selectedMarker.setIcon(createPinIcon(selectedMarker._mapPinState, false, selectedMarker._mapPinCount));
+        if (selectedMarker && selectedMarker !== marker) setMarkerSelected(selectedMarker, false);
         selectedGroupKey = group.key;
         selectedMarker = marker;
         currentGroup = group;
-        marker.setIcon(createPinIcon(marker._mapPinState, true, marker._mapPinCount));
+        if (marker) setMarkerSelected(marker, true);
         panel.hidden = false;
         panel.scrollTop = 0;
         panelCards.replaceChildren();
@@ -296,7 +383,7 @@ document.addEventListener("DOMContentLoaded", () => {
         selectedMarker = null;
         currentGroup = null;
         cardsRequestId++;
-        markers.eachLayer((marker) => marker.setIcon(createPinIcon(marker._mapPinState, false, marker._mapPinCount)));
+        clearMarkerSelection();
         panel.hidden = false;
         panel.scrollTop = 0;
         panelBuilding.textContent = building;
@@ -308,7 +395,7 @@ document.addEventListener("DOMContentLoaded", () => {
         panelCards.hidden = false;
         const message = document.createElement("p");
         message.className = "map-panel__no-pin";
-        message.textContent = `${officeName} has no map pin yet${building ? ` · ${building}` : ""}.`;
+        message.textContent = t("noPin", officeName, building ? ` · ${building}` : "");
         panelCards.replaceChildren(message);
         panelBoardLink.hidden = false;
         panelBoardLink.href = `/?q=${encodeURIComponent(officeName)}`;
@@ -328,7 +415,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         const fragment = document.createDocumentFragment();
         const heading = document.createElement("strong");
-        heading.textContent = `Official suspension${suspension.type ? ` · ${suspension.type}` : ""}`;
+        heading.textContent = `${t("officialSuspension")}${suspension.type ? ` · ${suspension.type}` : ""}`;
         fragment.appendChild(heading);
         if (typeof suspension.title === "string" && suspension.title.trim()) {
             const title = document.createElement("div");
@@ -346,11 +433,41 @@ document.addEventListener("DOMContentLoaded", () => {
             link.href = suspension.sourceUrl;
             link.rel = "noopener noreferrer";
             link.target = "_blank";
-            link.textContent = "View official announcement";
+            link.textContent = t("viewAnnouncement");
             fragment.appendChild(link);
         }
         bannerEl.replaceChildren(fragment);
         bannerEl.hidden = false;
+    }
+
+    function fitInitialCamera(groups) {
+        if (initialCameraFitted || !map || mapFailed) return;
+        const isPhone = window.matchMedia("(max-width: 991.98px)").matches;
+        let fitWest = isPhone ? Infinity : west;
+        let fitSouth = isPhone ? Infinity : south;
+        let fitEast = isPhone ? -Infinity : east;
+        let fitNorth = isPhone ? -Infinity : north;
+        groups.forEach((group) => {
+            fitWest = Math.min(fitWest, group.lng);
+            fitSouth = Math.min(fitSouth, group.lat);
+            fitEast = Math.max(fitEast, group.lng);
+            fitNorth = Math.max(fitNorth, group.lat);
+        });
+        const { width, height } = map.getContainer().getBoundingClientRect();
+        const markerPadding = 28;
+        const edgePadding = isPhone
+            ? Math.min(markerPadding * 2, Math.max(0, Math.floor((Math.min(width, height) - 1) / 4)))
+            : 48;
+        map.fitBounds([[fitWest, fitSouth], [fitEast, fitNorth]], {
+            padding: isPhone
+                ? { top: edgePadding, right: edgePadding, bottom: edgePadding, left: edgePadding }
+                : { top: 48, right: 400, bottom: 48, left: 48 },
+            pitch: isPhone ? 45 : 55,
+            bearing: -20,
+            maxZoom: 18,
+            duration: reducedMotion() ? 0 : 600
+        });
+        initialCameraFitted = true;
     }
 
     function renderPins(pins) {
@@ -372,27 +489,35 @@ document.addEventListener("DOMContentLoaded", () => {
         let activeGroup = null;
         officeGroups = new Map();
         officeMarkers = new Map();
-        markers.clearLayers();
+        mapMarkers.forEach((marker) => marker.remove());
+        mapMarkers.clear();
         groups.forEach((group) => {
             group.offices.forEach((office) => officeGroups.set(Number(office.officeId), group));
             const officeCount = group.offices.length;
-            const officeNames = group.offices.map((pin) => pin.name).filter(Boolean).join(", ") || "Campus office";
-            const accessibleName = officeCount > 1 ? `${officeNames} (${officeCount} offices)` : officeNames;
-            const marker = L.marker([group.lat, group.lng], {
-                icon: createPinIcon(group.state, group.key === selectedGroupKey, officeCount),
-                title: accessibleName,
-                alt: accessibleName
-            }).addTo(markers);
-            marker._mapPinState = group.state;
-            marker._mapPinCount = officeCount;
-            group.offices.forEach((office) => officeMarkers.set(Number(office.officeId), marker));
+            const officeNames = group.offices.map((pin) => pin.name).filter(Boolean).join(", ") || t("campusOffice");
+            const accessibleName = officeCount > 1 ? `${officeNames} (${t("officesCount", officeCount)})` : officeNames;
+            if (!map || mapFailed) {
+                if (group.key === selectedGroupKey) activeGroup = group;
+                return;
+            }
+            const element = createPinElement(group.state, group.key === selectedGroupKey, officeCount, accessibleName);
+            const marker = new maplibregl.Marker({ element, anchor: "bottom" }).setLngLat([group.lng, group.lat]).addTo(map);
+            const markerHandle = {
+                element,
+                remove: () => marker.remove()
+            };
+            group.offices.forEach((office) => officeMarkers.set(Number(office.officeId), markerHandle));
+            mapMarkers.add(markerHandle);
             if (group.key === selectedGroupKey) {
                 activeGroup = group;
-                selectedMarker = marker;
+                selectedMarker = markerHandle;
             }
-            marker.on("click", () => selectGroup(group, marker));
-            marker.getElement().addEventListener("keydown", event => {
-                if (event.key === "Enter" && !event.repeat) selectGroup(group, marker);
+            element.addEventListener("click", () => selectGroup(group, markerHandle));
+            element.addEventListener("keydown", (event) => {
+                if (event.key === "Enter" && !event.repeat) {
+                    event.preventDefault();
+                    selectGroup(group, markerHandle);
+                }
             });
         });
 
@@ -402,13 +527,17 @@ document.addEventListener("DOMContentLoaded", () => {
             officeSearch.value = String(requestedOfficeId);
             const option = officeSearch.selectedOptions[0];
             if (!option || option.value !== String(requestedOfficeId)) {
-                if (officeSearchStatus) officeSearchStatus.textContent = "This office is not available on the map.";
+                if (officeSearchStatus) officeSearchStatus.textContent = t("notAvailable");
             } else {
-                selectSearchedOffice(option);
+                selectSearchedOffice(option, false);
             }
+            fitInitialCamera(groups);
             return;
         }
-        if (selectedGroupKey == null) return;
+        if (selectedGroupKey == null) {
+            fitInitialCamera(groups);
+            return;
+        }
         const activeOffice = activeGroup && selectedOfficeId != null
             ? activeGroup.offices.find((pin) => Number(pin.officeId) === Number(selectedOfficeId)) : null;
         if (!activeGroup || (selectedOfficeId != null && !activeOffice)) {
@@ -425,17 +554,21 @@ document.addEventListener("DOMContentLoaded", () => {
         if (focusedRow && row) row.focus();
     }
 
-    function selectSearchedOffice(option) {
+    function selectSearchedOffice(option, moveCamera = true) {
         if (!option || !option.value) return;
         const officeId = Number(option.value);
         const group = officeGroups.get(officeId);
         const marker = officeMarkers.get(officeId);
-        if (!group || !marker) {
+        if (!group) {
             showUnpinnedOffice(option);
             return;
         }
-        map.setView([group.lat, group.lng], Math.max(map.getZoom(), 17), { animate: false });
-        selectGroup(group, marker);
+        if (moveCamera && map && !mapFailed) {
+            const target = { center: [group.lng, group.lat], zoom: Math.max(map.getZoom(), 17), pitch: map.getPitch() };
+            if (reducedMotion()) map.jumpTo(target);
+            else map.flyTo(target);
+        }
+        selectGroup(group, marker || null);
         if (group.offices.length > 1) {
             const office = group.offices.find((pin) => Number(pin.officeId) === officeId);
             if (office) openOffice(office, group);

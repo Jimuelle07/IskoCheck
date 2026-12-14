@@ -12,7 +12,48 @@
   const empty = document.getElementById('board-search-empty');
   const jump = document.getElementById('board-jump');
   const expand = document.getElementById('board-expand');
+  const filterToggle = document.getElementById('board-filter-toggle');
+  const filterPanel = document.getElementById('board-filter-panel');
+  const filterCount = document.getElementById('board-filter-count');
+  const filterClear = document.getElementById('board-filter-clear');
+  const jumpStatus = document.getElementById('board-jump-status');
   const backToTop = document.querySelector('.back-to-top');
+  const messages = {
+    en: {
+      filters: 'Filters', clear: 'Clear', activeCount: count => `· ${count}`,
+      jumpOption: 'Jump to office…', torHint: 'Shows the Registrar’s Frontline Services and Records Management Section for transcript help. If unsure, check the office details.',
+      enrollmentHint: 'Shows the Registrar’s Admission and Registration Services Section. If unsure, check the office details.',
+      clearanceHint: 'Shows windows named for clearance. If you are unsure which clearance you need, contact the listed office.',
+      idHint: 'No office lists ID issuance on this board. Check the Registrar Frontline Services section or call a listed trunk line.',
+      paymentsHint: 'Shows Fund Management Office’s Cash Receipt Section, where student payments are taken. If unsure, contact the office.',
+      loading: 'Loading windows…', loadError: 'Could not load windows. ', retry: 'Try again',
+      noSearchMatch: query => `No office or window matching "${query}".`,
+      noStatusMatch: 'No offices with this status.',
+      suggestion: office => `Did you mean ${office}?`,
+      expandAll: 'Expand all', collapseAll: 'Collapse all',
+      jumpAnnouncement: office => `Jumped to ${office}.`
+    },
+    fil: {
+      filters: 'Mga filter', clear: 'I-clear', activeCount: count => `· ${count}`,
+      jumpOption: 'Diretso sa opisina…',
+      torHint: 'Ipinapakita ang Frontline Services and Records Management Section ng Registrar para sa transcript. Kung hindi sigurado, tingnan ang detalye ng opisina.',
+      enrollmentHint: 'Ipinapakita ang Admission and Registration Services Section ng Registrar. Kung hindi sigurado, tingnan ang detalye ng opisina.',
+      clearanceHint: 'Ipinapakita ang mga window na may pangalang clearance. Kung hindi sigurado kung aling clearance ang kailangan, kontakin ang opisina.',
+      idHint: 'Walang opisina sa board na naglilista ng pag-isyu ng ID. Tingnan ang Frontline Services ng Registrar o tumawag sa trunk line na nakalista.',
+      paymentsHint: 'Ipinapakita ang Cash Receipt Section ng Fund Management Office, kung saan tinatanggap ang bayad ng estudyante. Kung hindi sigurado, kontakin ang opisina.',
+      loading: 'Naglo-load ng mga window…', loadError: 'Hindi ma-load ang mga window. ', retry: 'Subukan ulit',
+      noSearchMatch: query => `Walang opisina o window na tumutugma sa "${query}".`,
+      noStatusMatch: 'Walang opisina na may ganitong status.',
+      suggestion: office => `Ito ba ang hinahanap mo: ${office}?`,
+      expandAll: 'Palawakin lahat', collapseAll: 'Isara lahat',
+      jumpAnnouncement: office => `Dumiretso sa ${office}.`
+    }
+  };
+  function t(key, ...values) {
+    const language = document.documentElement.lang === 'fil' ? 'fil' : 'en';
+    const message = messages[language][key];
+    return typeof message === 'function' ? message(...values) : message;
+  }
   const officeFragments = new Map();
   const officeQueue = [];
   let officeRequests = 0;
@@ -39,27 +80,27 @@
     tor: {
       offices: ['registrar'],
       windows: ['Frontline Services and Records Management Section'],
-      hint: 'Shows the Registrar’s Frontline Services and Records Management Section for transcript help. If unsure, check the office details.'
+      hintKey: 'torHint'
     },
     enrollment: {
       offices: ['registrar'],
       windows: ['Admission and Registration Services Section'],
-      hint: 'Shows the Registrar’s Admission and Registration Services Section. If unsure, check the office details.'
+      hintKey: 'enrollmentHint'
     },
     clearance: {
       offices: ['registrar'],
       windows: ['clearance'],
-      hint: 'Shows windows named for clearance. If you are unsure which clearance you need, contact the listed office.'
+      hintKey: 'clearanceHint'
     },
     id: {
       offices: ['registrar'],
       windows: ['Frontline Services and Records Management Section'],
-      hint: 'No office lists ID issuance on this board. Check the Registrar Frontline Services section or call a listed trunk line.'
+      hintKey: 'idHint'
     },
     payments: {
       offices: ['fund management office', 'cashier'],
       windows: ['Cash Receipt Section'],
-      hint: 'Shows Fund Management Office’s Cash Receipt Section, where student payments are taken. If unsure, contact the office.'
+      hintKey: 'paymentsHint'
     }
   };
   let activeTask = null;
@@ -152,11 +193,12 @@
   }
 
   function placeJump() {
-    bar.append(jump.parentElement);
+    if (bar && jump?.parentElement) bar.append(jump.parentElement);
   }
 
   function rebuildJumpList() {
-    jump.replaceChildren(new Option('Jump to office…', ''));
+    if (!jump) return;
+    jump.replaceChildren(new Option(t('jumpOption'), ''));
     for (const group of groups) {
       jump.add(new Option(group.element.dataset.office, group.slug));
     }
@@ -254,7 +296,7 @@
       const loading = document.createElement('p');
       loading.className = 'small text-muted';
       loading.setAttribute('role', 'status');
-      loading.textContent = 'Loading windows…';
+      loading.textContent = t('loading');
       group.list.replaceChildren(loading);
     }
     try {
@@ -285,11 +327,11 @@
       group.list.setAttribute('aria-busy', 'false');
       message.className = 'small text-muted';
       message.setAttribute('role', 'status');
-      message.append('Could not load windows. ');
+      message.append(t('loadError'));
       const retry = document.createElement('button');
       retry.type = 'button';
       retry.className = 'toolbar-link';
-      retry.textContent = 'Try again';
+      retry.textContent = t('retry');
       retry.addEventListener('click', () => loadOffice(group));
       message.append(retry);
       group.list.replaceChildren(message);
@@ -347,15 +389,15 @@
     empty.hidden = shown > 0 || !groups.length;
     if (empty.hidden) return;
     const message = state.query
-      ? `No office or window matching "${state.query}".`
-      : 'No offices with this status.';
+      ? t('noSearchMatch', state.query)
+      : t('noStatusMatch');
     empty.append(document.createTextNode(message));
     const closest = closestOffice(tokens.join(' '));
     if (!closest) return;
     const suggestion = document.createElement('button');
     suggestion.type = 'button';
     suggestion.className = 'btn btn-outline-brand';
-    suggestion.textContent = `Did you mean ${closest.element.dataset.office}?`;
+    suggestion.textContent = t('suggestion', closest.element.dataset.office);
     suggestion.addEventListener('click', () => {
       updateFilters(closest.element.dataset.office, '');
       search.focus();
@@ -367,19 +409,32 @@
     const suspended = radios.find(radio => radio.value === 'suspended');
     const showSuspended = state.status === 'suspended' ||
       groups.some(group => group.states.includes('suspended'));
-    suspended.hidden = !showSuspended;
-    suspended.nextElementSibling.hidden = !showSuspended;
-    bar.querySelector('.board-filter-controls').hidden = !groups.length;
-    document.querySelector('.board-secondary-controls').hidden = !groups.length;
-    jump.parentElement.hidden = !groups.length;
-    expand.hidden = !groups.length;
+    if (suspended) {
+      suspended.hidden = !showSuspended;
+      suspended.nextElementSibling.hidden = !showSuspended;
+    }
+    const controls = bar?.querySelector('.board-filter-controls');
+    if (controls) controls.hidden = !groups.length;
+    if (jump?.parentElement) jump.parentElement.hidden = !groups.length;
+    if (filterToggle) filterToggle.hidden = !groups.length;
+    if (expand) expand.hidden = !groups.length;
     const sidebarToggle = document.getElementById('sidebar-board-toggle');
     if (sidebarToggle) sidebarToggle.hidden = !groups.length;
+    if (filterClear) filterClear.hidden = !state.query && !state.status && !activeTask;
+    if (filterCount) {
+      const count = Number(!!activeTask) + Number(!!state.status);
+      filterCount.hidden = count === 0;
+      filterCount.textContent = count ? t('activeCount', count) : '';
+    }
+    const filterLabel = document.getElementById('board-filter-label');
+    if (filterLabel) filterLabel.textContent = t('filters');
+    if (filterClear) filterClear.textContent = t('clear');
   }
 
   function syncExpandLabel() {
+    if (!expand) return;
     const anyCollapsed = groups.some(group => !group.element.hidden && group.list.hidden);
-    expand.textContent = anyCollapsed ? 'Expand all' : 'Collapse all';
+    expand.textContent = t(anyCollapsed ? 'expandAll' : 'collapseAll');
   }
 
   function applyFilters(load = true) {
@@ -399,8 +454,10 @@
       setOfficeExpanded(group, open, false, load);
     }
     renderEmptyMessage(visible.length, tokens);
-    taskHint.textContent = activeTask ? curatedTasks[activeTask].hint : '';
-    taskHint.hidden = !activeTask;
+    if (taskHint) {
+      taskHint.textContent = activeTask ? t(curatedTasks[activeTask].hintKey) : '';
+      taskHint.hidden = !activeTask;
+    }
     syncAvailableControls();
     syncExpandLabel();
   }
@@ -478,9 +535,18 @@
     syncScrollControls();
   }
 
+  function setFilterPanelOpen(open, focus = false) {
+    if (!filterPanel || !filterToggle) return;
+    filterPanel.hidden = !open;
+    filterToggle.setAttribute('aria-expanded', String(open));
+    if (open && focus) {
+      filterPanel.querySelector('.quick-tasks [data-task], .chip-row input:not([hidden])')?.focus();
+    }
+  }
+
   function syncScrollControls() {
-    backToTop.hidden = scrollY <= innerHeight * 1.5;
-    bar.classList.toggle('is-stuck', bar.getBoundingClientRect().top <= 0);
+    if (backToTop) backToTop.hidden = scrollY <= innerHeight * 1.5;
+    if (bar) bar.classList.toggle('is-stuck', bar.getBoundingClientRect().top <= 0);
   }
 
   function handleCardClick(event) {
@@ -502,7 +568,7 @@
     syncExpandLabel();
   }
 
-  async function revealOffice(group) {
+  async function revealOffice(group, announce = false) {
     if (group.element.hidden) updateFilters('', '');
     setOfficeExpanded(group, true, true);
     await loadOffice(group);
@@ -511,12 +577,13 @@
       behavior: reducedMotion.matches ? 'instant' : 'smooth'
     });
     group.toggle.focus({ preventScroll: true });
+    if (announce && jumpStatus) jumpStatus.textContent = t('jumpAnnouncement', group.element.dataset.office);
     syncExpandLabel();
   }
 
   function jumpToOffice() {
     const group = groups.find(item => item.slug === jump.value);
-    if (group) void revealOffice(group);
+    if (group) void revealOffice(group, true);
   }
 
   function revealHashOffice() {
@@ -565,14 +632,38 @@
       syncControls();
       applyFilters();
       syncUrl();
+      setFilterPanelOpen(false);
+      filterToggle?.focus();
     });
   }
+  filterToggle?.addEventListener('click', () => {
+    const open = filterToggle.getAttribute('aria-expanded') !== 'true';
+    setFilterPanelOpen(open, open);
+  });
+  filterClear?.addEventListener('click', () => {
+    clearTimeout(searchDebounce);
+    updateFilters('', '');
+    search?.focus();
+  });
+  document.addEventListener('click', event => {
+    if (filterPanel && !filterPanel.hidden &&
+        !event.target.closest('#board-filter-panel, #board-filter-toggle')) {
+      setFilterPanelOpen(false);
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !filterPanel || filterPanel.hidden) return;
+    setFilterPanelOpen(false);
+    filterToggle?.focus();
+  });
   container.addEventListener('click', handleCardClick);
-  expand.addEventListener('click', toggleAllOffices);
-  jump.addEventListener('change', jumpToOffice);
-  new ResizeObserver(() => {
-    document.documentElement.style.setProperty('--board-bar-height', `${bar.offsetHeight + 12}px`);
-  }).observe(bar);
+  expand?.addEventListener('click', toggleAllOffices);
+  jump?.addEventListener('change', jumpToOffice);
+  if (bar && 'ResizeObserver' in window) {
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--board-bar-height', `${bar.offsetHeight + 12}px`);
+    }).observe(bar);
+  }
   window.addEventListener('scroll', syncScrollControls, { passive: true });
   window.addEventListener('pagehide', () => saveBoardPosition());
   window.addEventListener('pageshow', event => {
@@ -583,20 +674,6 @@
     updateFilters(filters.query, filters.status);
   });
   window.addEventListener('hashchange', revealHashOffice);
-  const legend = document.querySelector('.status-legend');
-  try {
-    const savedLegend = localStorage.getItem('ic-board-legend-open');
-    if (savedLegend !== null) legend.open = savedLegend === 'true';
-  } catch {
-    // The legend remains usable when storage is disabled.
-  }
-  legend.addEventListener('toggle', () => {
-    try {
-      localStorage.setItem('ic-board-legend-open', String(legend.open));
-    } catch {
-      // The legend remains usable when storage is disabled.
-    }
-  });
 
   placeJump();
   indexCards();
