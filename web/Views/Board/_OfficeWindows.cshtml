@@ -17,18 +17,18 @@
         : status.OutsideServiceHours
             ? ("tile-closed", L["Outside hours"].Value, status.ServiceHours)
             : ("tile-state", StatusTextLocalizer.Localize(SL, status.Label), status.ServiceHours);
-    var serving = status.State is DisplayState.Open or DisplayState.Limited;
+    var serving = (status.State is DisplayState.Open or DisplayState.Limited) && !status.OutsideServiceHours;
     <article class="ic-card window-card state-@status.State.ToString().ToLowerInvariant()" data-window-id="@card.WindowId" data-search="@($"{card.WindowName} {card.WindowDescription}")">
         <p class="card-explanation" id="card-explain-@card.WindowId" hidden>@StatusTextLocalizer.Localize(SL, status.Explanation)</p>
         <div class="window-card-body">
             <div class="window-card-header">
                 <h3 class="window-title">
                     <a class="stretched-link" href="/Window/@card.WindowId" aria-describedby="card-explain-@card.WindowId">
+                        <span class="title-name">@card.CardTitleName</span>
                         @if (card.CardTitleNumber is not null)
                         {
-                            <span class="title-number">@card.CardTitleNumber</span><span class="visually-hidden"> – </span>
+                            <span class="visually-hidden"> – </span><span class="title-number">@card.CardTitleNumber</span>
                         }
-                        <span class="title-name">@card.CardTitleName</span>
                         <span class="visually-hidden">, @card.OfficeName, @StatusTextLocalizer.Localize(SL, status.Label)</span>
                     </a>
                     <partial name="_StatusPill" model="status" />
