@@ -3,10 +3,11 @@
 @inject Microsoft.Extensions.Options.IOptions<SiteOptions> Site
 @{
     ViewData["Title"] = $"{Model.Name} · PUP Sta. Mesa";
-    ViewData["Description"] = $"{Model.Name} at PUP Sta. Mesa{(Model.Building is null ? "" : $" ({Model.Building})")}: office hours, location and the live status of its service windows.";
+    ViewData["Description"] = string.Format(L["{0} at PUP Sta. Mesa{1}: office hours, location and the live status of its service windows."].Value,
+        Model.Name, Model.Building is null ? "" : $" ({Model.Building})");
 }
 @section Head {
-    @StructuredData.Office(Site.Value.Origin, Model)
+    @StructuredData.Office(Site.Value.Origin, TagalogUrls.IsTagalogUrl(Context), L["Status board"].Value, Model)
 }
 
 <div class="office-page">

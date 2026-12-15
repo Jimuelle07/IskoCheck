@@ -1,4 +1,5 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer L
+@using IskoCheck.Web.Services
 @model BoardViewModel
 
 @if (Model.Banner is { } banner)
@@ -35,7 +36,8 @@ else
         var count = office.Windows.Count;
         var slug = office.Slug;
         var officeHours = office.Windows.Select(card => card.OfficeHours).FirstOrDefault(hours => hours is not null);
-        <section class="office-group" id="office-@slug" aria-label="@office.Name" data-office="@office.Name" data-kind="@office.Kind" data-slug="@slug" data-window-names="@string.Join(" ", office.Windows.Select(card => card.WindowName))" data-office-url="@Url.Action("Office", "Board", new { id = office.Id })" data-search="@office.Building @string.Join(" ", office.Windows.Select(card => $"{card.WindowName} {card.WindowDescription}"))" data-states="@string.Join(" ", office.StateCounts.Select(state => state.CssName))">
+        var openDays = officeHours is null ? null : OfficeHours.OpenDays(officeHours);
+        <section class="office-group" id="office-@slug" aria-label="@office.Name" data-office="@office.Name" data-kind="@office.Kind" data-slug="@slug" data-window-names="@string.Join(" ", office.Windows.Select(card => card.WindowName))" data-office-url="@Url.Action("Office", "Board", new { id = office.Id })" data-search="@office.Building @string.Join(" ", office.Windows.Select(card => $"{card.WindowName} {card.WindowDescription}"))" data-states="@string.Join(" ", office.StateCounts.Select(state => state.CssName))" data-hours="@officeHours" data-open-days="@openDays">
             <div class="office-head">
                 <h2>
                     <a class="office-toggle" href="@Url.Action("OfficePage", "Board", new { id = office.Id })" aria-expanded="false" aria-controls="office-@slug-windows">
@@ -53,10 +55,6 @@ else
                         @if (office.Building is { } building)
                         {
                             <span class="office-location"><partial name="_Icon" model='"map-pin"' />@building</span>
-                        }
-                        @if (officeHours is not null)
-                        {
-                            <span class="office-hours"><span class="visually-hidden">@L["Office hours: "]</span>@officeHours</span>
                         }
                         <span class="office-info">
                         <span class="office-count">@L[count == 1 ? "{0} window" : "{0} windows", count]</span>

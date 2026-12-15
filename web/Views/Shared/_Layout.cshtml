@@ -40,8 +40,14 @@
     }
     else
     {
-        var canonicalUrl = Site.Value.Origin + canonicalPath;
+        var tagalogUrl = IskoCheck.Web.Services.TagalogUrls.IsTagalogUrl(Context);
+        var englishPageUrl = Site.Value.Origin + canonicalPath;
+        var tagalogPageUrl = Site.Value.Origin + IskoCheck.Web.Services.TagalogUrls.PathFor(canonicalPath);
+        var canonicalUrl = tagalogUrl ? tagalogPageUrl : englishPageUrl;
         <link rel="canonical" href="@canonicalUrl" />
+        <link rel="alternate" hreflang="en" href="@englishPageUrl" />
+        <link rel="alternate" hreflang="tl" href="@tagalogPageUrl" />
+        <link rel="alternate" hreflang="x-default" href="@englishPageUrl" />
         if (description is not null)
         {
             <meta name="description" content="@description" />
@@ -49,7 +55,8 @@
         }
         <meta property="og:site_name" content="IskoCheck" />
         <meta property="og:type" content="website" />
-        <meta property="og:locale" content="en_PH" />
+        <meta property="og:locale" content="@(tagalogUrl ? "tl_PH" : "en_PH")" />
+        <meta property="og:locale:alternate" content="@(tagalogUrl ? "en_PH" : "tl_PH")" />
         <meta property="og:title" content="@pageTitle" />
         <meta property="og:url" content="@canonicalUrl" />
         <meta property="og:image" content="@(Site.Value.Origin)/img/og-image.png" />

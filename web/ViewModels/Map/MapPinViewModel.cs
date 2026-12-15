@@ -6,6 +6,11 @@ public class MapPinViewModel
     public int OfficeId { get; init; }
     public string Name { get; init; } = string.Empty;
     public string? Building { get; init; }
+
+    /// <summary>Office hours text, and the days it serves as space-separated DayOfWeek numbers (null if unparseable).</summary>
+    public string Hours { get; init; } = string.Empty;
+    public string? OpenDays { get; init; }
+
     public decimal Lat { get; init; }
     public decimal Lng { get; init; }
 

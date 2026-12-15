@@ -62,7 +62,7 @@ public class BoardCardsTests(DatabaseFixture db)
     }
 
     [Fact]
-    public async Task Office_headers_show_custom_or_default_hours_and_window_cards_hide_contact_numbers()
+    public async Task Offices_carry_custom_or_default_hours_for_the_notification_and_window_cards_hide_hours_and_contact_numbers()
     {
         int ownId, defaultId;
         string ownName, defaultName, defaultHours;
@@ -90,10 +90,14 @@ public class BoardCardsTests(DatabaseFixture db)
         var ownCards = WebUtility.HtmlDecode(await client.GetStringAsync($"/Board/Office/{ownId}"));
         Assert.DoesNotContain("(02) 5335-1787 · Local 6287", ownCards);
         Assert.DoesNotContain("Contact number:", ownCards);
+        Assert.DoesNotContain("9:00 AM", ownCards);
 
         var boardCards = WebUtility.HtmlDecode(await client.GetStringAsync("/Board/Cards"));
-        Assert.Contains("Wed–Sat, 9:00 AM–3:00 PM", OfficeSection(boardCards, ownName));
-        Assert.Contains(defaultHours, OfficeSection(boardCards, defaultName));
+        var ownSection = OfficeSection(boardCards, ownName);
+        Assert.Contains("data-hours=\"Wed–Sat, 9:00 AM–3:00 PM\"", ownSection);
+        Assert.Contains("data-open-days=\"3 4 5 6\"", ownSection);
+        Assert.DoesNotContain("class=\"office-hours\"", ownSection);
+        Assert.Contains($"data-hours=\"{defaultHours}\"", OfficeSection(boardCards, defaultName));
     }
 
     private static string OfficeSection(string html, string officeName)

@@ -25,7 +25,7 @@ public class SeoUnitTests
     [Fact]
     public void StructuredDataOffice_EscapesScriptClosingTags()
     {
-        var html = StructuredData.Office("https://iskocheck.onrender.com", new OfficePageViewModel
+        var html = StructuredData.Office("https://iskocheck.onrender.com", tagalog: false, "Status board", new OfficePageViewModel
         {
             Id = 1,
             Name = "</script><script>alert(1)</script>",

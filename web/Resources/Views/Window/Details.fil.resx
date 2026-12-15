@@ -40,4 +40,6 @@
   <data name="New here? Create an account"><value>Bago rito? Gumawa ng account</value></data>
   <data name="Reports are paused."><value>Sarado muna ang pag-report.</value></data>
   <data name="An official suspension is in effect, so queue reports are closed until it ends."><value>May opisyal na suspensyon, kaya sarado ang pag-report ng pila hanggang matapos ito.</value></data>
+  <data name="Live status of {0} at {1}, PUP Sta. Mesa: the office's latest posted status and recent student queue reports."><value>Live na status ng {0} sa {1}, PUP Sta. Mesa: ang pinakabagong status na ipinost ng opisina at mga bagong queue report ng mga estudyante.</value></data>
+  <data name="Status board"><value>Lagay ng mga opisina</value></data>
 </root>
