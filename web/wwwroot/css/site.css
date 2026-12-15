@@ -409,6 +409,11 @@ body {
   text-align: center;
 }
 
+.live-updates-status-bar {
+  background: var(--ic-surface);
+  border-bottom: 1px solid var(--ic-border);
+}
+
 .live-updates-status[hidden] {
   display: none;
 }

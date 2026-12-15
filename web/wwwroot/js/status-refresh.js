@@ -22,8 +22,14 @@ window.iskoStatusRefresh = function (update, eventDelay = () => 1000, options = 
   connectionStatus.className = 'live-updates-status';
   connectionStatus.setAttribute('role', 'status');
   connectionStatus.textContent = refreshText('paused');
-  const statusHost = document.querySelector('.app-header') || document.querySelector('.app-main');
-  if (statusHost) statusHost.append(connectionStatus);
+  // A strip under the phone header, outside its one-row flex layout; without that header, the top of main.
+  const header = document.querySelector('.app-header');
+  if (header) {
+    connectionStatus.classList.add('live-updates-status-bar', 'd-lg-none');
+    header.after(connectionStatus);
+  } else {
+    document.querySelector('.app-main')?.append(connectionStatus);
+  }
 
   async function refresh() {
     if (inFlight) {
