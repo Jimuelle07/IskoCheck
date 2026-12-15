@@ -162,11 +162,8 @@
   let hideTimer = null;
   let opener = null;
 
-  // Offices keep Manila time whatever the visitor's own time zone.
-  function manilaWeekday() {
-    const name = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', weekday: 'short' }).format(new Date());
-    return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(name);
-  }
+  // Offices keep Manila time (UTC+8, no daylight saving) whatever the visitor's own time zone.
+  const manilaWeekday = () => new Date(Date.now() + 8 * 3600000).getUTCDay();
 
   function element(tag, className, text) {
     const node = document.createElement(tag);

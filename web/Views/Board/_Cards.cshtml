@@ -56,10 +56,6 @@ else
                         {
                             <span class="office-location"><partial name="_Icon" model='"map-pin"' />@building</span>
                         }
-                        @if (officeHours is not null)
-                        {
-                            <span class="office-hours"><span class="visually-hidden">@L["Office hours: "]</span>@officeHours</span>
-                        }
                         <span class="office-info">
                         <span class="office-count">@L[count == 1 ? "{0} window" : "{0} windows", count]</span>
                         <span class="office-summary">
