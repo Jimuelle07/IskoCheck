@@ -159,7 +159,7 @@ Runtime secrets live only in Render environment variables: the pooled Neon conne
 
 The Vercel proxy has no configuration in the repository and no push-triggered deploys; `iskocheck.vercel.app` keeps serving its last deployment. To change or redeploy it, recreate a folder with the `vercel.json` in §7 step 5 and run `npx vercel --prod` from it.
 
-**Search engines.** `/robots.txt`, `/sitemap.xml` and `/llms.txt` come from `SeoController`. Google Search Console owns the URL-prefix property `https://iskocheck.onrender.com/` through `web/wwwroot/googled375f4e9cf93f1b4.html`; deleting or editing that file unverifies it. `web/wwwroot/bcfbb88638c664af64006467b5eec264.txt` is the IndexNow key (public by design) for Bing, Yandex and other IndexNow engines. After a release that adds or renames public pages, resubmit `sitemap.xml` in Search Console and post the sitemap URLs to IndexNow:
+**Search engines.** `/robots.txt`, `/sitemap.xml` and `/llms.txt` come from `SeoController`. The sitemap lists every public page twice: in English and in Tagalog under `/tl`. Google Search Console owns the URL-prefix property `https://iskocheck.onrender.com/` through `web/wwwroot/googled375f4e9cf93f1b4.html`; deleting or editing that file unverifies it. `web/wwwroot/bcfbb88638c664af64006467b5eec264.txt` is the IndexNow key (public by design) for Bing, Yandex and other IndexNow engines. After a release that adds or renames public pages, resubmit `sitemap.xml` in Search Console and post the sitemap URLs to IndexNow:
 
 ```bash
 curl -s https://iskocheck.onrender.com/sitemap.xml | grep -o '<loc>[^<]*' | sed 's/<loc>//' \

@@ -14,4 +14,5 @@
   <data name="Contact number"><value>Numero ng telepono</value></data>
   <data name="Show on campus map"><value>Ipakita sa mapa ng campus</value></data>
   <data name="Service windows"><value>Mga service window</value></data>
+  <data name="{0} at PUP Sta. Mesa{1}: office hours, location and the live status of its service windows."><value>{0} sa PUP Sta. Mesa{1}: oras ng opisina, lokasyon at live na status ng mga service window nito.</value></data>
 </root>
