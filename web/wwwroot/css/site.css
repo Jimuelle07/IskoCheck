@@ -1622,6 +1622,7 @@ body {
   display: block;
   height: 100%;
   background: linear-gradient(90deg, var(--ic-maroon), #b3263f 70%, var(--ic-gold));
+  opacity: .75;
   transform: scaleX(0);
   transform-origin: left center;
   animation: hours-timer-fill var(--hours-timer-ms, 8000ms) linear forwards;
