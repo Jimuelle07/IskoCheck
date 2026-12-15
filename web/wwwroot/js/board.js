@@ -561,7 +561,10 @@
     const toggle = event.target.closest('.office-toggle');
     if (toggle) {
       const group = groups.find(item => item.toggle === toggle);
-      setOfficeExpanded(group, group.list.hidden, true);
+      const open = group.list.hidden;
+      setOfficeExpanded(group, open, true);
+      if (open) showOfficeHours(group);
+      else window.iskoHoursToast?.hide(group.slug);
       syncExpandLabel();
     }
     const link = event.target.closest('.window-card a');
@@ -591,7 +594,14 @@
 
   function jumpToOffice() {
     const group = groups.find(item => item.slug === jump.value);
-    if (group) void revealOffice(group, true);
+    if (!group) return;
+    void revealOffice(group, true);
+    showOfficeHours(group);
+  }
+
+  function showOfficeHours(group) {
+    const data = group.element.dataset;
+    window.iskoHoursToast?.show({ key: group.slug, office: data.office, hours: data.hours, openDays: data.openDays });
   }
 
   function revealHashOffice() {

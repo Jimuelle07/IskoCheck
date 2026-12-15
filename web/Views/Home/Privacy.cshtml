@@ -1,15 +1,13 @@
+@using IskoCheck.Web.Services
+@inject Microsoft.Extensions.Options.IOptions<SiteOptions> Site
 @{
-    ViewData["Title"] = L["Privacy Notice"];
-    ViewData["Description"] = IskoCheck.Web.Services.SeoPages.PrivacyDescription;
+    ViewData["Title"] = L["Privacy Notice and team"];
+    var names = ProjectTeam.Members.Select(m => m.Name).ToList();
+    var teamNames = $"{string.Join(", ", names.SkipLast(1))} {L["and"].Value} {names[^1]}";
+    ViewData["Description"] = string.Format(L["What IskoCheck collects and why, and the PUP student team behind it: {0}."].Value, teamNames);
 }
-@functions {
-    private static readonly (string Name, string Role, string LinkedIn, string GitHub, string Photo)[] Team =
-    [
-        ("Jimuelle Patron", "Project Lead and QA Engineer", "https://www.linkedin.com/in/jimuelle-patron-686454385/", "Jimuelle07", "jimuelle"),
-        ("Samantha Nicole Angeles", "Board Manager and Software Developer", "https://www.linkedin.com/in/samantha-nicole-angeles-8b805a38a/", "SamNDAngeles", "samantha"),
-        ("Yancy Allen Tiburcio", "Data and Software Developer", "https://www.linkedin.com/in/yancy-allen-tiburcio-754155404/", "yncyyalln", "yancy"),
-        ("Tyrone Louis Teemer", "Software Developer and Quality Assurance", "https://www.linkedin.com/in/tyrone-louis-teemer-809383421/", "DiceTL", "tyrone")
-    ];
+@section Head {
+    @StructuredData.Privacy(Site.Value.Origin, TagalogUrls.IsTagalogUrl(Context))
 }
 
 <article class="privacy-page" aria-labelledby="privacy-heading">
@@ -94,7 +92,7 @@
             <div class="privacy-body">
                 <p>@L["For access, correction, or deletion requests, message a team member on LinkedIn."]</p>
                 <ul class="privacy-team">
-                    @foreach (var (name, role, linkedIn, gitHub, photo) in Team)
+                    @foreach (var (name, role, linkedIn, gitHub, photo) in ProjectTeam.Members)
                     {
                         <li>
                             <img class="privacy-team-photo" src="~/img/team/@(photo).webp" asp-append-version="true" alt="" width="48" height="48" loading="lazy" decoding="async" draggable="false" />

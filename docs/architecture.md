@@ -122,12 +122,14 @@ The references are the [EF Core MVC product catalog lab](guides/ef-core-mvc-sql-
 4. `UseHttpsRedirection`.
 5. Brotli/Gzip response compression, excluding `/hubs/status`; HTML compression is acceptable because antiforgery request tokens are re-randomized per response.
 6. `UseStaticFiles` for `wwwroot` — versioned assets cache immutably for one year; unversioned assets cache for one week.
-7. `UseRouting`.
-8. Conditional-GET middleware scoped to `/Board/Cards` and `/Board/Office/{id}`, then `UseOutputCache`. On a conditional cache miss, the middleware lets output caching store the full response before converting a matching ETag to 304; cache hits handle validators directly.
-9. `DeviceIdMiddleware` — before the rate limiter so `public-post` has an `ic_did` partition key on a first-visit POST.
-10. `UseRateLimiter`: fixed window, 30 public POSTs per minute per device.
-11. `UseAuthentication`, then `UseAuthorization`.
-12. Area/default controller routes and `/hubs/status` endpoint mapping.
+7. `TagalogUrls.Rewrite`: `/tl`, `/tl/Map`, `/tl/Privacy`, `/tl/Office/{id}` and `/tl/Window/{id}` drop the prefix, render in Tagalog with their own canonical URL and `hreflang` links, and set the culture cookie so live fragments and later pages stay in Tagalog. Any other `/tl` path is a 404.
+8. `UseRequestLocalization`: a `/tl` URL first, then the culture cookie, then `Accept-Language`.
+9. `UseRouting`.
+10. Conditional-GET middleware scoped to `/Board/Cards` and `/Board/Office/{id}`, then `UseOutputCache`. On a conditional cache miss, the middleware lets output caching store the full response before converting a matching ETag to 304; cache hits handle validators directly.
+11. `DeviceIdMiddleware` — before the rate limiter so `public-post` has an `ic_did` partition key on a first-visit POST.
+12. `UseRateLimiter`: fixed window, 30 public POSTs per minute per device.
+13. `UseAuthentication`, then `UseAuthorization`.
+14. Area/default controller routes and `/hubs/status` endpoint mapping.
 
 Before serving requests, Development runs `Database.MigrateAsync()`. All non-Testing environments run `DbSeeder`; the test fixture owns test seeding. In production, the container entrypoint runs the EF migration bundle when `MIGRATIONS_CONNECTION` is set, then starts the app. Identity data-protection keys persist in PostgreSQL so authentication cookies survive container restarts.
 

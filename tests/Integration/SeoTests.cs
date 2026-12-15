@@ -40,6 +40,70 @@ public class SeoTests(DatabaseFixture db)
         Assert.Contains($"{Origin}/Office/{officeId}", locs);
         Assert.Contains($"{Origin}/Window/{windowId}", locs);
         Assert.DoesNotContain($"{Origin}/Office/{inactiveOfficeId}", locs);
+        Assert.Contains($"{Origin}/tl", locs);
+        Assert.Contains($"{Origin}/tl/Privacy", locs);
+        Assert.Contains($"{Origin}/tl/Office/{officeId}", locs);
+        Assert.Contains($"{Origin}/tl/Window/{windowId}", locs);
+        Assert.DoesNotContain($"{Origin}/tl/Office/{inactiveOfficeId}", locs);
+    }
+
+    [Fact]
+    public async Task TagalogOfficePage_IsTagalogWithItsOwnCanonicalAndHreflang()
+    {
+        var (officeId, _, _) = await CreateOfficeWithWindowAsync(isActive: true);
+
+        var response = await db.NewClient().GetAsync($"/tl/Office/{officeId}");
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("<html lang=\"fil\">", html);
+        Assert.Contains($"<link rel=\"canonical\" href=\"{Origin}/tl/Office/{officeId}\" />", html);
+        Assert.Contains($"<link rel=\"alternate\" hreflang=\"en\" href=\"{Origin}/Office/{officeId}\" />", html);
+        Assert.Contains($"<link rel=\"alternate\" hreflang=\"tl\" href=\"{Origin}/tl/Office/{officeId}\" />", html);
+        Assert.Contains($"<link rel=\"alternate\" hreflang=\"x-default\" href=\"{Origin}/Office/{officeId}\" />", html);
+        Assert.Contains("sa PUP Sta. Mesa (Main): oras ng opisina", html);
+        Assert.Contains($"\"item\":\"{Origin}/tl/Office/{officeId}\"", html);
+        Assert.Contains($"\"item\":\"{Origin}/tl\"", html);
+        Assert.DoesNotContain("name=\"robots\"", html);
+    }
+
+    [Fact]
+    public async Task TagalogUrl_KeepsLaterUnprefixedPagesInTagalog()
+    {
+        var client = db.NewClient();
+
+        var board = await client.GetStringAsync("/tl");
+        var map = await client.GetStringAsync("/Map");
+
+        Assert.Contains($"<link rel=\"canonical\" href=\"{Origin}/tl\" />", board);
+        Assert.Contains("<html lang=\"fil\">", map);
+        Assert.Contains($"<link rel=\"canonical\" href=\"{Origin}/Map\" />", map);
+    }
+
+    [Theory]
+    [InlineData("/tl/Account/Login")]
+    [InlineData("/tl/Office/abc")]
+    [InlineData("/tl/Window/1/StudentReport")]
+    [InlineData("/tl/tl")]
+    public async Task TagalogPrefix_ServesOnlyIndexablePages(string path)
+    {
+        var response = await db.NewClient().GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task PrivacyPage_NamesTheTeamInDescriptionAndStructuredData()
+    {
+        var english = await db.NewClient().GetStringAsync("/Privacy");
+        var tagalog = await db.NewClient().GetStringAsync("/tl/Privacy");
+
+        Assert.Contains("Yancy Allen Tiburcio and Tyrone Louis Teemer.\" />", english);
+        Assert.Contains("\"@type\":\"Person\",\"name\":\"Jimuelle Patron\"", english);
+        Assert.Contains($"\"url\":\"{Origin}/Privacy\"", english);
+        Assert.Contains("<title>Paunawa sa Privacy at team - IskoCheck</title>", tagalog);
+        Assert.Contains("Yancy Allen Tiburcio at Tyrone Louis Teemer.\" />", tagalog);
+        Assert.Contains($"\"url\":\"{Origin}/tl/Privacy\"", tagalog);
     }
 
     [Fact]
@@ -106,6 +170,8 @@ public class SeoTests(DatabaseFixture db)
         Assert.Contains($">{WebUtility.HtmlEncode(officeName)}</h1>", html);
         Assert.Contains($"href=\"/Window/{windowId}\"", html);
         Assert.Contains($"rel=\"canonical\" href=\"{Origin}/Office/{officeId}\"", html);
+        Assert.Contains($"<link rel=\"alternate\" hreflang=\"tl\" href=\"{Origin}/tl/Office/{officeId}\" />", html);
+        Assert.Contains("<html lang=\"en\">", html);
         Assert.Contains("\"@type\":\"BreadcrumbList\"", html);
         Assert.Contains($"href=\"/Map?office={officeId}\"", html);
 
@@ -147,7 +213,7 @@ public class SeoTests(DatabaseFixture db)
     }
 
     [Theory]
-    [InlineData("/Privacy", "<title>Privacy Notice - IskoCheck</title>")]
+    [InlineData("/Privacy", "<title>Privacy Notice and team - IskoCheck</title>")]
     [InlineData("/Map", "<title>PUP Sta. Mesa campus map - IskoCheck</title>")]
     [InlineData("/Window/2147483647", "<title>We can&#x2019;t find that page - IskoCheck</title>")]
     public async Task LocalizedTitles_RenderTheirText(string path, string expectedTitle)

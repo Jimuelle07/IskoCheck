@@ -53,9 +53,11 @@ public class SeoController(AppDbContext db, IOptions<SiteOptions> site) : Contro
 
         XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
         // No lastmod/changefreq/priority: statuses change constantly and Google ignores the latter two.
-        var locations = new[] { $"{origin}/", $"{origin}/Map", $"{origin}/Privacy" }
-            .Concat(officeIds.Select(id => $"{origin}/Office/{id}"))
-            .Concat(windowIds.Select(id => $"{origin}/Window/{id}"));
+        // Each page is listed in English and under /tl in Tagalog; the pages carry the hreflang links.
+        var locations = new[] { "/", "/Map", "/Privacy" }
+            .Concat(officeIds.Select(id => $"/Office/{id}"))
+            .Concat(windowIds.Select(id => $"/Window/{id}"))
+            .SelectMany(path => new[] { origin + path, origin + TagalogUrls.PathFor(path) });
         var urlset = new XElement(ns + "urlset",
             locations.Select(loc => new XElement(ns + "url", new XElement(ns + "loc", loc))));
 
@@ -81,7 +83,8 @@ public class SeoController(AppDbContext db, IOptions<SiteOptions> site) : Contro
             .Append("## Pages\n\n")
             .Append($"- [Status board]({origin}/): every office and service window with its current status\n")
             .Append($"- [Campus map]({origin}/Map): offices on a campus map, coloured by status\n")
-            .Append($"- [Privacy notice]({origin}/Privacy): data IskoCheck collects and the team behind it\n\n");
+            .Append($"- [Privacy notice]({origin}/Privacy): data IskoCheck collects and the team behind it\n")
+            .Append($"- [Status board in Tagalog]({origin}/tl): each page above and every office and window page also has a Tagalog version under /tl\n\n");
 
         if (offices.Count > 0)
         {

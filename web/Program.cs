@@ -275,6 +275,7 @@ app.UseStaticFiles(new StaticFileOptions
             : "public, max-age=604800";
     }
 });
+app.Use(TagalogUrls.Rewrite);
 app.UseRequestLocalization(new RequestLocalizationOptions
 {
     DefaultRequestCulture = new Microsoft.AspNetCore.Localization.RequestCulture("en"),
@@ -286,6 +287,8 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     ],
     RequestCultureProviders =
     [
+        new Microsoft.AspNetCore.Localization.CustomRequestCultureProvider(context => Task.FromResult(
+            TagalogUrls.IsTagalogUrl(context) ? new Microsoft.AspNetCore.Localization.ProviderCultureResult("en", "fil") : null)),
         new Microsoft.AspNetCore.Localization.CookieRequestCultureProvider(),
         new Microsoft.AspNetCore.Localization.AcceptLanguageHeaderRequestCultureProvider()
     ]

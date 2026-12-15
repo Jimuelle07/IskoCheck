@@ -8,7 +8,8 @@ namespace IskoCheck.Web.Services;
 // schema.org JSON-LD for the public pages.
 public static class StructuredData
 {
-    public static IHtmlContent Board(string origin, IEnumerable<(int Id, string Name)> offices)
+    // tagalog: the page is served under /tl, so its own links point at the /tl versions.
+    public static IHtmlContent Board(string origin, bool tagalog, IEnumerable<(int Id, string Name)> offices)
     {
         var items = new JsonArray();
         var position = 1;
@@ -19,7 +20,7 @@ public static class StructuredData
                 ["@type"] = "ListItem",
                 ["position"] = position++,
                 ["name"] = name,
-                ["url"] = $"{origin}/Office/{id}"
+                ["url"] = PageUrl(origin, tagalog, $"/Office/{id}")
             });
         }
 
@@ -32,7 +33,8 @@ public static class StructuredData
                 ["url"] = origin + "/",
                 ["inLanguage"] = new JsonArray("en", "fil"),
                 ["description"] = SeoPages.BoardDescription,
-                ["about"] = University()
+                ["about"] = University(),
+                ["creator"] = new JsonObject { ["@id"] = TeamId(origin) }
             },
             new JsonObject
             {
@@ -42,9 +44,9 @@ public static class StructuredData
             }));
     }
 
-    public static IHtmlContent Office(string origin, OfficePageViewModel office)
+    public static IHtmlContent Office(string origin, bool tagalog, string boardName, OfficePageViewModel office)
     {
-        var url = $"{origin}/Office/{office.Id}";
+        var url = PageUrl(origin, tagalog, $"/Office/{office.Id}");
         var location = new JsonObject
         {
             ["@type"] = "Place",
@@ -73,14 +75,47 @@ public static class StructuredData
 
         return Script(new JsonArray(
             organization,
-            Breadcrumbs(Crumb(1, "Status board", origin + "/"), Crumb(2, office.Name, url))));
+            Breadcrumbs(Crumb(1, boardName, PageUrl(origin, tagalog, "/")), Crumb(2, office.Name, url))));
     }
 
-    public static IHtmlContent Window(string origin, WindowDetailsViewModel window) =>
+    public static IHtmlContent Window(string origin, bool tagalog, string boardName, WindowDetailsViewModel window) =>
         Script(new JsonArray(Breadcrumbs(
-            Crumb(1, "Status board", origin + "/"),
-            Crumb(2, window.OfficeName, $"{origin}/Office/{window.OfficeId}"),
-            Crumb(3, window.WindowName, $"{origin}/Window/{window.WindowId}"))));
+            Crumb(1, boardName, PageUrl(origin, tagalog, "/")),
+            Crumb(2, window.OfficeName, PageUrl(origin, tagalog, $"/Office/{window.OfficeId}")),
+            Crumb(3, window.WindowName, PageUrl(origin, tagalog, $"/Window/{window.WindowId}")))));
+
+    // The student team behind IskoCheck, so searches for the project or its members find the privacy page.
+    public static IHtmlContent Privacy(string origin, bool tagalog)
+    {
+        var members = new JsonArray();
+        foreach (var member in ProjectTeam.Members)
+        {
+            members.Add(new JsonObject
+            {
+                ["@type"] = "Person",
+                ["name"] = member.Name,
+                ["jobTitle"] = member.Role,
+                ["image"] = $"{origin}/img/team/{member.Photo}.webp",
+                ["sameAs"] = new JsonArray(member.LinkedIn, $"https://github.com/{member.GitHub}"),
+                ["affiliation"] = University()
+            });
+        }
+
+        return Script(new JsonArray(new JsonObject
+        {
+            ["@type"] = "Organization",
+            ["@id"] = TeamId(origin),
+            ["name"] = "IskoCheck team",
+            ["description"] = "Student team at the Polytechnic University of the Philippines Sta. Mesa that builds and runs IskoCheck.",
+            ["url"] = PageUrl(origin, tagalog, "/Privacy"),
+            ["member"] = members
+        }));
+    }
+
+    private static string PageUrl(string origin, bool tagalog, string path) =>
+        origin + (tagalog ? TagalogUrls.PathFor(path) : path);
+
+    private static string TeamId(string origin) => origin + "/Privacy#team";
 
     // Default ToJsonString() uses JavaScriptEncoder.Default, which escapes <, > and &,
     // so admin-entered names cannot close the script element.

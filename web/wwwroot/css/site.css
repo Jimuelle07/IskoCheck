@@ -1543,6 +1543,83 @@ body {
   }
 }
 
+/* Office hours notification: bottom-right everywhere (phones too, clear of a top suspension notice). */
+.ic-toast.hours-toast {
+  z-index: 1069;
+  animation: none;
+}
+
+.ic-toast.hours-toast.is-entering {
+  animation: ic-toast-in 220ms var(--ic-ease) both;
+}
+
+.hours-today {
+  letter-spacing: .04em;
+}
+
+.hours-today.is-open {
+  color: #1f6a3c;
+}
+
+.hours-today.is-closed {
+  color: #9b1c2c;
+}
+
+.hours-week {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: .25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hours-day {
+  display: grid;
+  place-items: center;
+  min-height: 2.25rem;
+  border: 1px solid transparent;
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .02em;
+}
+
+.hours-day.is-open {
+  border-color: #bfdcc8;
+  background: #e3f1e7;
+  color: #1f6a3c;
+}
+
+.hours-day.is-closed {
+  border-color: #f0c3c9;
+  background: #fbe4e6;
+  color: #9b1c2c;
+}
+
+.hours-day.is-today {
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
+  font-weight: 800;
+}
+
+@media (max-width: 991.98px) {
+  .ic-toast.hours-toast {
+    top: auto;
+    bottom: .75rem;
+  }
+
+  .ic-toast.hours-toast.is-entering {
+    animation-name: ic-toast-in;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ic-toast.hours-toast.is-entering {
+    animation: none;
+  }
+}
+
 /* ---------- Window details ---------- */
 .back-link {
   grid-column: 1 / -1;
