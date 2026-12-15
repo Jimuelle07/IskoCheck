@@ -191,8 +191,9 @@
       toast.addEventListener('focusin', pauseHide);
       toast.addEventListener('focusout', event => { if (!toast.contains(event.relatedTarget)) resumeHide(); });
     }
-    // A re-render under a still pointer never sees pointerleave: resume unless it is still hovered or focused.
+    // A re-render may need to resume after hover/focus ends or pause if it remains active.
     if (paused && !toast.matches(':hover') && !toast.contains(document.activeElement)) resumeHide();
+    else if (!paused && (toast.matches(':hover') || toast.contains(document.activeElement))) pauseHide();
     toast.classList.toggle('is-paused', paused);
   }
 
