@@ -155,7 +155,7 @@
     }
   };
   const weekOrder = [1, 2, 3, 4, 5, 6, 0];
-  const hideAfterMs = 8000;
+  const hideAfterMs = 6000;
   const svg = name => `<svg class="ic-icon" data-icon="${name}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><g class="ic-face"><use href="#ic-${name}" /></g></svg>`;
   let toast = null;
   let currentKey = null;
@@ -175,12 +175,23 @@
     return node;
   }
 
-  function hide(key) {
+  // animate: false swaps one office's notification for the next without the exit animation.
+  function hide(key, { animate = true } = {}) {
     if (!toast || (key != null && key !== currentKey)) return;
     clearTimeout(hideTimer);
-    toast.remove();
+    const node = toast;
     toast = null;
     currentKey = null;
+    paused = false;
+    if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      node.remove();
+      return;
+    }
+    node.classList.remove('is-entering');
+    node.classList.add('is-leaving', 'is-paused');
+    node.setAttribute('aria-hidden', 'true');
+    node.addEventListener('animationend', event => { if (event.target === node) node.remove(); });
+    setTimeout(() => node.remove(), 400);
   }
 
   function scheduleHide(delay = hideAfterMs) {
@@ -216,7 +227,7 @@
   function show({ key, office, hours, openDays }) {
     if (!hours) return;
     const text = messages[document.documentElement.lang === 'fil' ? 'fil' : 'en'];
-    hide();
+    hide(null, { animate: false });
     const days = openDays ? new Set(openDays.split(' ').map(Number)) : null;
     const today = manilaWeekday();
 
