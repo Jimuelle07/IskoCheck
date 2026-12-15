@@ -160,6 +160,9 @@
   let toast = null;
   let currentKey = null;
   let hideTimer = null;
+  let hideDeadline = 0;
+  let remainingMs = 0;
+  let paused = false;
   let opener = null;
 
   // Offices keep Manila time (UTC+8, no daylight saving) whatever the visitor's own time zone.
@@ -180,9 +183,25 @@
     currentKey = null;
   }
 
-  function scheduleHide() {
+  function scheduleHide(delay = hideAfterMs) {
     clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => hide(), hideAfterMs);
+    paused = false;
+    hideDeadline = Date.now() + delay;
+    hideTimer = setTimeout(() => hide(), delay);
+    toast?.classList.remove('is-paused');
+  }
+
+  // The countdown bar freezes with the timer and resumes where it stopped.
+  function pauseHide() {
+    if (paused || !toast) return;
+    paused = true;
+    clearTimeout(hideTimer);
+    remainingMs = Math.max(0, hideDeadline - Date.now());
+    toast.classList.add('is-paused');
+  }
+
+  function resumeHide() {
+    if (paused) scheduleHide(remainingMs);
   }
 
   // On wide screens a suspension notice also sits bottom-right: stack above it.
@@ -243,11 +262,18 @@
       toast.append(week);
     }
 
+    // Fills up as the notification counts down to closing itself.
+    const timer = element('div', 'hours-timer');
+    timer.setAttribute('aria-hidden', 'true');
+    timer.style.setProperty('--hours-timer-ms', `${hideAfterMs}ms`);
+    timer.append(element('span', 'hours-timer-fill'));
+    toast.append(timer);
+
     // Hovering or focusing the notification keeps it open until the pointer or focus leaves.
-    toast.addEventListener('pointerenter', () => clearTimeout(hideTimer));
-    toast.addEventListener('pointerleave', scheduleHide);
-    toast.addEventListener('focusin', () => clearTimeout(hideTimer));
-    toast.addEventListener('focusout', event => { if (!toast?.contains(event.relatedTarget)) scheduleHide(); });
+    toast.addEventListener('pointerenter', pauseHide);
+    toast.addEventListener('pointerleave', resumeHide);
+    toast.addEventListener('focusin', pauseHide);
+    toast.addEventListener('focusout', event => { if (!toast?.contains(event.relatedTarget)) resumeHide(); });
     toast.addEventListener('animationend', () => toast?.classList.remove('is-entering'), { once: true });
 
     currentKey = key;

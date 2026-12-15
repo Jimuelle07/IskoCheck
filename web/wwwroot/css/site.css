@@ -1608,6 +1608,35 @@ body {
   font-weight: 800;
 }
 
+/* Countdown to auto-close: fills left to right, freezes while hovered or focused. */
+.hours-timer {
+  grid-column: 1 / -1;
+  height: 6px;
+  margin-top: -.25rem;
+  overflow: hidden;
+  border: 1px solid var(--ic-maroon-border);
+  background: var(--ic-maroon-soft);
+}
+
+.hours-timer-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--ic-maroon), #b3263f 70%, var(--ic-gold));
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: hours-timer-fill var(--hours-timer-ms, 8000ms) linear forwards;
+}
+
+.hours-toast.is-paused .hours-timer-fill {
+  animation-play-state: paused;
+}
+
+@keyframes hours-timer-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @media (max-width: 991.98px) {
   .ic-toast.hours-toast {
     top: auto;
