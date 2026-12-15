@@ -1542,6 +1542,16 @@ body {
   animation: none;
 }
 
+/* Fades out when dismissed or when its countdown runs out. */
+.ic-toast.is-leaving {
+  pointer-events: none;
+  animation: ic-toast-out 160ms cubic-bezier(.4, 0, 1, 1) forwards;
+}
+
+@keyframes ic-toast-out {
+  to { opacity: 0; transform: translateY(.35rem); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ic-toast {
     animation: none;
@@ -1628,7 +1638,7 @@ body {
 }
 
 /* Countdown to auto-close: fills left to right, freezes while hovered or focused. */
-.hours-timer {
+.ic-toast-timer {
   grid-column: 1 / -1;
   height: 6px;
   margin-top: -.25rem;
@@ -1637,21 +1647,21 @@ body {
   background: var(--ic-maroon-soft);
 }
 
-.hours-timer-fill {
+.ic-toast-timer-fill {
   display: block;
   height: 100%;
   background: linear-gradient(90deg, var(--ic-maroon), #b3263f 70%, var(--ic-gold));
   opacity: .75;
   transform: scaleX(0);
   transform-origin: left center;
-  animation: hours-timer-fill var(--hours-timer-ms, 8000ms) linear forwards;
+  animation: ic-toast-timer-fill var(--ic-toast-timer-ms, 6000ms) linear forwards;
 }
 
-.hours-toast.is-paused .hours-timer-fill {
+.ic-toast.is-paused .ic-toast-timer-fill {
   animation-play-state: paused;
 }
 
-@keyframes hours-timer-fill {
+@keyframes ic-toast-timer-fill {
   to {
     transform: scaleX(1);
   }
