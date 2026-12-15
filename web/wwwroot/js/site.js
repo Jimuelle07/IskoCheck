@@ -108,7 +108,7 @@
 // browser session until a new suspension is posted.
 (() => {
   const storageKey = 'ic-toast-dismissed';
-  const hideAfterMs = 10000;
+  const hideAfterMs = 6000;
   const dismissed = () => {
     try { return sessionStorage.getItem(storageKey); } catch { return null; }
   };
