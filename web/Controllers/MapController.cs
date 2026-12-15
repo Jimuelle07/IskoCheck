@@ -79,11 +79,14 @@ public class MapController(
         var pins = offices.Select(o =>
         {
             var windows = windowsByOffice[o.Id].ToList();
+            var hours = o.Hours ?? snapshot.DefaultOfficeHours;
             return new MapPinViewModel
             {
                 OfficeId = o.Id,
                 Name = o.Name,
                 Building = o.Building,
+                Hours = hours,
+                OpenDays = OfficeHours.OpenDays(hours),
                 // The query excludes offices without both coordinates.
                 Lat = o.Latitude.GetValueOrDefault(),
                 Lng = o.Longitude.GetValueOrDefault(),

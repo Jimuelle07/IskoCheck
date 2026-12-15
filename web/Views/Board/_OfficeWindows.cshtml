@@ -12,11 +12,12 @@
     var officialDetail = status.SourceLine is null
         ? StatusTextLocalizer.Localize(SL, status.AgeText)
         : $"{StatusTextLocalizer.Localize(SL, status.SourceLine)} · {StatusTextLocalizer.Localize(SL, status.AgeText)}";
+    // Office hours are shown once per office (header and the notification on opening it), not on every window.
     var (nowTone, nowValue, nowSub) = status.State == DisplayState.Suspended
         ? ("tile-state", StatusTextLocalizer.Localize(SL, status.Label), StatusTextLocalizer.Localize(SL, "Official suspension"))
         : status.OutsideServiceHours
-            ? ("tile-closed", L["Outside hours"].Value, status.ServiceHours)
-            : ("tile-state", StatusTextLocalizer.Localize(SL, status.Label), status.ServiceHours);
+            ? ("tile-closed", L["Outside hours"].Value, (string?)null)
+            : ("tile-state", StatusTextLocalizer.Localize(SL, status.Label), (string?)null);
     var serving = (status.State is DisplayState.Open or DisplayState.Limited) && !status.OutsideServiceHours;
     <article class="ic-card window-card state-@status.State.ToString().ToLowerInvariant()" data-window-id="@card.WindowId" data-search="@($"{card.WindowName} {card.WindowDescription}")">
         <p class="card-explanation" id="card-explain-@card.WindowId" hidden>@StatusTextLocalizer.Localize(SL, status.Explanation)</p>

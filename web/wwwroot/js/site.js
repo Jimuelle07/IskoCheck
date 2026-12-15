@@ -138,6 +138,127 @@
   applyToasts();
 })();
 
+// Office hours notification: shown once when a visitor opens an office, instead of on every window card.
+(() => {
+  const messages = {
+    en: {
+      eyebrow: 'Office hours', openToday: 'Open today', closedToday: 'Closed today', week: 'Days this office serves',
+      open: 'open', closed: 'closed', today: 'today', dismiss: 'Dismiss',
+      days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+      dayNames: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    },
+    fil: {
+      eyebrow: 'Oras ng opisina', openToday: 'Bukas ngayon', closedToday: 'Sarado ngayon', week: 'Mga araw na bukas ang opisina',
+      open: 'bukas', closed: 'sarado', today: 'ngayon', dismiss: 'Isara',
+      days: ['Lin', 'Lun', 'Mar', 'Miy', 'Huw', 'Biy', 'Sab'],
+      dayNames: ['Linggo', 'Lunes', 'Martes', 'Miyerkules', 'Huwebes', 'Biyernes', 'Sabado']
+    }
+  };
+  const weekOrder = [1, 2, 3, 4, 5, 6, 0];
+  const hideAfterMs = 8000;
+  const svg = name => `<svg class="ic-icon" data-icon="${name}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><g class="ic-face"><use href="#ic-${name}" /></g></svg>`;
+  let toast = null;
+  let currentKey = null;
+  let hideTimer = null;
+
+  // Offices keep Manila time whatever the visitor's own time zone.
+  function manilaWeekday() {
+    const name = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', weekday: 'short' }).format(new Date());
+    return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(name);
+  }
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function hide(key) {
+    if (!toast || (key != null && key !== currentKey)) return;
+    clearTimeout(hideTimer);
+    toast.remove();
+    toast = null;
+    currentKey = null;
+  }
+
+  function scheduleHide() {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => hide(), hideAfterMs);
+  }
+
+  // On wide screens a suspension notice also sits bottom-right: stack above it.
+  function stackAboveSuspension() {
+    if (!matchMedia('(min-width: 992px)').matches) return;
+    const notice = [...document.querySelectorAll('.suspension-banner.ic-toast')]
+      .find(node => !node.hidden && !node.classList.contains('is-dismissed') && node.getClientRects().length > 0);
+    if (notice) toast.style.bottom = `calc(${notice.getBoundingClientRect().height}px + 2.25rem)`;
+  }
+
+  // key: identifies the office so closing it hides its notification; openDays: "0 1 2…" (Sunday = 0) or empty.
+  function show({ key, office, hours, openDays }) {
+    if (!hours) return;
+    const text = messages[document.documentElement.lang === 'fil' ? 'fil' : 'en'];
+    hide();
+    const days = openDays ? new Set(openDays.split(' ').map(Number)) : null;
+    const today = manilaWeekday();
+
+    toast = element('section', 'ic-toast hours-toast is-entering');
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-label', text.eyebrow);
+    const icon = element('span', 'ic-toast-icon');
+    icon.innerHTML = svg('clock');
+    const body = element('div', 'ic-toast-body');
+    const eyebrow = element('p', 'ic-toast-eyebrow', text.eyebrow);
+    if (days) {
+      const open = days.has(today);
+      eyebrow.append(' · ', element('span', open ? 'hours-today is-open' : 'hours-today is-closed', open ? text.openToday : text.closedToday));
+    }
+    // With a parsed day list the strip shows the days, so the line keeps only the time range.
+    const time = days && hours.includes(',') ? hours.slice(hours.indexOf(',') + 1).trim() : hours;
+    body.append(eyebrow, element('p', 'ic-toast-title', office), element('p', 'ic-toast-meta', time));
+    const close = element('button', 'ic-toast-close');
+    close.type = 'button';
+    close.setAttribute('aria-label', text.dismiss);
+    close.innerHTML = svg('close');
+    close.addEventListener('click', () => {
+      hide();
+      document.getElementById('main')?.focus({ preventScroll: true });
+    });
+    toast.append(icon, body, close);
+
+    if (days) {
+      const week = element('ol', 'hours-week');
+      week.setAttribute('aria-label', text.week);
+      for (const day of weekOrder) {
+        const open = days.has(day);
+        const item = element('li', `hours-day ${open ? 'is-open' : 'is-closed'}${day === today ? ' is-today' : ''}`);
+        const label = element('span', null, text.days[day]);
+        label.setAttribute('aria-hidden', 'true');
+        const spoken = `${text.dayNames[day]}: ${open ? text.open : text.closed}${day === today ? ` (${text.today})` : ''}`;
+        item.append(label, element('span', 'visually-hidden', spoken));
+        if (day === today) item.setAttribute('aria-current', 'date');
+        week.append(item);
+      }
+      toast.append(week);
+    }
+
+    // Hovering or focusing the notification keeps it open until the pointer or focus leaves.
+    toast.addEventListener('pointerenter', () => clearTimeout(hideTimer));
+    toast.addEventListener('pointerleave', scheduleHide);
+    toast.addEventListener('focusin', () => clearTimeout(hideTimer));
+    toast.addEventListener('focusout', event => { if (!toast?.contains(event.relatedTarget)) scheduleHide(); });
+    toast.addEventListener('animationend', () => toast?.classList.remove('is-entering'), { once: true });
+
+    currentKey = key;
+    document.body.append(toast);
+    stackAboveSuspension();
+    scheduleHide();
+  }
+
+  window.iskoHoursToast = { show, hide };
+})();
+
 (() => {
   document.addEventListener('submit', event => {
     const form = event.target.closest('form[data-confirm]');

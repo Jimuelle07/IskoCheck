@@ -201,6 +201,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function closePanel(returnFocus = true) {
         if (panel.hidden) return;
         panel.hidden = true;
+        window.iskoHoursToast?.hide();
         selectedGroupKey = null;
         selectedOfficeId = null;
         selectedMarker = null;
@@ -337,10 +338,15 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    function showOfficeHours(pin) {
+        window.iskoHoursToast?.show({ key: `map-${pin.officeId}`, office: pin.name, hours: pin.hours, openDays: pin.openDays });
+    }
+
     function openOffice(office, group) {
         selectedOfficeId = office.officeId;
         panelCards.replaceChildren();
         renderOffice(office, group, true);
+        showOfficeHours(office);
         panel.scrollTop = 0;
         focusPanelHeading();
     }
@@ -349,6 +355,7 @@ document.addEventListener("DOMContentLoaded", () => {
     panelBack.addEventListener("click", () => {
         if (!currentGroup) return;
         const previous = selectedOfficeId;
+        window.iskoHoursToast?.hide(`map-${previous}`);
         selectedOfficeId = null;
         cardsRequestId++;
         panel.scrollTop = 0;
@@ -374,6 +381,7 @@ document.addEventListener("DOMContentLoaded", () => {
         } else {
             selectedOfficeId = group.offices[0].officeId;
             renderOffice(group.offices[0], group, true);
+            showOfficeHours(group.offices[0]);
         }
         invalidateMap();
         focusPanelHeading();
