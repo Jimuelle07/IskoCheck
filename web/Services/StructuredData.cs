@@ -34,7 +34,22 @@ public static class StructuredData
                 ["inLanguage"] = new JsonArray("en", "fil"),
                 ["description"] = SeoPages.BoardDescription,
                 ["about"] = University(),
-                ["creator"] = new JsonObject { ["@id"] = TeamId(origin) }
+                ["creator"] = new JsonObject { ["@id"] = TeamId(origin) },
+                ["publisher"] = new JsonObject { ["@id"] = origin + "/#organization" }
+            },
+            new JsonObject
+            {
+                ["@type"] = "Organization",
+                ["@id"] = origin + "/#organization",
+                ["name"] = "IskoCheck",
+                ["url"] = origin + "/",
+                ["logo"] = new JsonObject
+                {
+                    ["@type"] = "ImageObject",
+                    ["url"] = origin + "/img/favicon-192.png",
+                    ["width"] = 192,
+                    ["height"] = 192
+                }
             },
             new JsonObject
             {

@@ -23,6 +23,15 @@ public class SeoUnitTests
     }
 
     [Fact]
+    public void StructuredDataBoard_PublishesOrganizationLogo()
+    {
+        var html = StructuredData.Board("https://iskocheck.onrender.com", false, []).ToString()!;
+
+        Assert.Contains("https://iskocheck.onrender.com/img/favicon-192.png", html);
+        Assert.Contains("\"publisher\":{\"@id\":\"https://iskocheck.onrender.com/#organization\"}", html);
+    }
+
+    [Fact]
     public void StructuredDataOffice_EscapesScriptClosingTags()
     {
         var html = StructuredData.Office("https://iskocheck.onrender.com", tagalog: false, "Status board", new OfficePageViewModel
