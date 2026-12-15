@@ -104,14 +104,98 @@
   });
 })();
 
-// Suspension notification: dismissing hides it for this browser session until a new suspension is posted.
+// Suspension notification: dismissing it, or letting its countdown run out, hides it for this
+// browser session until a new suspension is posted.
 (() => {
   const storageKey = 'ic-toast-dismissed';
+  const hideAfterMs = 10000;
   const dismissed = () => {
     try { return sessionStorage.getItem(storageKey); } catch { return null; }
   };
+  const remember = key => {
+    try { sessionStorage.setItem(storageKey, key); } catch { /* storage blocked: hide for this page only */ }
+  };
 
   let settleTimer;
+  // One countdown per suspension: live refreshes re-render the notification, and the bar continues where it was.
+  let countdownKey = null;
+  let hideTimer = null;
+  let hideDeadline = 0;
+  let remainingMs = 0;
+  let paused = false;
+
+  const visibleToast = () => [...document.querySelectorAll('.ic-toast[data-toast-key]')]
+    .find(node => node.dataset.toastKey === countdownKey && !node.hidden && !node.classList.contains('is-dismissed'));
+
+  function dismiss(toast, { animate = true } = {}) {
+    remember(toast.dataset.toastKey || '');
+    if (toast.dataset.toastKey === countdownKey) clearTimeout(hideTimer);
+    if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      toast.classList.add('is-dismissed');
+      return;
+    }
+    toast.classList.add('is-leaving', 'is-paused');
+    // The countdown bar's own animationend bubbles here too, so only the notification's own exit counts.
+    const finish = () => { toast.classList.add('is-dismissed'); toast.classList.remove('is-leaving'); };
+    toast.addEventListener('animationend', event => { if (event.target === toast) finish(); });
+    setTimeout(finish, 400);
+  }
+
+  function scheduleHide(delay) {
+    clearTimeout(hideTimer);
+    paused = false;
+    hideDeadline = Date.now() + delay;
+    visibleToast()?.classList.remove('is-paused');
+    hideTimer = setTimeout(() => {
+      const toast = visibleToast();
+      if (toast) dismiss(toast);
+      else remember(countdownKey);
+    }, delay);
+  }
+
+  function pauseHide() {
+    if (paused) return;
+    paused = true;
+    clearTimeout(hideTimer);
+    remainingMs = Math.max(0, hideDeadline - Date.now());
+    visibleToast()?.classList.add('is-paused');
+  }
+
+  function resumeHide() {
+    if (paused) scheduleHide(remainingMs);
+  }
+
+  // Adds the countdown bar to a freshly rendered notification, already as full as the time that has passed.
+  function attachCountdown(toast) {
+    const key = toast.dataset.toastKey;
+    if (key !== countdownKey) {
+      countdownKey = key;
+      scheduleHide(hideAfterMs);
+    }
+    if (!toast.querySelector(':scope > .ic-toast-timer')) {
+      const timer = document.createElement('div');
+      timer.className = 'ic-toast-timer';
+      timer.setAttribute('aria-hidden', 'true');
+      timer.style.setProperty('--ic-toast-timer-ms', `${hideAfterMs}ms`);
+      const fill = document.createElement('span');
+      fill.className = 'ic-toast-timer-fill';
+      const left = paused ? remainingMs : Math.max(0, hideDeadline - Date.now());
+      fill.style.animationDelay = `${left - hideAfterMs}ms`;
+      timer.append(fill);
+      toast.append(timer);
+    }
+    if (!toast.dataset.toastCountdown) {
+      toast.dataset.toastCountdown = '';
+      toast.addEventListener('pointerenter', pauseHide);
+      toast.addEventListener('pointerleave', resumeHide);
+      toast.addEventListener('focusin', pauseHide);
+      toast.addEventListener('focusout', event => { if (!toast.contains(event.relatedTarget)) resumeHide(); });
+    }
+    // A re-render may need to resume after hover/focus ends or pause if it remains active.
+    if (paused && !toast.matches(':hover') && !toast.contains(document.activeElement)) resumeHide();
+    else if (!paused && (toast.matches(':hover') || toast.contains(document.activeElement))) pauseHide();
+    toast.classList.toggle('is-paused', paused);
+  }
 
   function applyToasts() {
     const key = dismissed();
@@ -119,7 +203,9 @@
     for (const toast of document.querySelectorAll('.ic-toast[data-toast-key]')) {
       const hide = key !== null && toast.dataset.toastKey === key;
       toast.classList.toggle('is-dismissed', hide);
-      shown ||= !hide && !toast.hidden;
+      const visible = !hide && !toast.hidden;
+      if (visible) attachCountdown(toast);
+      shown ||= visible;
     }
     // Live refreshes re-render the notification; only its first appearance slides in.
     if (shown) settleTimer ??= setTimeout(() => document.documentElement.classList.add('toast-settled'), 600);
@@ -129,8 +215,7 @@
     const button = event.target.closest('[data-toast-dismiss]');
     const toast = button?.closest('.ic-toast');
     if (!toast) return;
-    try { sessionStorage.setItem(storageKey, toast.dataset.toastKey || ''); } catch { /* storage blocked: hide for this page only */ }
-    toast.classList.add('is-dismissed');
+    dismiss(toast);
     document.getElementById('main')?.focus({ preventScroll: true });
   });
 
@@ -274,10 +359,10 @@
     }
 
     // Fills up as the notification counts down to closing itself.
-    const timer = element('div', 'hours-timer');
+    const timer = element('div', 'ic-toast-timer');
     timer.setAttribute('aria-hidden', 'true');
-    timer.style.setProperty('--hours-timer-ms', `${hideAfterMs}ms`);
-    timer.append(element('span', 'hours-timer-fill'));
+    timer.style.setProperty('--ic-toast-timer-ms', `${hideAfterMs}ms`);
+    timer.append(element('span', 'ic-toast-timer-fill'));
     toast.append(timer);
 
     // Hovering or focusing the notification keeps it open until the pointer or focus leaves.
