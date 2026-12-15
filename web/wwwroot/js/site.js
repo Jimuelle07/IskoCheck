@@ -160,6 +160,7 @@
   let toast = null;
   let currentKey = null;
   let hideTimer = null;
+  let opener = null;
 
   // Offices keep Manila time whatever the visitor's own time zone.
   function manilaWeekday() {
@@ -221,9 +222,11 @@
     close.type = 'button';
     close.setAttribute('aria-label', text.dismiss);
     close.innerHTML = svg('close');
+    // Return keyboard users to the office they opened, not the top of the page.
     close.addEventListener('click', () => {
+      const target = opener?.isConnected ? opener : document.getElementById('main');
       hide();
-      document.getElementById('main')?.focus({ preventScroll: true });
+      target?.focus({ preventScroll: true });
     });
     toast.append(icon, body, close);
 
@@ -251,6 +254,7 @@
     toast.addEventListener('animationend', () => toast?.classList.remove('is-entering'), { once: true });
 
     currentKey = key;
+    opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     document.body.append(toast);
     stackAboveSuspension();
     scheduleHide();
