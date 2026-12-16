@@ -35,7 +35,7 @@ public class MetricsServiceTests
         Type = type, ServiceDate = Monday.AddDays(day), DeviceHash = device, Value = value
     };
 
-    [Fact]
+    [Test]
     public void Metrics_MedianStatusAge_ExcludesTicksWithoutSameDayPost()
     {
         var result = Compute(statuses:
@@ -48,42 +48,43 @@ public class MetricsServiceTests
         ]);
 
         // Sorted ages 5, 5, 20, 35; Tuesday has no post and must not inherit Monday's.
-        Assert.Equal(12.5, result.MedianStatusAgeMinutes);
+        Assert.That(result.MedianStatusAgeMinutes, Is.EqualTo(12.5));
     }
 
-    [Fact]
+    [Test]
     public void Metrics_MedianStatusAge_UsesLatestPostIncludingExactTick()
     {
         var result = Compute(statuses: [Post(1, 0, 8, 30), Post(1, 0, 8, 15)]);
         // 08:15 => 0, 08:30 => 0 (new post), 08:45 => 15.
-        Assert.Equal(0.0, result.MedianStatusAgeMinutes);
+        Assert.That(result.MedianStatusAgeMinutes, Is.EqualTo(0.0));
     }
 
-    [Fact]
+    [Test]
     public void Metrics_MedianStatusAge_IncludesServiceHoursStartTick()
     {
         var result = Compute(statuses: [Post(1, 0, 8, 0)]);
         // 08:00/08:15/08:30/08:45 ages: 0, 15, 30, 45.
-        Assert.Equal(22.5, result.MedianStatusAgeMinutes);
+        Assert.That(result.MedianStatusAgeMinutes, Is.EqualTo(22.5));
     }
 
-    [Fact]
+    [Test]
     public void Metrics_UnknownWindowPosts_AreExcluded()
     {
         var result = Compute(statuses: [Post(999, 0, 8, 0)]);
-        Assert.Null(result.MedianStatusAgeMinutes);
-        Assert.All(result.OfficePostDays, office => Assert.Equal(0, office.PostDays));
+        Assert.That(result.MedianStatusAgeMinutes, Is.Null);
+        foreach (var office in result.OfficePostDays)
+            Assert.That(office.PostDays, Is.EqualTo(0));
     }
 
-    [Fact]
+    [Test]
     public void Metrics_HistorySurvivesWindowDeactivation()
     {
         var result = Compute(statuses: [Post(3, 0, 8, 30)]);
-        Assert.Equal(7.5, result.MedianStatusAgeMinutes);
-        Assert.Equal(1, result.OfficePostDays.Single(o => o.OfficeId == 20).PostDays);
+        Assert.That(result.MedianStatusAgeMinutes, Is.EqualTo(7.5));
+        Assert.That(result.OfficePostDays.Single(o => o.OfficeId == 20).PostDays, Is.EqualTo(1));
     }
 
-    [Fact]
+    [Test]
     public void Metrics_DecisionsChanged_CountsNonWent()
     {
         var result = Compute(events:
@@ -100,16 +101,16 @@ public class MetricsServiceTests
             Event(UsageEventType.DecisionReported, day: 7, value: "DidNotGo")
         ]);
 
-        Assert.Equal(4, result.Decisions.Went);
-        Assert.Equal(2, result.Decisions.DidNotGo);
-        Assert.Equal(1, result.Decisions.WentLater);
-        Assert.Equal(7, result.Decisions.Total);
-        Assert.Equal(3, result.Decisions.Changed);
-        Assert.Equal(3.0 / 7, result.Decisions.ChangedShare);
-        Assert.Equal(3, result.PreTripDecisionCount);
+        Assert.That(result.Decisions.Went, Is.EqualTo(4));
+        Assert.That(result.Decisions.DidNotGo, Is.EqualTo(2));
+        Assert.That(result.Decisions.WentLater, Is.EqualTo(1));
+        Assert.That(result.Decisions.Total, Is.EqualTo(7));
+        Assert.That(result.Decisions.Changed, Is.EqualTo(3));
+        Assert.That(result.Decisions.ChangedShare, Is.EqualTo(3.0 / 7));
+        Assert.That(result.PreTripDecisionCount, Is.EqualTo(3));
     }
 
-    [Fact]
+    [Test]
     public void Metrics_OfficePostDays_DividesByWeekdays()
     {
         var result = Compute(statuses:
@@ -120,29 +121,29 @@ public class MetricsServiceTests
         ]);
 
         var office = result.OfficePostDays.Single(o => o.OfficeId == 10);
-        Assert.Equal(3, office.PostDays); // Monday, Wednesday, Friday; Saturday is excluded.
-        Assert.Equal(5, office.Weekdays);
-        Assert.Equal(0.6, office.Ratio);
-        Assert.Equal(0.0, result.OfficePostDays.Single(o => o.OfficeId == 20).Ratio);
+        Assert.That(office.PostDays, Is.EqualTo(3)); // Monday, Wednesday, Friday; Saturday is excluded.
+        Assert.That(office.Weekdays, Is.EqualTo(5));
+        Assert.That(office.Ratio, Is.EqualTo(0.6));
+        Assert.That(result.OfficePostDays.Single(o => o.OfficeId == 20).Ratio, Is.EqualTo(0.0));
     }
 
-    [Fact]
+    [Test]
     public void Metrics_EmptyWeek_ReturnsZerosAndNulls()
     {
         var result = Compute();
-        Assert.Equal(0, result.PreTripDecisionCount);
-        Assert.Equal(0, result.CheckDayCount);
-        Assert.Equal(new DecisionCounts(0, 0, 0), result.Decisions);
-        Assert.Null(result.Decisions.ChangedShare);
-        Assert.Null(result.MedianStatusAgeMinutes);
-        Assert.All(result.OfficePostDays, office =>
+        Assert.That(result.PreTripDecisionCount, Is.EqualTo(0));
+        Assert.That(result.CheckDayCount, Is.EqualTo(0));
+        Assert.That(result.Decisions, Is.EqualTo(new DecisionCounts(0, 0, 0)));
+        Assert.That(result.Decisions.ChangedShare, Is.Null);
+        Assert.That(result.MedianStatusAgeMinutes, Is.Null);
+        foreach (var office in result.OfficePostDays)
         {
-            Assert.Equal(0, office.PostDays);
-            Assert.Equal(0.0, office.Ratio);
-        });
+            Assert.That(office.PostDays, Is.EqualTo(0));
+            Assert.That(office.Ratio, Is.EqualTo(0.0));
+        }
     }
 
-    [Fact]
+    [Test]
     public void Metrics_CheckDays_CountsDistinctDeviceAndServiceDateAcrossViews()
     {
         var result = Compute(events:
@@ -155,17 +156,16 @@ public class MetricsServiceTests
             Event(UsageEventType.DecisionReported, device: "c", value: "Went"),
             Event(UsageEventType.BoardViewed, day: -1), Event(UsageEventType.BoardViewed, day: 7)
         ]);
-        Assert.Equal(4, result.CheckDayCount);
+        Assert.That(result.CheckDayCount, Is.EqualTo(4));
     }
 
-    [Theory]
-    [InlineData(1, 7, "weekStart")]
-    [InlineData(0, 5, "weekEnd")]
-    [InlineData(0, 13, "weekEnd")]
+    [TestCase(1, 7, "weekStart")]
+    [TestCase(0, 5, "weekEnd")]
+    [TestCase(0, 13, "weekEnd")]
     public void Metrics_InvalidWeek_IsRejected(int startDay, int endDay, string parameter)
     {
         var error = Assert.Throws<ArgumentException>(() => MetricsService.Compute(
             [], [], Windows, [10, 20], Hours, Monday.AddDays(startDay), Monday.AddDays(endDay), Clock));
-        Assert.Equal(parameter, error.ParamName);
+        Assert.That(error!.ParamName, Is.EqualTo(parameter));
     }
 }

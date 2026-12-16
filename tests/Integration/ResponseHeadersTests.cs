@@ -1,10 +1,14 @@
 using IskoCheck.Web.Middleware;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-[Collection("Integration")]
-public class ResponseHeadersTests(DatabaseFixture db)
+public class ResponseHeadersTests
 {
-    [Fact]
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
+    [Test]
     public async Task Pages_static_files_and_error_pages_send_security_headers()
     {
         using var client = db.Factory.CreateClient(new WebApplicationFactoryClientOptions
@@ -16,15 +20,14 @@ public class ResponseHeadersTests(DatabaseFixture db)
         foreach (var path in new[] { "/", "/css/site.css", "/Window/2147483647" })
         {
             using var response = await client.GetAsync(path);
-            Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
-            Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
-            Assert.Equal("strict-origin-when-cross-origin", response.Headers.GetValues("Referrer-Policy").Single());
-            Assert.Equal(SecurityHeadersMiddleware.ContentSecurityPolicy,
-                response.Headers.GetValues("Content-Security-Policy").Single());
+            Assert.That(response.Headers.GetValues("X-Content-Type-Options").Single(), Is.EqualTo("nosniff"));
+            Assert.That(response.Headers.GetValues("X-Frame-Options").Single(), Is.EqualTo("DENY"));
+            Assert.That(response.Headers.GetValues("Referrer-Policy").Single(), Is.EqualTo("strict-origin-when-cross-origin"));
+            Assert.That(response.Headers.GetValues("Content-Security-Policy").Single(), Is.EqualTo(SecurityHeadersMiddleware.ContentSecurityPolicy));
         }
     }
 
-    [Fact]
+    [Test]
     public async Task Static_assets_are_cached_and_html_is_compressed_without_compressing_the_hub()
     {
         using var client = db.Factory.CreateClient(new WebApplicationFactoryClientOptions
@@ -35,25 +38,27 @@ public class ResponseHeadersTests(DatabaseFixture db)
 
         using var asset = await client.GetAsync("/css/site.css?v=headers-test");
         asset.EnsureSuccessStatusCode();
-        var cache = Assert.IsType<System.Net.Http.Headers.CacheControlHeaderValue>(asset.Headers.CacheControl);
-        Assert.True(cache.Public);
-        Assert.Equal(TimeSpan.FromDays(365), cache.MaxAge);
-        Assert.Contains(cache.Extensions, directive => directive.Name == "immutable");
+        Assert.That(asset.Headers.CacheControl, Is.TypeOf<System.Net.Http.Headers.CacheControlHeaderValue>());
+        var cache = (System.Net.Http.Headers.CacheControlHeaderValue)asset.Headers.CacheControl!;
+        Assert.That(cache.Public, Is.True);
+        Assert.That(cache.MaxAge, Is.EqualTo(TimeSpan.FromDays(365)));
+        Assert.That(cache.Extensions.Any(directive => directive.Name == "immutable"), Is.True);
 
         using var unversionedAsset = await client.GetAsync("/css/site.css");
         unversionedAsset.EnsureSuccessStatusCode();
-        var unversionedCache = Assert.IsType<System.Net.Http.Headers.CacheControlHeaderValue>(unversionedAsset.Headers.CacheControl);
-        Assert.True(unversionedCache.Public);
-        Assert.Equal(TimeSpan.FromDays(7), unversionedCache.MaxAge);
-        Assert.DoesNotContain(unversionedCache.Extensions, directive => directive.Name == "immutable");
+        Assert.That(unversionedAsset.Headers.CacheControl, Is.TypeOf<System.Net.Http.Headers.CacheControlHeaderValue>());
+        var unversionedCache = (System.Net.Http.Headers.CacheControlHeaderValue)unversionedAsset.Headers.CacheControl!;
+        Assert.That(unversionedCache.Public, Is.True);
+        Assert.That(unversionedCache.MaxAge, Is.EqualTo(TimeSpan.FromDays(7)));
+        Assert.That(unversionedCache.Extensions.Any(directive => directive.Name == "immutable"), Is.False);
 
         client.DefaultRequestHeaders.AcceptEncoding.ParseAdd("br, gzip");
         using var page = await client.GetAsync("/");
         page.EnsureSuccessStatusCode();
-        Assert.Contains(page.Content.Headers.ContentEncoding, encoding => encoding is "br" or "gzip");
+        Assert.That(page.Content.Headers.ContentEncoding.Any(encoding => encoding is "br" or "gzip"), Is.True);
 
         using var hub = await client.PostAsync("/hubs/status/negotiate?negotiateVersion=1", null);
         hub.EnsureSuccessStatusCode();
-        Assert.Empty(hub.Content.Headers.ContentEncoding);
+        Assert.That(hub.Content.Headers.ContentEncoding, Is.Empty);
     }
 }

@@ -8,21 +8,25 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-[Collection("Integration")]
-public class PrivacyNoticeTests(DatabaseFixture db)
+public class PrivacyNoticeTests
 {
-    [Fact]
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
+    [Test]
     public async Task Privacy_ReturnsNoticeWithDataPrivacyActAndPrivacyCommitment()
     {
         var response = await db.NewClient().GetAsync("/Privacy");
         var html = await response.Content.ReadAsStringAsync();
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Data Privacy Act of 2012", html);
-        Assert.Contains("never", html);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(html, Does.Contain("Data Privacy Act of 2012"));
+        Assert.That(html, Does.Contain("never"));
     }
 
-    [Fact]
+    [Test]
     public async Task WindowDetails_ShowsPrivacyNoticeBeforeGoogleSignIn()
     {
         var windowId = await CreateWindowAsync();
@@ -32,13 +36,13 @@ public class PrivacyNoticeTests(DatabaseFixture db)
         var response = await client.GetAsync($"/Window/{windowId}");
         var html = await response.Content.ReadAsStringAsync();
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var signInIndex = html.IndexOf("Sign in with Google", StringComparison.Ordinal);
-        Assert.True(signInIndex >= 0);
+        Assert.That(signInIndex >= 0, Is.True);
         var privacyLinkIndex = html.LastIndexOf("href=\"/Privacy\"", signInIndex, StringComparison.Ordinal);
-        Assert.True(privacyLinkIndex >= 0);
+        Assert.That(privacyLinkIndex >= 0, Is.True);
         var noticeIndex = html.IndexOf("Privacy Notice", privacyLinkIndex, StringComparison.Ordinal);
-        Assert.True(noticeIndex >= privacyLinkIndex && noticeIndex < signInIndex);
+        Assert.That(noticeIndex >= privacyLinkIndex && noticeIndex < signInIndex, Is.True);
     }
 
     private WebApplicationFactory<Program> CreateFactory() =>

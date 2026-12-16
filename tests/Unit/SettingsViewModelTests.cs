@@ -11,39 +11,37 @@ public class SettingsViewModelTests
         return results;
     }
 
-    [Fact]
+    [Test]
     public void Defaults_are_240_minutes_and_0800_to_1700()
     {
         var model = new SettingsViewModel();
 
-        Assert.Equal(240, model.StalenessThresholdMinutes);
-        Assert.Equal(new TimeOnly(8, 0), model.ServiceHoursStart);
-        Assert.Equal(new TimeOnly(17, 0), model.ServiceHoursEnd);
+        Assert.That(model.StalenessThresholdMinutes, Is.EqualTo(240));
+        Assert.That(model.ServiceHoursStart, Is.EqualTo(new TimeOnly(8, 0)));
+        Assert.That(model.ServiceHoursEnd, Is.EqualTo(new TimeOnly(17, 0)));
     }
 
-    [Theory]
-    [InlineData(30)]
-    [InlineData(240)]
-    [InlineData(720)]
+    [TestCase(30)]
+    [TestCase(240)]
+    [TestCase(720)]
     public void Accepts_threshold_inside_the_range(int minutes)
     {
         var model = new SettingsViewModel { StalenessThresholdMinutes = minutes };
 
-        Assert.Empty(Validate(model));
+        Assert.That(Validate(model), Is.Empty);
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(29)]
-    [InlineData(721)]
+    [TestCase(0)]
+    [TestCase(29)]
+    [TestCase(721)]
     public void Rejects_threshold_outside_the_range(int minutes)
     {
         var model = new SettingsViewModel { StalenessThresholdMinutes = minutes };
 
-        Assert.NotEmpty(Validate(model));
+        Assert.That(Validate(model), Is.Not.Empty);
     }
 
-    [Fact]
+    [Test]
     public void Rejects_service_hours_that_end_before_they_start()
     {
         var model = new SettingsViewModel
@@ -52,6 +50,6 @@ public class SettingsViewModelTests
             ServiceHoursEnd = new TimeOnly(8, 0)
         };
 
-        Assert.NotEmpty(Validate(model));
+        Assert.That(Validate(model), Is.Not.Empty);
     }
 }

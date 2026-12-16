@@ -8,10 +8,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-[Collection("Integration")]
-public class UnplacedOfficeTests(DatabaseFixture db)
+public class UnplacedOfficeTests
 {
-    [Fact]
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
+    [Test]
     public async Task Unknown_location_stays_on_board_and_can_be_placed_with_pin_tool()
     {
         using var admin = await SignInAdminAsync();
@@ -21,34 +25,34 @@ public class UnplacedOfficeTests(DatabaseFixture db)
         await anonymous.GetStringAsync("/Board/Cards");
 
         var response = await PostFormAsync(admin, "/Admin/Offices/Create", OfficeForm(name));
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         var office = await FindOfficeAsync(name);
 
         try
         {
-            Assert.Null(office.Building);
-            Assert.Null(office.Latitude);
-            Assert.Null(office.Longitude);
-            Assert.True(office.IsActive);
+            Assert.That(office.Building, Is.Null);
+            Assert.That(office.Latitude, Is.Null);
+            Assert.That(office.Longitude, Is.Null);
+            Assert.That(office.IsActive, Is.True);
             var board = await anonymous.GetStringAsync("/Board/Cards");
-            Assert.Contains($"data-office=\"{name}\"", board);
-            Assert.Contains("No service windows listed yet.", await anonymous.GetStringAsync($"/Board/Office/{office.Id}"));
+            Assert.That(board, Does.Contain($"data-office=\"{name}\""));
+            Assert.That(await anonymous.GetStringAsync($"/Board/Office/{office.Id}"), Does.Contain("No service windows listed yet."));
             using (var pins = JsonDocument.Parse(await anonymous.GetStringAsync("/Map/Pins")))
-                Assert.DoesNotContain(pins.RootElement.EnumerateArray(), p => p.GetProperty("officeId").GetInt32() == office.Id);
+                Assert.That((pins.RootElement.EnumerateArray()).Any(p => p.GetProperty("officeId").GetInt32() == office.Id), Is.False);
 
             var listing = await admin.GetStringAsync("/Admin/Offices");
             var tbody = listing.IndexOf("<tbody", StringComparison.Ordinal);
             var rowStart = listing.IndexOf(name, tbody, StringComparison.Ordinal);
-            Assert.True(rowStart >= 0);
+            Assert.That(rowStart >= 0, Is.True);
             var rowEnd = listing.IndexOf("</tr>", rowStart, StringComparison.Ordinal);
             var row = listing[listing.LastIndexOf("<tr", rowStart, StringComparison.Ordinal)..rowEnd];
-            Assert.Contains("Location not yet confirmed", row);
-            Assert.Contains("Not on map", row);
+            Assert.That(row, Does.Contain("Location not yet confirmed"));
+            Assert.That(row, Does.Contain("Not on map"));
             var pinUrl = $"/Admin/Offices/{office.Id}/Pin";
-            Assert.Contains($"href=\"{pinUrl}\"", row);
+            Assert.That(row, Does.Contain($"href=\"{pinUrl}\""));
 
             var pinPage = await admin.GetAsync(pinUrl);
-            Assert.Equal(HttpStatusCode.OK, pinPage.StatusCode);
+            Assert.That(pinPage.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             var html = await pinPage.Content.ReadAsStringAsync();
             var placed = await admin.PostAsync(pinUrl, new FormUrlEncodedContent(new Dictionary<string, string>
             {
@@ -56,16 +60,18 @@ public class UnplacedOfficeTests(DatabaseFixture db)
                 ["Latitude"] = CampusBounds.CenterLat.ToString(CultureInfo.InvariantCulture),
                 ["Longitude"] = CampusBounds.CenterLng.ToString(CultureInfo.InvariantCulture)
             }));
-            Assert.Equal(HttpStatusCode.Redirect, placed.StatusCode);
+            Assert.That(placed.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
             var saved = await FindOfficeAsync(name);
-            Assert.Equal(CampusBounds.CenterLat, saved.Latitude);
-            Assert.Equal(CampusBounds.CenterLng, saved.Longitude);
-            Assert.Null(saved.Building);
+            Assert.That(saved.Latitude, Is.EqualTo(CampusBounds.CenterLat));
+            Assert.That(saved.Longitude, Is.EqualTo(CampusBounds.CenterLng));
+            Assert.That(saved.Building, Is.Null);
 
             using var placedPins = JsonDocument.Parse(await anonymous.GetStringAsync("/Map/Pins"));
-            var pin = Assert.Single(placedPins.RootElement.EnumerateArray(), p => p.GetProperty("officeId").GetInt32() == office.Id);
-            Assert.Equal(CampusBounds.CenterLat, pin.GetProperty("lat").GetDecimal());
-            Assert.Equal(CampusBounds.CenterLng, pin.GetProperty("lng").GetDecimal());
+            var officePins = placedPins.RootElement.EnumerateArray().Where(p => p.GetProperty("officeId").GetInt32() == office.Id).ToList();
+            Assert.That(officePins, Has.Exactly(1).Items);
+            var pin = officePins[0];
+            Assert.That(pin.GetProperty("lat").GetDecimal(), Is.EqualTo(CampusBounds.CenterLat));
+            Assert.That(pin.GetProperty("lng").GetDecimal(), Is.EqualTo(CampusBounds.CenterLng));
         }
         finally
         {
@@ -73,9 +79,8 @@ public class UnplacedOfficeTests(DatabaseFixture db)
         }
     }
 
-    [Theory]
-    [InlineData("Latitude")]
-    [InlineData("Longitude")]
+    [TestCase("Latitude")]
+    [TestCase("Longitude")]
     public async Task Create_rejects_a_single_coordinate(string coordinate)
     {
         using var admin = await SignInAdminAsync();
@@ -86,21 +91,20 @@ public class UnplacedOfficeTests(DatabaseFixture db)
 
         var response = await PostFormAsync(admin, "/Admin/Offices/Create", fields);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Enter both latitude and longitude, or leave both empty.", await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("Enter both latitude and longitude, or leave both empty."));
         using var scope = db.Factory.Services.CreateScope();
-        Assert.False(await scope.ServiceProvider.GetRequiredService<AppDbContext>().Offices.AnyAsync(o => o.Name == name));
+        Assert.That(await scope.ServiceProvider.GetRequiredService<AppDbContext>().Offices.AnyAsync(o => o.Name == name), Is.False);
     }
 
-    [Theory]
-    [InlineData("Latitude")]
-    [InlineData("Longitude")]
+    [TestCase("Latitude")]
+    [TestCase("Longitude")]
     public async Task Pin_requires_both_coordinates_even_when_office_is_unplaced(string missingCoordinate)
     {
         using var admin = await SignInAdminAsync();
         var name = $"Unplaced pin validation {Guid.NewGuid():N}";
         var created = await PostFormAsync(admin, "/Admin/Offices/Create", OfficeForm(name));
-        Assert.Equal(HttpStatusCode.Redirect, created.StatusCode);
+        Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         var office = await FindOfficeAsync(name);
 
         try
@@ -113,10 +117,10 @@ public class UnplacedOfficeTests(DatabaseFixture db)
             fields.Remove(missingCoordinate);
             var response = await PostFormAsync(admin, $"/Admin/Offices/{office.Id}/Pin", fields);
 
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             var saved = await FindOfficeAsync(name);
-            Assert.Null(saved.Latitude);
-            Assert.Null(saved.Longitude);
+            Assert.That(saved.Latitude, Is.Null);
+            Assert.That(saved.Longitude, Is.Null);
         }
         finally
         {
@@ -162,8 +166,8 @@ public class UnplacedOfficeTests(DatabaseFixture db)
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var user = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, IsActive = true };
-            Assert.True((await users.CreateAsync(user, "Test-Pass1!")).Succeeded);
-            Assert.True((await users.AddToRoleAsync(user, Roles.Admin)).Succeeded);
+            Assert.That((await users.CreateAsync(user, "Test-Pass1!")).Succeeded, Is.True);
+            Assert.That((await users.AddToRoleAsync(user, Roles.Admin)).Succeeded, Is.True);
         }
 
         var client = db.NewClient();
@@ -172,7 +176,7 @@ public class UnplacedOfficeTests(DatabaseFixture db)
             ["Email"] = email,
             ["Password"] = "Test-Pass1!"
         });
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         return client;
     }
 }

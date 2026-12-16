@@ -28,151 +28,151 @@ public class SuspensionClassifierTests
         string link = "https://example.com/announce") =>
         Classifier().Classify(text, link, publishedAt ?? PublishDay, source);
 
-    [Fact]
+    [Test]
     public void Classifier_PupManilaSuspension_Detected()
     {
         var result = Classifier().Classify(
             "PUP Manila suspends classes, work on Oct 30", PupLink, PublishDay, SuspensionSource.Pup);
 
-        Assert.True(result.IsSuspension);
-        Assert.Equal(SuspensionType.ClassesAndWork, result.Type);
-        Assert.Equal("d758a180456904aeef042bd299b9072cd0b8f399ab60e4914b7dbd9383386164", result.ExternalId);
-        Assert.Equal(new DateOnly(2026, 10, 30), result.EffectiveDay);
-        Assert.Equal(new DateTime(2026, 10, 29, 16, 0, 0, DateTimeKind.Utc), result.StartsAtUtc);
-        Assert.Equal(new DateTime(2026, 10, 30, 16, 0, 0, DateTimeKind.Utc), result.EndsAtUtc);
+        Assert.That(result.IsSuspension, Is.True);
+        Assert.That(result.Type, Is.EqualTo(SuspensionType.ClassesAndWork));
+        Assert.That(result.ExternalId, Is.EqualTo("d758a180456904aeef042bd299b9072cd0b8f399ab60e4914b7dbd9383386164"));
+        Assert.That(result.EffectiveDay, Is.EqualTo(new DateOnly(2026, 10, 30)));
+        Assert.That(result.StartsAtUtc, Is.EqualTo(new DateTime(2026, 10, 29, 16, 0, 0, DateTimeKind.Utc)));
+        Assert.That(result.EndsAtUtc, Is.EqualTo(new DateTime(2026, 10, 30, 16, 0, 0, DateTimeKind.Utc)));
     }
 
-    [Fact]
+    [Test]
     public void Classifier_DepEdWithoutLevelTerm_NotSuspension()
     {
         var withoutLevel = Classify("DepEd suspends classes in Manila", SuspensionSource.DepEd);
         var withLevel = Classify("DepEd suspends classes in Manila at all levels", SuspensionSource.DepEd);
 
-        Assert.False(withoutLevel.IsSuspension);
-        Assert.True(withLevel.IsSuspension);
+        Assert.That(withoutLevel.IsSuspension, Is.False);
+        Assert.That(withLevel.IsSuspension, Is.True);
     }
 
-    [Fact]
+    [Test]
     public void Classifier_TomorrowKeyword_SetsNextServiceDay()
     {
         var result = Classify("PUP Manila: walang pasok tomorrow");
 
-        Assert.True(result.IsSuspension);
-        Assert.Equal(new DateOnly(2026, 10, 30), result.EffectiveDay);
-        Assert.Equal(new DateTime(2026, 10, 29, 16, 0, 0, DateTimeKind.Utc), result.StartsAtUtc);
-        Assert.Equal(new DateTime(2026, 10, 30, 16, 0, 0, DateTimeKind.Utc), result.EndsAtUtc);
+        Assert.That(result.IsSuspension, Is.True);
+        Assert.That(result.EffectiveDay, Is.EqualTo(new DateOnly(2026, 10, 30)));
+        Assert.That(result.StartsAtUtc, Is.EqualTo(new DateTime(2026, 10, 29, 16, 0, 0, DateTimeKind.Utc)));
+        Assert.That(result.EndsAtUtc, Is.EqualTo(new DateTime(2026, 10, 30, 16, 0, 0, DateTimeKind.Utc)));
     }
 
-    [Fact]
+    [Test]
     public void Classifier_NoSuspensionTerm_NotSuspension()
     {
         var result = Classify("Manila offices at all levels", SuspensionSource.DepEd);
 
-        Assert.False(result.IsSuspension);
+        Assert.That(result.IsSuspension, Is.False);
     }
 
-    [Fact]
+    [Test]
     public void Classifier_NoAreaTerm_NotSuspension()
     {
         var result = Classify("Classes suspended in Cebu");
 
-        Assert.False(result.IsSuspension);
+        Assert.That(result.IsSuspension, Is.False);
     }
 
-    [Fact]
+    [Test]
     public void Classifier_PupWithoutLevelTerm_Detected()
     {
         var result = Classify("PUP suspends classes");
 
-        Assert.True(result.IsSuspension);
+        Assert.That(result.IsSuspension, Is.True);
     }
 
-    [Fact]
+    [Test]
     public void Classifier_MalacanangWithoutLevelTerm_NotSuspension()
     {
         var result = Classify("Palace suspends classes in Manila", SuspensionSource.Malacanang);
 
-        Assert.False(result.IsSuspension);
+        Assert.That(result.IsSuspension, Is.False);
     }
 
-    [Fact]
+    [Test]
     public void Classifier_WorkOnly_SetsWork()
     {
         var result = Classify("PUP suspends work in Manila");
 
-        Assert.Equal(SuspensionType.Work, result.Type);
+        Assert.That(result.Type, Is.EqualTo(SuspensionType.Work));
     }
 
-    [Fact]
+    [Test]
     public void Classifier_ClassesAndWorkBoth_SetsClassesAndWork()
     {
         var result = Classify("PUP Manila suspends classes and work");
 
-        Assert.Equal(SuspensionType.ClassesAndWork, result.Type);
+        Assert.That(result.Type, Is.EqualTo(SuspensionType.ClassesAndWork));
     }
 
-    [Fact]
+    [Test]
     public void Classifier_NeitherTypeTerm_SetsClasses()
     {
         var result = Classify("Walang pasok in Manila");
 
-        Assert.Equal(SuspensionType.Classes, result.Type);
+        Assert.That(result.Type, Is.EqualTo(SuspensionType.Classes));
     }
 
-    [Fact]
+    [Test]
     public void Classifier_SingularClassWord_SetsClasses()
     {
         var result = Classify("Class suspension in Manila");
 
-        Assert.Equal(SuspensionType.Classes, result.Type);
+        Assert.That(result.Type, Is.EqualTo(SuspensionType.Classes));
     }
 
-    [Fact]
+    [Test]
     public void Classifier_ClassWordInsideOtherWord_NotClasses()
     {
         var result = Classify("PUP suspends work in Manila; classroom activities cancelled");
 
-        Assert.Equal(SuspensionType.Work, result.Type);
+        Assert.That(result.Type, Is.EqualTo(SuspensionType.Work));
     }
 
-    [Fact]
+    [Test]
     public void Classifier_LevelPhraseWorkCounts_ClassesAndWork()
     {
         var result = Classify(
             "DepEd suspension in Manila: all levels, classes and government work",
             SuspensionSource.DepEd);
 
-        Assert.True(result.IsSuspension);
-        Assert.Equal(SuspensionType.ClassesAndWork, result.Type);
+        Assert.That(result.IsSuspension, Is.True);
+        Assert.That(result.Type, Is.EqualTo(SuspensionType.ClassesAndWork));
     }
 
-    [Fact]
+    [Test]
     public void Classifier_BukasKeyword_SetsNextServiceDay()
     {
         var result = Classify("Walang pasok bukas sa Manila");
 
-        Assert.Equal(new DateOnly(2026, 10, 30), result.EffectiveDay);
+        Assert.That(result.EffectiveDay, Is.EqualTo(new DateOnly(2026, 10, 30)));
     }
 
-    [Fact]
+    [Test]
     public void Classifier_ExplicitNextDayDate_BeatsPublishDay()
     {
         var abbreviated = Classify("Classes suspended in Manila on Oct 30");
         var full = Classify("Classes suspended in Manila on October 30");
 
-        Assert.Equal(new DateOnly(2026, 10, 30), abbreviated.EffectiveDay);
-        Assert.Equal(new DateOnly(2026, 10, 30), full.EffectiveDay);
+        Assert.That(abbreviated.EffectiveDay, Is.EqualTo(new DateOnly(2026, 10, 30)));
+        Assert.That(full.EffectiveDay, Is.EqualTo(new DateOnly(2026, 10, 30)));
     }
 
-    [Fact]
+    [Test]
     public void Classifier_ExplicitDateOtherThanNextDay_KeepsPublishDay()
     {
         var result = Classify("Classes suspended in Manila on Nov 5");
 
-        Assert.Equal(new DateOnly(2026, 10, 29), result.EffectiveDay);
+        Assert.That(result.EffectiveDay, Is.EqualTo(new DateOnly(2026, 10, 29)));
     }
 
-    [Fact]
+    [Test]
     public void Classifier_MatchingIsCaseInsensitive()
     {
         var upperTitle = Classify("SUSPENSION ANNOUNCED FOR MANILA");
@@ -183,11 +183,11 @@ public class SuspensionClassifierTests
             Level = ["COLLEGE"]
         }).Classify("suspension announced for manila", "https://example.com/case", PublishDay, SuspensionSource.Pup);
 
-        Assert.True(upperTitle.IsSuspension);
-        Assert.True(upperKeywordLists.IsSuspension);
+        Assert.That(upperTitle.IsSuspension, Is.True);
+        Assert.That(upperKeywordLists.IsSuspension, Is.True);
     }
 
-    [Fact]
+    [Test]
     public void Classifier_RemovedKeyword_NotSuspension()
     {
         var keywords = ConfiguredKeywords();
@@ -199,17 +199,17 @@ public class SuspensionClassifierTests
         var withoutList = new SuspensionClassifier(withoutAreaKeyword)
             .Classify("Classes suspended in Manila", "https://example.com/k", PublishDay, SuspensionSource.Pup);
 
-        Assert.True(withList.IsSuspension);
-        Assert.False(withoutList.IsSuspension);
+        Assert.That(withList.IsSuspension, Is.True);
+        Assert.That(withoutList.IsSuspension, Is.False);
     }
 
-    [Fact]
+    [Test]
     public void Classifier_SameLinkTwice_SameExternalId()
     {
         var first = Classify("Classes suspended in Manila");
         var second = Classify("Classes suspended in Manila");
 
-        Assert.Equal(first.ExternalId, second.ExternalId);
-        Assert.Equal(64, first.ExternalId.Length);
+        Assert.That(second.ExternalId, Is.EqualTo(first.ExternalId));
+        Assert.That(first.ExternalId.Length, Is.EqualTo(64));
     }
 }

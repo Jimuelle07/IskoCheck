@@ -10,10 +10,14 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-[Collection("Integration")]
-public partial class DecisionTests(DatabaseFixture db)
+public partial class DecisionTests
 {
-    [Fact]
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
+    [Test]
     public async Task Decision_DetailsPage_RendersExactlyThreeChoices()
     {
         var windowId = await CreateWindowAsync();
@@ -23,10 +27,10 @@ public partial class DecisionTests(DatabaseFixture db)
         var form = html[html.IndexOf($"/Window/{windowId}/Decision", StringComparison.Ordinal)..];
         form = form[..form.IndexOf("</form>", StringComparison.Ordinal)];
         var values = DecisionValueRegex().Matches(form).Select(m => m.Groups[1].Value).ToArray();
-        Assert.Equal(new[] { "Went", "DidNotGo", "WentLater" }, values);
+        Assert.That(values, Is.EqualTo(new[] { "Went", "DidNotGo", "WentLater" }));
     }
 
-    [Fact]
+    [Test]
     public async Task Decision_ValidValue_SavesOneUsageEventWithoutBroadcast()
     {
         var hub = new RecordingHubContext();
@@ -38,24 +42,26 @@ public partial class DecisionTests(DatabaseFixture db)
 
         var response = await PostDecisionAsync(client, windowId, token, "DidNotGo");
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.EndsWith($"/Window/{windowId}#decide", response.Headers.Location!.OriginalString);
-        Assert.Empty(hub.Calls);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.OriginalString, Does.EndWith($"/Window/{windowId}#decide"));
+        Assert.That(hub.Calls, Is.Empty);
 
-        var row = Assert.Single(await DecisionsForAsync(windowId));
-        Assert.Equal(UsageEventType.DecisionReported, row.Type);
-        Assert.Equal("DidNotGo", row.Value);
-        Assert.Equal(windowId, row.ServiceWindowId);
-        Assert.Equal(64, row.DeviceHash.Length);
-        Assert.Equal(DeviceHasher.Compute(deviceId, "test-salt"), row.DeviceHash);
-        Assert.Equal(factory.Services.GetRequiredService<ClockService>().Today(), row.ServiceDate);
-        Assert.Equal(factory.Services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime, row.CreatedAtUtc);
+        var decisions = await DecisionsForAsync(windowId);
+        Assert.That(decisions, Has.Exactly(1).Items);
+        var row = decisions.Single();
+        Assert.That(row.Type, Is.EqualTo(UsageEventType.DecisionReported));
+        Assert.That(row.Value, Is.EqualTo("DidNotGo"));
+        Assert.That(row.ServiceWindowId, Is.EqualTo(windowId));
+        Assert.That(row.DeviceHash.Length, Is.EqualTo(64));
+        Assert.That(row.DeviceHash, Is.EqualTo(DeviceHasher.Compute(deviceId, "test-salt")));
+        Assert.That(row.ServiceDate, Is.EqualTo(factory.Services.GetRequiredService<ClockService>().Today()));
+        Assert.That(row.CreatedAtUtc, Is.EqualTo(factory.Services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime));
 
         var page = await (await client.GetAsync(response.Headers.Location)).Content.ReadAsStringAsync();
-        Assert.Contains("Thanks, noted.", page);
+        Assert.That(page, Does.Contain("Thanks, noted."));
     }
 
-    [Fact]
+    [Test]
     public async Task Decision_RepeatedSubmissions_EachSaveARow()
     {
         var windowId = await CreateWindowAsync();
@@ -64,14 +70,14 @@ public partial class DecisionTests(DatabaseFixture db)
 
         foreach (var value in new[] { "Went", "Went", "WentLater" })
         {
-            Assert.Equal(HttpStatusCode.Redirect, (await PostDecisionAsync(client, windowId, token, value)).StatusCode);
+            Assert.That((await PostDecisionAsync(client, windowId, token, value)).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         }
 
         var rows = await DecisionsForAsync(windowId);
-        Assert.Equal(new[] { "Went", "Went", "WentLater" }, rows.Select(r => r.Value).Order().ToArray());
+        Assert.That(rows.Select(r => r.Value).Order().ToArray(), Is.EqualTo(new[] { "Went", "Went", "WentLater" }));
     }
 
-    [Fact]
+    [Test]
     public async Task Decision_Chosen_IsMarkedOnReturn()
     {
         var windowId = await CreateWindowAsync();
@@ -80,34 +86,33 @@ public partial class DecisionTests(DatabaseFixture db)
 
         var response = await PostDecisionAsync(client, windowId, token, "WentLater");
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.EndsWith($"/Window/{windowId}#decide", response.Headers.Location!.OriginalString);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.OriginalString, Does.EndWith($"/Window/{windowId}#decide"));
         var page = await (await client.GetAsync(response.Headers.Location)).Content.ReadAsStringAsync();
         var selected = ButtonWithValue(page, "WentLater");
-        Assert.Contains("aria-pressed=\"true\"", selected);
-        Assert.Contains("is-selected", selected);
+        Assert.That(selected, Does.Contain("aria-pressed=\"true\""));
+        Assert.That(selected, Does.Contain("is-selected"));
         foreach (var value in new[] { "Went", "DidNotGo" })
         {
             var button = ButtonWithValue(page, value);
-            Assert.Contains("aria-pressed=\"false\"", button);
-            Assert.DoesNotContain("is-selected", button);
+            Assert.That(button, Does.Contain("aria-pressed=\"false\""));
+            Assert.That(button, Does.Not.Contain("is-selected"));
         }
 
         static string ButtonWithValue(string html, string value)
         {
             var valueIndex = html.IndexOf($"name=\"Value\" value=\"{value}\"", StringComparison.Ordinal);
-            Assert.True(valueIndex >= 0, $"Expected a decision button for {value}.");
+            Assert.That(valueIndex >= 0, Is.True, $"Expected a decision button for {value}.");
             var buttonStart = html.LastIndexOf("<button", valueIndex, StringComparison.Ordinal);
-            Assert.True(buttonStart >= 0, $"Expected a decision button for {value}.");
+            Assert.That(buttonStart >= 0, Is.True, $"Expected a decision button for {value}.");
             return html[buttonStart..(html.IndexOf('>', valueIndex) + 1)];
         }
     }
 
-    [Theory]
-    [InlineData("went")]
-    [InlineData("Maybe")]
-    [InlineData("Went today, it was fine")]
-    [InlineData("")]
+    [TestCase("went")]
+    [TestCase("Maybe")]
+    [TestCase("Went today, it was fine")]
+    [TestCase("")]
     public async Task Decision_InvalidValue_ReturnsBadRequestAndSavesNothing(string value)
     {
         var windowId = await CreateWindowAsync();
@@ -116,11 +121,11 @@ public partial class DecisionTests(DatabaseFixture db)
 
         var response = await PostDecisionAsync(client, windowId, token, value);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Empty(await DecisionsForAsync(windowId));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That(await DecisionsForAsync(windowId), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Decision_WithoutAntiforgeryToken_IsRejected()
     {
         var windowId = await CreateWindowAsync();
@@ -130,11 +135,11 @@ public partial class DecisionTests(DatabaseFixture db)
         var response = await client.PostAsync($"/Window/{windowId}/Decision",
             new FormUrlEncodedContent(new Dictionary<string, string> { ["Value"] = "Went" }));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Empty(await DecisionsForAsync(windowId));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That(await DecisionsForAsync(windowId), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Decision_OverPublicPostLimit_Returns429AndSavesNothing()
     {
         var windowId = await CreateWindowAsync();
@@ -148,8 +153,8 @@ public partial class DecisionTests(DatabaseFixture db)
 
         var response = await PostDecisionAsync(client, windowId, token, "Went");
 
-        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
-        Assert.Empty(await DecisionsForAsync(windowId));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
+        Assert.That(await DecisionsForAsync(windowId), Is.Empty);
     }
 
     private HttpClient NewClient() =>
@@ -158,7 +163,7 @@ public partial class DecisionTests(DatabaseFixture db)
     private static async Task<(string token, string deviceId)> OpenDetailsAsync(HttpClient client, int windowId)
     {
         var response = await client.GetAsync($"/Window/{windowId}");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var html = await response.Content.ReadAsStringAsync();
         return (AntiforgeryHelper.ExtractToken(html, $"/Window/{windowId}"), DeviceCookie.From(response));
     }

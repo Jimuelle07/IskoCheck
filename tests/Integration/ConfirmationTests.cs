@@ -9,9 +9,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-[Collection("Integration")]
-public class ConfirmationTests(DatabaseFixture db)
+public class ConfirmationTests
 {
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
     private const string AlreadyConfirmed = "You already confirmed this window today.";
 
     private async Task<int> CreateWindowAsync()
@@ -45,7 +49,7 @@ public class ConfirmationTests(DatabaseFixture db)
     private static async Task<(string Html, string Token, string DeviceId)> OpenDetailsAsync(HttpClient client, int windowId)
     {
         var response = await client.GetAsync($"/Window/{windowId}");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var html = await response.Content.ReadAsStringAsync();
         return (html, AntiforgeryHelper.ExtractToken(html, $"/Window/{windowId}"), DeviceCookie.From(response));
     }
@@ -95,7 +99,7 @@ public class ConfirmationTests(DatabaseFixture db)
         await ctx.SaveChangesAsync();
     }
 
-    [Fact]
+    [Test]
     public async Task Confirmation_Stored_AgainstWindowAndServiceDay()
     {
         var windowId = await CreateWindowAsync();
@@ -106,27 +110,28 @@ public class ConfirmationTests(DatabaseFixture db)
 
         var response = await PostAsync(client, windowId, token, "true");
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.EndsWith($"/Window/{windowId}#confirm", response.Headers.Location!.OriginalString);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.OriginalString, Does.EndWith($"/Window/{windowId}#confirm"));
 
         var rows = await RowsAsync(windowId);
         var clock = db.Factory.Services.GetRequiredService<ClockService>();
         var time = db.Factory.Services.GetRequiredService<TimeProvider>();
         var today = clock.Today();
-        var row = Assert.Single(rows, r => r.ServiceDate == today);
-        Assert.Equal(windowId, row.ServiceWindowId);
-        Assert.True(row.Matched);
-        Assert.Equal(DeviceHasher.Compute(deviceId, "test-salt"), row.DeviceHash);
-        Assert.Equal(64, row.DeviceHash.Length);
-        Assert.Equal(time.GetUtcNow().UtcDateTime, row.CreatedAtUtc);
-        Assert.Equal(5, rows.Count);
+        Assert.That(rows.Where(r => r.ServiceDate == today), Has.Exactly(1).Items);
+        var row = rows.Single(r => r.ServiceDate == today);
+        Assert.That(row.ServiceWindowId, Is.EqualTo(windowId));
+        Assert.That(row.Matched, Is.True);
+        Assert.That(row.DeviceHash, Is.EqualTo(DeviceHasher.Compute(deviceId, "test-salt")));
+        Assert.That(row.DeviceHash.Length, Is.EqualTo(64));
+        Assert.That(row.CreatedAtUtc, Is.EqualTo(time.GetUtcNow().UtcDateTime));
+        Assert.That(rows.Count, Is.EqualTo(5));
 
         var page = await PageAsync(client, response);
-        Assert.Contains("Thanks, your answer helps the next student.", page);
-        Assert.DoesNotContain(AlreadyConfirmed, page);
+        Assert.That(page, Does.Contain("Thanks, your answer helps the next student."));
+        Assert.That(page, Does.Not.Contain(AlreadyConfirmed));
     }
 
-    [Fact]
+    [Test]
     public async Task Confirmation_SecondSameDay_Rejected()
     {
         var windowId = await CreateWindowAsync();
@@ -134,38 +139,40 @@ public class ConfirmationTests(DatabaseFixture db)
         var first = db.NewClient();
         var (_, token, _) = await OpenDetailsAsync(first, windowId);
 
-        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(first, windowId, token, "true")).StatusCode);
+        Assert.That((await PostAsync(first, windowId, token, "true")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
 
         // Same device, same service day: rejected, the first answer stands.
         var second = await PostAsync(first, windowId, token, "false");
-        Assert.Equal(HttpStatusCode.Redirect, second.StatusCode);
-        Assert.True(Assert.Single(await RowsAsync(windowId)).Matched);
-        Assert.Contains(AlreadyConfirmed, await PageAsync(first, second));
+        Assert.That(second.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        var confirmations = await RowsAsync(windowId);
+        Assert.That(confirmations, Has.Exactly(1).Items);
+        Assert.That(confirmations.Single().Matched, Is.True);
+        Assert.That(await PageAsync(first, second), Does.Contain(AlreadyConfirmed));
 
         // Another device, same service day: accepted.
         var other = db.NewClient();
         var (_, otherToken, _) = await OpenDetailsAsync(other, windowId);
         var otherResponse = await PostAsync(other, windowId, otherToken, "true");
-        Assert.Equal(HttpStatusCode.Redirect, otherResponse.StatusCode);
-        Assert.DoesNotContain(AlreadyConfirmed, await PageAsync(other, otherResponse));
+        Assert.That(otherResponse.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(await PageAsync(other, otherResponse), Does.Not.Contain(AlreadyConfirmed));
         var rows = await RowsAsync(windowId);
-        Assert.Equal(2, rows.Count);
-        Assert.NotEqual(rows[0].DeviceHash, rows[1].DeviceHash);
+        Assert.That(rows.Count, Is.EqualTo(2));
+        Assert.That(rows[1].DeviceHash, Is.Not.EqualTo(rows[0].DeviceHash));
 
         // Same device, next service day: accepted.
         var today = clock.Today();
         db.AdvanceToNextServiceDay(new TimeOnly(9, 0));
         var nextDay = await PostAsync(first, windowId, token, "false");
-        Assert.Equal(HttpStatusCode.Redirect, nextDay.StatusCode);
-        Assert.DoesNotContain(AlreadyConfirmed, await PageAsync(first, nextDay));
+        Assert.That(nextDay.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(await PageAsync(first, nextDay), Does.Not.Contain(AlreadyConfirmed));
         rows = await RowsAsync(windowId);
-        Assert.Equal(3, rows.Count);
-        Assert.Equal(rows[0].DeviceHash, rows[2].DeviceHash);
-        Assert.Equal(today.AddDays(1), rows[2].ServiceDate);
-        Assert.False(rows[2].Matched);
+        Assert.That(rows.Count, Is.EqualTo(3));
+        Assert.That(rows[2].DeviceHash, Is.EqualTo(rows[0].DeviceHash));
+        Assert.That(rows[2].ServiceDate, Is.EqualTo(today.AddDays(1)));
+        Assert.That(rows[2].Matched, Is.False);
     }
 
-    [Fact]
+    [Test]
     public async Task Confirmation_MatchedAndDidNotMatch_AreStoredFaithfully()
     {
         var windowId = await CreateWindowAsync();
@@ -176,12 +183,12 @@ public class ConfirmationTests(DatabaseFixture db)
         await PostAsync(second, windowId, (await OpenDetailsAsync(second, windowId)).Token, "false");
 
         var rows = await RowsAsync(windowId);
-        Assert.Equal(2, rows.Count);
-        Assert.True(rows[0].Matched);
-        Assert.False(rows[1].Matched);
+        Assert.That(rows.Count, Is.EqualTo(2));
+        Assert.That(rows[0].Matched, Is.True);
+        Assert.That(rows[1].Matched, Is.False);
     }
 
-    [Fact]
+    [Test]
     public async Task Confirmation_Answered_ShowsChoiceAndDisablesButtons()
     {
         var windowId = await CreateWindowAsync();
@@ -190,34 +197,34 @@ public class ConfirmationTests(DatabaseFixture db)
 
         var response = await PostAsync(client, windowId, token, "false");
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.EndsWith($"/Window/{windowId}#confirm", response.Headers.Location!.OriginalString);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.OriginalString, Does.EndWith($"/Window/{windowId}#confirm"));
         var page = WebUtility.HtmlDecode(await PageAsync(client, response));
         var start = page.IndexOf("id=\"confirm\"", StringComparison.Ordinal);
         var end = page.IndexOf("id=\"decide\"", StringComparison.Ordinal);
-        Assert.True(start >= 0 && end > start, "Expected confirmation and decision sections in order.");
+        Assert.That(start >= 0 && end > start, Is.True, "Expected confirmation and decision sections in order.");
         var section = page[start..end];
-        Assert.Contains("You answered today. You can answer again tomorrow.", section);
-        Assert.Contains("<fieldset class=\"visit-fieldset\" disabled", section);
-        Assert.Contains("aria-pressed=\"true\"", ButtonWithLabel(section, "Went today: didn’t match"));
-        Assert.Contains("aria-pressed=\"false\"", ButtonWithLabel(section, "Went today: matched"));
+        Assert.That(section, Does.Contain("You answered today. You can answer again tomorrow."));
+        Assert.That(section, Does.Contain("<fieldset class=\"visit-fieldset\" disabled"));
+        Assert.That(ButtonWithLabel(section, "Went today: didn’t match"), Does.Contain("aria-pressed=\"true\""));
+        Assert.That(ButtonWithLabel(section, "Went today: matched"), Does.Contain("aria-pressed=\"false\""));
 
         var other = db.NewClient();
         var (otherPage, _, _) = await OpenDetailsAsync(other, windowId);
-        Assert.DoesNotContain("You answered today", otherPage);
-        Assert.DoesNotContain("<fieldset class=\"visit-fieldset\" disabled", otherPage);
+        Assert.That(otherPage, Does.Not.Contain("You answered today"));
+        Assert.That(otherPage, Does.Not.Contain("<fieldset class=\"visit-fieldset\" disabled"));
 
         static string ButtonWithLabel(string html, string label)
         {
             var labelIndex = html.IndexOf($"aria-label=\"{label}\"", StringComparison.Ordinal);
-            Assert.True(labelIndex >= 0, $"Expected a button labelled {label}.");
+            Assert.That(labelIndex >= 0, Is.True, $"Expected a button labelled {label}.");
             var buttonStart = html.LastIndexOf("<button", labelIndex, StringComparison.Ordinal);
-            Assert.True(buttonStart >= 0, $"Expected a button labelled {label}.");
+            Assert.That(buttonStart >= 0, Is.True, $"Expected a button labelled {label}.");
             return html[buttonStart..(html.IndexOf('>', labelIndex) + 1)];
         }
     }
 
-    [Fact]
+    [Test]
     public async Task Confirmation_MissingChoice_SavesNothing()
     {
         var windowId = await CreateWindowAsync();
@@ -226,13 +233,13 @@ public class ConfirmationTests(DatabaseFixture db)
 
         var response = await PostAsync(client, windowId, token, null);
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.EndsWith($"/Window/{windowId}#confirm", response.Headers.Location!.OriginalString);
-        Assert.Contains("Choose whether the status matched what you saw.", await PageAsync(client, response));
-        Assert.Empty(await RowsAsync(windowId));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.OriginalString, Does.EndWith($"/Window/{windowId}#confirm"));
+        Assert.That(await PageAsync(client, response), Does.Contain("Choose whether the status matched what you saw."));
+        Assert.That(await RowsAsync(windowId), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Confirmation_FailedHumanCheck_SavesNothing()
     {
         var windowId = await CreateWindowAsync();
@@ -251,10 +258,10 @@ public class ConfirmationTests(DatabaseFixture db)
 
         using var response = await PostAsync(client, windowId, token, "true");
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.EndsWith($"/Window/{windowId}#confirm", response.Headers.Location!.OriginalString);
-        Assert.Contains(WindowController.ConfirmHumanCheckFailedMessage, await PageAsync(client, response));
-        Assert.Empty(await RowsAsync(windowId));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.OriginalString, Does.EndWith($"/Window/{windowId}#confirm"));
+        Assert.That(await PageAsync(client, response), Does.Contain(WindowController.ConfirmHumanCheckFailedMessage));
+        Assert.That(await RowsAsync(windowId), Is.Empty);
     }
 
     private sealed class FailedTurnstileHandler : HttpMessageHandler
@@ -266,7 +273,7 @@ public class ConfirmationTests(DatabaseFixture db)
             });
     }
 
-    [Fact]
+    [Test]
     public async Task Confirmation_WithoutAntiforgeryToken_IsRejected()
     {
         var windowId = await CreateWindowAsync();
@@ -275,7 +282,7 @@ public class ConfirmationTests(DatabaseFixture db)
 
         var response = await PostAsync(client, windowId, null, "true");
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Empty(await RowsAsync(windowId));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That(await RowsAsync(windowId), Is.Empty);
     }
 }

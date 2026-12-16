@@ -36,74 +36,73 @@ public class SuspensionSourceParserTests
     private static byte[] Fixture(string name) =>
         File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Rss", name));
 
-    [Fact]
+    [Test]
     public async Task Fetch_PupFeedServedAsTextHtmlWithBom_IsParsedAsRss()
     {
         var body = Fixture("pup-announcements.xml");
-        Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, body[..3]);
+        Assert.That(body[..3], Is.EqualTo(new byte[] { 0xEF, 0xBB, 0xBF }));
         var (fetcher, handler) = Fetcher(Pup, body, "text/html");
 
         var items = await fetcher.FetchAsync(Pup, CancellationToken.None);
 
-        Assert.Equal(Pup.Url, Assert.Single(handler.Requests).AbsoluteUri);
-        Assert.Equal(3, items.Count);
-        Assert.Equal("Suspension of Classes and Work in PUP Sta. Mesa, Manila", items[0].Title);
-        Assert.Equal("http://www.pup.edu.ph/announcements/?go=fRwdbJKyCjk%3d", items[0].Link);
-        Assert.Equal(new DateTime(2026, 6, 29, 0, 0, 0, DateTimeKind.Utc), items[0].PublishedAtUtc);
-        Assert.Equal(DateTimeKind.Utc, items[0].PublishedAtUtc.Kind);
+        Assert.That(handler.Requests, Has.Exactly(1).Items);
+        Assert.That(handler.Requests.Single().AbsoluteUri, Is.EqualTo(Pup.Url));
+        Assert.That(items.Count, Is.EqualTo(3));
+        Assert.That(items[0].Title, Is.EqualTo("Suspension of Classes and Work in PUP Sta. Mesa, Manila"));
+        Assert.That(items[0].Link, Is.EqualTo("http://www.pup.edu.ph/announcements/?go=fRwdbJKyCjk%3d"));
+        Assert.That(items[0].PublishedAtUtc, Is.EqualTo(new DateTime(2026, 6, 29, 0, 0, 0, DateTimeKind.Utc)));
+        Assert.That(items[0].PublishedAtUtc.Kind, Is.EqualTo(DateTimeKind.Utc));
     }
 
-    [Fact]
+    [Test]
     public async Task Fetch_DepEdFeedServedAsRssXml_IsParsed()
     {
         var (fetcher, _) = Fetcher(DepEd, Fixture("deped-news.xml"), "application/rss+xml");
 
         var items = await fetcher.FetchAsync(DepEd, CancellationToken.None);
 
-        Assert.Equal(2, items.Count);
-        Assert.Equal("December 4, 2026 Advisory No. 243, s. 2026 \u2013 Suspension of Classes in All Levels in Metro Manila", items[0].Title);
-        Assert.StartsWith("https://www.deped.gov.ph/2026/12/04/december-4-2026-advisory-no-243-s-2026-suspension-of-classes/?utm_source=rss&utm_medium=rss", items[0].Link);
-        Assert.Equal(new DateTime(2026, 12, 4, 8, 35, 10, DateTimeKind.Utc), items[0].PublishedAtUtc);
+        Assert.That(items.Count, Is.EqualTo(2));
+        Assert.That(items[0].Title, Is.EqualTo("December 4, 2026 Advisory No. 243, s. 2026 \u2013 Suspension of Classes in All Levels in Metro Manila"));
+        Assert.That(items[0].Link, Does.StartWith("https://www.deped.gov.ph/2026/12/04/december-4-2026-advisory-no-243-s-2026-suspension-of-classes/?utm_source=rss&utm_medium=rss"));
+        Assert.That(items[0].PublishedAtUtc, Is.EqualTo(new DateTime(2026, 12, 4, 8, 35, 10, DateTimeKind.Utc)));
     }
 
-    [Fact]
+    [Test]
     public async Task Fetch_DisabledSource_SendsNoRequest()
     {
         var disabled = new SuspensionSourceEntry { Name = "Off", Url = "https://example.com/feed", Format = SourceFormat.Rss, Enabled = false };
         var (fetcher, handler) = Fetcher(disabled, Fixture("deped-news.xml"), "application/rss+xml", Pup, disabled);
 
-        Assert.Equal(new[] { Pup }, fetcher.EnabledSources);
-        await Assert.ThrowsAsync<ArgumentException>(() => fetcher.FetchAsync(disabled, CancellationToken.None));
-        Assert.Empty(handler.Requests);
+        Assert.That(fetcher.EnabledSources, Is.EqualTo(new[] { Pup }));
+        Assert.ThrowsAsync<ArgumentException>(() => fetcher.FetchAsync(disabled, CancellationToken.None));
+        Assert.That(handler.Requests, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Fetch_ErrorStatus_Throws()
     {
         var (fetcher, _) = Fetcher(Pco, [], "text/html", status: HttpStatusCode.Forbidden);
 
-        var ex = await Assert.ThrowsAsync<SuspensionSourceException>(() => fetcher.FetchAsync(Pco, CancellationToken.None));
-        Assert.Contains("403", ex.Message);
+        var ex = Assert.ThrowsAsync<SuspensionSourceException>(() => fetcher.FetchAsync(Pco, CancellationToken.None));
+        Assert.That(ex!.Message, Does.Contain("403"));
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("\uFEFF  \r\n")]
+    [TestCase("")]
+    [TestCase("\uFEFF  \r\n")]
     public void Parse_EmptyBody_Throws(string body)
     {
         var ex = Assert.Throws<SuspensionSourceException>(() => SuspensionSourceParser.Parse(Pup, Encoding.UTF8.GetBytes(body)));
-        Assert.Contains("empty", ex.Message);
+        Assert.That(ex!.Message, Does.Contain("empty"));
     }
 
-    [Theory]
-    [InlineData("<rss version=\"2.0\"><channel><item><title>x</title>")]   // truncated
-    [InlineData("<html><body>Forbidden</body></html>")]                    // not a feed
+    [TestCase("<rss version=\"2.0\"><channel><item><title>x</title>")]   // truncated
+    [TestCase("<html><body>Forbidden</body></html>")]                    // not a feed
     public void Parse_MalformedFeed_Throws(string body)
     {
         Assert.Throws<SuspensionSourceException>(() => SuspensionSourceParser.Parse(Pup, Encoding.UTF8.GetBytes(body)));
     }
 
-    [Fact]
+    [Test]
     public void Parse_RssItemWithoutUsableLinkOrDate_IsSkipped()
     {
         const string feed = """
@@ -115,13 +114,15 @@ public class SuspensionSourceParserTests
             </channel></rss>
             """;
 
-        var item = Assert.Single(SuspensionSourceParser.Parse(Pup, Encoding.UTF8.GetBytes(feed)));
+        var items = SuspensionSourceParser.Parse(Pup, Encoding.UTF8.GetBytes(feed));
+        Assert.That(items, Has.Exactly(1).Items);
+        var item = items.Single();
 
-        Assert.Equal("Good", item.Title);
-        Assert.Equal("https://www.pup.edu.ph/announcements/?go=1", item.Link);
+        Assert.That(item.Title, Is.EqualTo("Good"));
+        Assert.That(item.Link, Is.EqualTo("https://www.pup.edu.ph/announcements/?go=1"));
     }
 
-    [Fact]
+    [Test]
     public void Parse_Html_UsesSelectorAndResolvesRelativeLinks()
     {
         const string html = """
@@ -138,20 +139,20 @@ public class SuspensionSourceParserTests
 
         var items = SuspensionSourceParser.Parse(Pco, Encoding.UTF8.GetBytes(html));
 
-        Assert.Equal(2, items.Count);
-        Assert.Equal("Walang pasok sa Metro Manila", items[0].Title);
-        Assert.Equal("https://pco.gov.ph/news_releases/walang-pasok/", items[0].Link);
-        Assert.Equal(new DateTime(2026, 12, 3, 22, 30, 0, DateTimeKind.Utc), items[0].PublishedAtUtc);
-        Assert.Equal("https://pco.gov.ph/news_releases/other/", items[1].Link);
-        Assert.Equal(new DateTime(2026, 12, 2, 16, 0, 0, DateTimeKind.Utc), items[1].PublishedAtUtc);   // bare date = Manila midnight
+        Assert.That(items.Count, Is.EqualTo(2));
+        Assert.That(items[0].Title, Is.EqualTo("Walang pasok sa Metro Manila"));
+        Assert.That(items[0].Link, Is.EqualTo("https://pco.gov.ph/news_releases/walang-pasok/"));
+        Assert.That(items[0].PublishedAtUtc, Is.EqualTo(new DateTime(2026, 12, 3, 22, 30, 0, DateTimeKind.Utc)));
+        Assert.That(items[1].Link, Is.EqualTo("https://pco.gov.ph/news_releases/other/"));
+        Assert.That(items[1].PublishedAtUtc, Is.EqualTo(new DateTime(2026, 12, 2, 16, 0, 0, DateTimeKind.Utc)));   // bare date = Manila midnight
     }
 
-    [Fact]
+    [Test]
     public void Parse_HtmlSelectorMatchesNothing_Throws()
     {
         var ex = Assert.Throws<SuspensionSourceException>(() =>
             SuspensionSourceParser.Parse(Pco, Encoding.UTF8.GetBytes("<html><body><p>Access denied</p></body></html>")));
-        Assert.Contains("article h2 a", ex.Message);
+        Assert.That(ex!.Message, Does.Contain("article h2 a"));
     }
 
     private static (SuspensionSourceFetcher, StubHandler) Fetcher(
@@ -172,7 +173,7 @@ public class SuspensionSourceParserTests
     {
         public HttpClient CreateClient(string name)
         {
-            Assert.Equal(SuspensionSourceFetcher.HttpClientName, name);
+            Assert.That(name, Is.EqualTo(SuspensionSourceFetcher.HttpClientName));
             return new HttpClient(handler, disposeHandler: false);
         }
     }
