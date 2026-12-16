@@ -10,9 +10,13 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
-[Collection("Integration")]
-public class SuspensionPollingTests(DatabaseFixture db)
+public class SuspensionPollingTests
 {
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
     // The two suspensions in Fixtures/Rss/pup-announcements.xml; its third item is not one.
     private const string PupTodayLink = "http://www.pup.edu.ph/announcements/?go=fRwdbJKyCjk%3d";
     private const string PupTomorrowLink = "http://www.pup.edu.ph/announcements/?go=Wp7bUk4sQ2E%3d";
@@ -35,7 +39,7 @@ public class SuspensionPollingTests(DatabaseFixture db)
         Url = "https://disabled.example/feed", Format = SourceFormat.Rss, Enabled = false
     };
 
-    [Fact]
+    [Test]
     public async Task Poller_DuplicateItem_InsertedOnce()
     {
         await ClearRowsAsync();
@@ -44,29 +48,33 @@ public class SuspensionPollingTests(DatabaseFixture db)
         var first = await p.Service.PollOnceAsync(CancellationToken.None);
         var second = await p.Service.PollOnceAsync(CancellationToken.None);
 
-        Assert.Equal(2, first);
-        Assert.Equal(0, second);
-        Assert.Single(p.Hub.Calls, c => c.Method == StatusHub.SuspensionChanged); // only the first pass broadcasts
-        Assert.DoesNotContain(p.Handler.Requests, u => u.Host == "disabled.example");
+        Assert.That(first, Is.EqualTo(2));
+        Assert.That(second, Is.EqualTo(0));
+        Assert.That(p.Hub.Calls.Where(c => c.Method == StatusHub.SuspensionChanged), Has.Exactly(1).Items); // only the first pass broadcasts
+        Assert.That(p.Handler.Requests.Any(u => u.Host == "disabled.example"), Is.False);
 
         var rows = await RowsAsync();
-        Assert.Equal(2, rows.Count);
-        Assert.All(rows, r => Assert.Equal(SuspensionOrigin.AutoIngested, r.Origin));
-        Assert.All(rows, r => Assert.Equal(db.Clock.GetUtcNow().UtcDateTime, r.IngestedAtUtc));
+        Assert.That(rows.Count, Is.EqualTo(2));
+        foreach (var r in rows)
+            Assert.That(r.Origin, Is.EqualTo(SuspensionOrigin.AutoIngested));
+        foreach (var r in rows)
+            Assert.That(r.IngestedAtUtc, Is.EqualTo(db.Clock.GetUtcNow().UtcDateTime));
 
-        var today = Assert.Single(rows, r => r.SourceUrl == PupTodayLink);
-        Assert.Equal(new DateTime(2026, 6, 29, 0, 0, 0), today.PublishedAtUtc);
-        Assert.Equal(new DateTime(2026, 6, 28, 16, 0, 0), today.StartsAtUtc); // 29 Jun 00:00 Manila
-        Assert.Equal(new DateTime(2026, 6, 29, 16, 0, 0), today.EndsAtUtc);
-        Assert.Equal(SuspensionType.ClassesAndWork, today.Type);
+        Assert.That(rows.Where(r => r.SourceUrl == PupTodayLink), Has.Exactly(1).Items);
+        var today = rows.Single(r => r.SourceUrl == PupTodayLink);
+        Assert.That(today.PublishedAtUtc, Is.EqualTo(new DateTime(2026, 6, 29, 0, 0, 0)));
+        Assert.That(today.StartsAtUtc, Is.EqualTo(new DateTime(2026, 6, 28, 16, 0, 0))); // 29 Jun 00:00 Manila
+        Assert.That(today.EndsAtUtc, Is.EqualTo(new DateTime(2026, 6, 29, 16, 0, 0)));
+        Assert.That(today.Type, Is.EqualTo(SuspensionType.ClassesAndWork));
 
-        var tomorrow = Assert.Single(rows, r => r.SourceUrl == PupTomorrowLink);
-        Assert.Equal(new DateTime(2026, 7, 7, 16, 0, 0), tomorrow.StartsAtUtc); // "bukas": 8 Jul 00:00 Manila
-        Assert.Equal(new DateTime(2026, 7, 8, 16, 0, 0), tomorrow.EndsAtUtc);
-        Assert.Equal(SuspensionType.Classes, tomorrow.Type);
+        Assert.That(rows.Where(r => r.SourceUrl == PupTomorrowLink), Has.Exactly(1).Items);
+        var tomorrow = rows.Single(r => r.SourceUrl == PupTomorrowLink);
+        Assert.That(tomorrow.StartsAtUtc, Is.EqualTo(new DateTime(2026, 7, 7, 16, 0, 0))); // "bukas": 8 Jul 00:00 Manila
+        Assert.That(tomorrow.EndsAtUtc, Is.EqualTo(new DateTime(2026, 7, 8, 16, 0, 0)));
+        Assert.That(tomorrow.Type, Is.EqualTo(SuspensionType.Classes));
     }
 
-    [Fact]
+    [Test]
     public async Task Poller_SourceFails_LogsAndContinues()
     {
         await ClearRowsAsync();
@@ -75,13 +83,13 @@ public class SuspensionPollingTests(DatabaseFixture db)
 
         var inserted = await p.Service.PollOnceAsync(CancellationToken.None);
 
-        Assert.Equal(2, inserted);
-        Assert.Contains("Suspension source PCO News Releases failed: Forbidden", p.Logger.Messages);
-        Assert.Contains(p.Hub.Calls, c => c.Method == StatusHub.SuspensionChanged);
-        Assert.Equal(2, (await RowsAsync()).Count);
+        Assert.That(inserted, Is.EqualTo(2));
+        Assert.That(p.Logger.Messages, Does.Contain("Suspension source PCO News Releases failed: Forbidden"));
+        Assert.That(p.Hub.Calls.Any(c => c.Method == StatusHub.SuspensionChanged), Is.True);
+        Assert.That((await RowsAsync()).Count, Is.EqualTo(2));
     }
 
-    [Fact]
+    [Test]
     public async Task Poller_Cancellation_StopsTimerLoopCleanly()
     {
         var clock = new FakeTimeProvider(db.Clock.GetUtcNow());
@@ -93,22 +101,22 @@ public class SuspensionPollingTests(DatabaseFixture db)
         // Nothing more happens until the interval passes.
         clock.Advance(TimeSpan.FromMinutes(9));
         await Task.Delay(100);
-        Assert.Single(p.Handler.Requests);
+        Assert.That(p.Handler.Requests, Has.Exactly(1).Items);
 
         // The timer is created after the startup pass, so keep advancing until a tick polls.
         await WaitUntilAsync(() => p.Handler.Requests.Count >= 2, () => clock.Advance(TimeSpan.FromMinutes(10)));
 
         await p.Service.StopAsync(CancellationToken.None);
 
-        Assert.True(p.Service.ExecuteTask!.IsCompletedSuccessfully, $"ExecuteTask ended {p.Service.ExecuteTask.Status}");
+        Assert.That(p.Service.ExecuteTask!.IsCompletedSuccessfully, Is.True, $"ExecuteTask ended {p.Service.ExecuteTask.Status}");
         var requestsAtStop = p.Handler.Requests.Count;
         clock.Advance(TimeSpan.FromMinutes(30));
         await Task.Delay(100);
-        Assert.Equal(requestsAtStop, p.Handler.Requests.Count);      // no pass after stop
-        Assert.DoesNotContain(p.Logger.Messages, m => m.Contains("failed"));
+        Assert.That(p.Handler.Requests.Count, Is.EqualTo(requestsAtStop));      // no pass after stop
+        Assert.That(p.Logger.Messages.Any(m => m.Contains("failed")), Is.False);
     }
 
-    [Fact]
+    [Test]
     public async Task Poller_OverlappingPolls_InsertEachItemOnce()
     {
         await ClearRowsAsync();
@@ -121,9 +129,9 @@ public class SuspensionPollingTests(DatabaseFixture db)
             a.Service.PollOnceAsync(CancellationToken.None),
             b.Service.PollOnceAsync(CancellationToken.None));
 
-        Assert.Equal(2, results.Sum());
-        Assert.Equal(2, (await RowsAsync()).Count);
-        Assert.DoesNotContain(a.Logger.Messages.Concat(b.Logger.Messages), m => m.Contains("failed"));
+        Assert.That(results.Sum(), Is.EqualTo(2));
+        Assert.That((await RowsAsync()).Count, Is.EqualTo(2));
+        Assert.That((a.Logger.Messages.Concat(b.Logger.Messages)).Any(m => m.Contains("failed")), Is.False);
     }
 
     private sealed record Harness(
@@ -150,7 +158,7 @@ public class SuspensionPollingTests(DatabaseFixture db)
         var deadline = DateTime.UtcNow.AddSeconds(10);
         while (!condition())
         {
-            Assert.True(DateTime.UtcNow < deadline, "Timed out waiting for the poller.");
+            Assert.That(DateTime.UtcNow < deadline, Is.True, "Timed out waiting for the poller.");
             eachTry?.Invoke();
             await Task.Delay(20);
         }

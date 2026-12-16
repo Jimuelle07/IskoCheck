@@ -5,13 +5,17 @@ using IskoCheck.Web.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
-[Collection("Integration")]
-public class PrivacyTests(DatabaseFixture db)
+public class PrivacyTests
 {
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
     private const string TestPassword = "Test-Pass1!";
     private const string RoleLabel = "Registrar window rep";
 
-    [Fact]
+    [Test]
     public async Task PublicPages_NeverContainRepEmailOrName()
     {
         var suffix = Guid.NewGuid().ToString("N");
@@ -54,8 +58,8 @@ public class PrivacyTests(DatabaseFixture db)
                 EmailConfirmed = true,
                 IsActive = true
             };
-            Assert.True((await users.CreateAsync(user, TestPassword)).Succeeded);
-            Assert.True((await users.AddToRoleAsync(user, Roles.OfficeRep)).Succeeded);
+            Assert.That((await users.CreateAsync(user, TestPassword)).Succeeded, Is.True);
+            Assert.That((await users.AddToRoleAsync(user, Roles.OfficeRep)).Succeeded, Is.True);
             userId = user.Id;
 
             ctx.RepWindowAssignments.Add(new RepWindowAssignment
@@ -75,7 +79,7 @@ public class PrivacyTests(DatabaseFixture db)
             ["Password"] = TestPassword,
             [AntiforgeryHelper.FieldName] = AntiforgeryHelper.ExtractToken(loginPage, "/Account/Login")
         }));
-        Assert.Equal(HttpStatusCode.Redirect, loginResponse.StatusCode);
+        Assert.That(loginResponse.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
 
         var repPage = await (await repClient.GetAsync("/Rep")).Content.ReadAsStringAsync();
         var postResponse = await repClient.PostAsync("/Rep/Status/Post", new FormUrlEncodedContent(new Dictionary<string, string>
@@ -85,7 +89,7 @@ public class PrivacyTests(DatabaseFixture db)
             ["Note"] = "Serving regular requests",
             [AntiforgeryHelper.FieldName] = AntiforgeryHelper.ExtractToken(repPage, "/Rep")
         }));
-        Assert.Equal(HttpStatusCode.Redirect, postResponse.StatusCode);
+        Assert.That(postResponse.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
 
         // Inspect all public endpoints as an anonymous visitor.
         var anonClient = db.NewClient();
@@ -103,19 +107,19 @@ public class PrivacyTests(DatabaseFixture db)
         foreach (var path in endpoints)
         {
             var response = await anonClient.GetAsync(path);
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             var body = await response.Content.ReadAsStringAsync();
             payloads[path] = body;
 
-            Assert.DoesNotContain(email, body, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain(localPart, body, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain(userId, body, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("PostedByUserId", body, StringComparison.OrdinalIgnoreCase);
+            Assert.That(body, Does.Not.Contain(email).IgnoreCase);
+            Assert.That(body, Does.Not.Contain(localPart).IgnoreCase);
+            Assert.That(body, Does.Not.Contain(userId).IgnoreCase);
+            Assert.That(body, Does.Not.Contain("PostedByUserId").IgnoreCase);
         }
 
         var expectedSource = $"Official office · {RoleLabel}";
-        Assert.Contains(expectedSource, payloads[$"/Board/Office/{officeId}"]);
-        Assert.Contains(expectedSource, payloads[$"/Window/{windowId}"]);
+        Assert.That(payloads[$"/Board/Office/{officeId}"], Does.Contain(expectedSource));
+        Assert.That(payloads[$"/Window/{windowId}"], Does.Contain(expectedSource));
 
         using var doc = JsonDocument.Parse(payloads["/Map/Pins"]);
         var windowSources = doc.RootElement.EnumerateArray()
@@ -123,6 +127,6 @@ public class PrivacyTests(DatabaseFixture db)
             .Where(w => w.GetProperty("id").GetInt32() == windowId)
             .Select(w => w.GetProperty("source").GetString())
             .ToList();
-        Assert.Equal([expectedSource], windowSources);
+        Assert.That(windowSources, Is.EqualTo([expectedSource]));
     }
 }

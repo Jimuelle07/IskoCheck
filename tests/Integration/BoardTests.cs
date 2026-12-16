@@ -7,12 +7,16 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-[Collection("Integration")]
-public partial class BoardTests(DatabaseFixture db)
+public partial class BoardTests
 {
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
     private const string RoleLabel = "Registrar window rep";
 
-    [Fact]
+    [Test]
     public async Task Board_Anonymous_ShowsAllActiveWindows()
     {
         var suffix = Guid.NewGuid().ToString("N");
@@ -29,18 +33,18 @@ public partial class BoardTests(DatabaseFixture db)
 
         var (status, html, location) = await GetBoardAsync();
 
-        Assert.Equal(HttpStatusCode.OK, status);
-        Assert.Null(location);
+        Assert.That(status, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(location, Is.Null);
         foreach (var name in active)
         {
-            Assert.Contains(name, html);
+            Assert.That(html, Does.Contain(name));
         }
-        Assert.DoesNotContain(inactiveWindow, html);
-        Assert.DoesNotContain(windowInInactiveOffice, html);
-        Assert.DoesNotContain(inactiveOffice.Name, html);
+        Assert.That(html, Does.Not.Contain(inactiveWindow));
+        Assert.That(html, Does.Not.Contain(windowInInactiveOffice));
+        Assert.That(html, Does.Not.Contain(inactiveOffice.Name));
     }
 
-    [Fact]
+    [Test]
     public async Task Board_EveryEntryHasSourceAndAge()
     {
         var now = Now();
@@ -59,50 +63,50 @@ public partial class BoardTests(DatabaseFixture db)
         await AddReportAsync(student, now.AddMinutes(-5), today);
 
         var (status, html, _) = await GetBoardAsync(office.Id);
-        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.That(status, Is.EqualTo(HttpStatusCode.OK));
         AssertEveryCardHasSourceAndAge(html);
 
         var freshCard = CardHtml(html, fresh);
-        Assert.Contains("Open", freshCard);
-        Assert.Contains($"Official office · {RoleLabel} · 10 min ago", freshCard);
+        Assert.That(freshCard, Does.Contain("Open"));
+        Assert.That(freshCard, Does.Contain($"Official office · {RoleLabel} · 10 min ago"));
 
         var staleCard = CardHtml(html, stale);
-        Assert.Contains("Unconfirmed today", staleCard);
-        Assert.Contains("Last official post 5 h 0 min ago", staleCard);
-        Assert.DoesNotContain("Closed", staleCard);
+        Assert.That(staleCard, Does.Contain("Unconfirmed today"));
+        Assert.That(staleCard, Does.Contain("Last official post 5 h 0 min ago"));
+        Assert.That(staleCard, Does.Not.Contain("Closed"));
 
         var noPostCard = CardHtml(html, noPost);
-        Assert.Contains("Unconfirmed today", noPostCard);
-        Assert.Contains("No official post yet", noPostCard);
+        Assert.That(noPostCard, Does.Contain("Unconfirmed today"));
+        Assert.That(noPostCard, Does.Contain("No official post yet"));
 
         var studentCard = CardHtml(html, student);
-        Assert.Contains("Student-reported", studentCard);
-        Assert.Contains(">Short</dd>", studentCard);
-        Assert.Contains("Student-reported · 5 min ago · 1 report today", studentCard);
-        Assert.Contains("data-level=\"0\"", studentCard);
-        Assert.Single(Regex.Matches(studentCard, "<span class=\"on\">"));
-        Assert.DoesNotContain("View details", studentCard);
+        Assert.That(studentCard, Does.Contain("Student-reported"));
+        Assert.That(studentCard, Does.Contain(">Short</dd>"));
+        Assert.That(studentCard, Does.Contain("Student-reported · 5 min ago · 1 report today"));
+        Assert.That(studentCard, Does.Contain("data-level=\"0\""));
+        Assert.That(Regex.Matches(studentCard, "<span class=\"on\">"), Has.Exactly(1).Items);
+        Assert.That(studentCard, Does.Not.Contain("View details"));
 
         var title = $"Classes suspended {suffix}";
         var suspensionId = await AddSuspensionAsync(title, now);
         try
         {
             (status, html, _) = await GetBoardAsync(office.Id);
-            Assert.Equal(HttpStatusCode.OK, status);
+            Assert.That(status, Is.EqualTo(HttpStatusCode.OK));
             AssertEveryCardHasSourceAndAge(html);
 
             var (_, headers, _) = await GetBoardAsync();
             var bannerAt = headers.IndexOf("Official suspension · PUP", StringComparison.Ordinal);
             var officesAt = headers.IndexOf("class=\"office-group\"", StringComparison.Ordinal);
-            Assert.True(bannerAt >= 0, "No suspension banner");
-            Assert.True(bannerAt < officesAt, "Banner is not before the office headers");
+            Assert.That(bannerAt >= 0, Is.True, "No suspension banner");
+            Assert.That(bannerAt < officesAt, Is.True, "Banner is not before the office headers");
             var banner = headers[bannerAt..officesAt];
-            Assert.Contains(title, banner);
-            Assert.Contains("5 min ago", banner);
+            Assert.That(banner, Does.Contain(title));
+            Assert.That(banner, Does.Contain("5 min ago"));
 
             foreach (var id in new[] { fresh, stale, noPost, student })
             {
-                Assert.Contains("Official suspension · 5 min ago", CardHtml(html, id));
+                Assert.That(CardHtml(html, id), Does.Contain("Official suspension · 5 min ago"));
             }
         }
         finally
@@ -116,17 +120,17 @@ public partial class BoardTests(DatabaseFixture db)
     private static void AssertEveryCardHasSourceAndAge(string html)
     {
         var cards = CardRegex().Matches(html);
-        Assert.NotEmpty(cards);
+        Assert.That(cards, Is.Not.Empty);
         foreach (Match card in cards)
         {
             var text = card.Value;
             var official = OfficialLineRegex().IsMatch(text)
                 || text.Contains("No official post yet", StringComparison.Ordinal);
-            Assert.True(official, $"Card without an official source and age: {text}");
+            Assert.That(official, Is.True, $"Card without an official source and age: {text}");
 
             var studentBlock = text.Contains("No recent student reports", StringComparison.Ordinal)
                 || StudentLineRegex().IsMatch(text);
-            Assert.True(studentBlock, $"Card without a student block: {text}");
+            Assert.That(studentBlock, Is.True, $"Card without a student block: {text}");
         }
     }
 
@@ -194,7 +198,7 @@ public partial class BoardTests(DatabaseFixture db)
         var users = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<ApplicationUser>>();
         var email = $"board-{Guid.NewGuid():N}@test.local";
         var user = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, IsActive = true };
-        Assert.True((await users.CreateAsync(user, "Test-Pass1!")).Succeeded);
+        Assert.That((await users.CreateAsync(user, "Test-Pass1!")).Succeeded, Is.True);
         return user.Id;
     }
 
@@ -244,7 +248,7 @@ public partial class BoardTests(DatabaseFixture db)
     private static string CardHtml(string html, int windowId)
     {
         var start = html.IndexOf($"data-window-id=\"{windowId}\"", StringComparison.Ordinal);
-        Assert.True(start >= 0, $"No board card for window {windowId}");
+        Assert.That(start >= 0, Is.True, $"No board card for window {windowId}");
         var end = html.IndexOf("</article>", start, StringComparison.Ordinal);
         return html[start..end];
     }

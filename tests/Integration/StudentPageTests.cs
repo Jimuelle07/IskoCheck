@@ -7,10 +7,14 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-[Collection("Integration")]
-public class StudentPageTests(DatabaseFixture db)
+public class StudentPageTests
 {
-    [Fact]
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
+    [Test]
     public async Task StudentPage_ShowsGoogleOptionsAndPreservesLocalReturnUrl()
     {
         using var factory = CreateFactory();
@@ -19,18 +23,19 @@ public class StudentPageTests(DatabaseFixture db)
         var response = await client.GetAsync("/Student?returnUrl=%2FWindow%2F123%23report");
         var html = await response.Content.ReadAsStringAsync();
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Sign in with Google", html);
-        Assert.Contains("Create an account with Google", html);
-        Assert.Contains("href=\"/Privacy\"", html);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(html, Does.Contain("Sign in with Google"));
+        Assert.That(html, Does.Contain("Create an account with Google"));
+        Assert.That(html, Does.Contain("href=\"/Privacy\""));
         var signInHrefs = Regex.Matches(html, "href=\"([^\"]*Student/SignIn[^\"]*)\"")
             .Select(match => WebUtility.HtmlDecode(match.Groups[1].Value))
             .ToArray();
-        Assert.Equal(2, signInHrefs.Length);
-        Assert.All(signInHrefs, href => Assert.Contains("returnUrl=%2FWindow%2F123%23report", href));
+        Assert.That(signInHrefs.Length, Is.EqualTo(2));
+        foreach (var href in signInHrefs)
+            Assert.That(href, Does.Contain("returnUrl=%2FWindow%2F123%23report"));
     }
 
-    [Fact]
+    [Test]
     public async Task StudentPage_ReplacesExternalReturnUrlWithRoot()
     {
         using var factory = CreateFactory();
@@ -39,13 +44,14 @@ public class StudentPageTests(DatabaseFixture db)
         var response = await client.GetAsync("/Student?returnUrl=https%3A%2F%2Fevil.example");
         var html = await response.Content.ReadAsStringAsync();
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var signInHrefs = Regex.Matches(html, "href=\"([^\"]*Student/SignIn[^\"]*)\"")
             .Select(match => WebUtility.HtmlDecode(match.Groups[1].Value))
             .ToArray();
-        Assert.Equal(2, signInHrefs.Length);
-        Assert.All(signInHrefs, href => Assert.Contains("returnUrl=%2F", href));
-        Assert.DoesNotContain("evil.example", string.Join(" ", signInHrefs));
+        Assert.That(signInHrefs.Length, Is.EqualTo(2));
+        foreach (var href in signInHrefs)
+            Assert.That(href, Does.Contain("returnUrl=%2F"));
+        Assert.That(string.Join(" ", signInHrefs), Does.Not.Contain("evil.example"));
     }
 
     private WebApplicationFactory<Program> CreateFactory() =>

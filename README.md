@@ -11,6 +11,7 @@ Technical docs (ASP.NET Core MVC, .NET 10, PostgreSQL 17; Render, Vercel and Neo
 - [Data model](docs/data-model.md)
 - [Features](docs/features.md)
 - [Setup](docs/setup.md)
+- [Local deployment with SQL Server](docs/local-deployment.md)
 - [Testing](docs/testing.md)
 - [Roadmap](docs/roadmap.md)
 - [Deployment](docs/deployment.md)

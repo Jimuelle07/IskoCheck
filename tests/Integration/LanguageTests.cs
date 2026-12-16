@@ -6,10 +6,14 @@ using IskoCheck.Web.Services;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.DependencyInjection;
 
-[Collection("Integration")]
-public class LanguageTests(DatabaseFixture db)
+public class LanguageTests
 {
-    [Fact]
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
+    [Test]
     public async Task SelectingTagalog_persistsCultureAndLocalReturnUrl()
     {
         using var client = db.NewClient();
@@ -23,29 +27,29 @@ public class LanguageTests(DatabaseFixture db)
             ["returnUrl"] = "/Privacy?from=test"
         }));
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/Privacy?from=test", response.Headers.Location?.OriginalString);
-        Assert.Contains(response.Headers.GetValues("Set-Cookie"), cookie => cookie.StartsWith(CookieRequestCultureProvider.DefaultCookieName + "="));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location?.OriginalString, Is.EqualTo("/Privacy?from=test"));
+        Assert.That((response.Headers.GetValues("Set-Cookie")).Any(cookie => cookie.StartsWith(CookieRequestCultureProvider.DefaultCookieName + "=")), Is.True);
 
         var page = await client.GetStringAsync("/");
-        Assert.Contains("<html lang=\"fil\">", page);
-        Assert.Contains("Laktawan ang papunta sa nilalaman", page);
+        Assert.That(page, Does.Contain("<html lang=\"fil\">"));
+        Assert.That(page, Does.Contain("Laktawan ang papunta sa nilalaman"));
         var privacy = await client.GetStringAsync("/Privacy");
-        Assert.Contains("Paunawa sa Privacy", privacy);
-        Assert.Contains("Proyektong pang-estudyante ang IskoCheck", privacy);
+        Assert.That(privacy, Does.Contain("Paunawa sa Privacy"));
+        Assert.That(privacy, Does.Contain("Proyektong pang-estudyante ang IskoCheck"));
         var switchBack = await client.PostAsync("/Language/Set", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             [AntiforgeryHelper.FieldName] = AntiforgeryHelper.ExtractToken(privacy, "/Privacy"),
             ["culture"] = "en",
             ["returnUrl"] = "/Privacy"
         }));
-        Assert.Equal(HttpStatusCode.Redirect, switchBack.StatusCode);
+        Assert.That(switchBack.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         var englishPrivacy = await client.GetStringAsync("/Privacy");
-        Assert.Contains("<html lang=\"en\">", englishPrivacy);
-        Assert.Contains("Privacy Notice", englishPrivacy);
+        Assert.That(englishPrivacy, Does.Contain("<html lang=\"en\">"));
+        Assert.That(englishPrivacy, Does.Contain("Privacy Notice"));
     }
 
-    [Fact]
+    [Test]
     public async Task CachedBoardFragments_renderInEachVisitorsLanguage()
     {
         var office = new Office
@@ -64,7 +68,7 @@ public class LanguageTests(DatabaseFixture db)
         // Responses that set the device cookie are not cached, so each visitor makes a first request.
         using var english = db.NewClient();
         await english.GetStringAsync("/Privacy");
-        Assert.Contains("1 window", await english.GetStringAsync("/Board/Cards"));
+        Assert.That(await english.GetStringAsync("/Board/Cards"), Does.Contain("1 window"));
 
         using var tagalog = db.NewClient();
         var privacy = await tagalog.GetStringAsync("/Privacy");
@@ -74,11 +78,11 @@ public class LanguageTests(DatabaseFixture db)
             ["culture"] = "fil",
             ["returnUrl"] = "/"
         }));
-        Assert.Equal(HttpStatusCode.Redirect, switched.StatusCode);
-        Assert.Contains("1 na window", await tagalog.GetStringAsync("/Board/Cards"));
+        Assert.That(switched.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(await tagalog.GetStringAsync("/Board/Cards"), Does.Contain("1 na window"));
     }
 
-    [Fact]
+    [Test]
     public async Task UnsupportedCulture_isRejected()
     {
         using var client = db.NewClient();
@@ -90,10 +94,10 @@ public class LanguageTests(DatabaseFixture db)
             ["returnUrl"] = "/Privacy"
         }));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 
-    [Fact]
+    [Test]
     public async Task NonLocalReturnUrl_fallsBackToRoot()
     {
         using var client = db.NewClient();
@@ -105,7 +109,7 @@ public class LanguageTests(DatabaseFixture db)
             ["returnUrl"] = "https://example.com/"
         }));
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/", response.Headers.Location?.OriginalString);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location?.OriginalString, Is.EqualTo("/"));
     }
 }

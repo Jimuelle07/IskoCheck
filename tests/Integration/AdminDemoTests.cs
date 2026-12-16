@@ -10,10 +10,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-[Collection("Integration")]
-public class AdminDemoTests(DatabaseFixture db)
+public class AdminDemoTests
 {
-    [Fact]
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
+    [Test]
     public async Task Randomize_posts_one_fresh_demo_status_per_eligible_window()
     {
         db.AdvanceToNextServiceDay(new TimeOnly(10, 0));
@@ -23,8 +27,8 @@ public class AdminDemoTests(DatabaseFixture db)
         var (_, closedWindow, _, _) = await CreateOfficeAsync(officeActive: false);
 
         var response = await PostAsync(client, "Randomize");
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/Admin/Demo", response.Headers.Location!.ToString());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.ToString(), Is.EqualTo("/Admin/Demo"));
 
         using var scope = app.Services.CreateScope();
         var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -34,60 +38,61 @@ public class AdminDemoTests(DatabaseFixture db)
             .Select(s => (int?)s.StalenessThresholdMinutes).SingleOrDefaultAsync() ?? 240;
 
         var eligible = await ctx.ServiceWindows.Where(w => w.IsActive && w.Office!.IsActive).Select(w => w.Id).ToListAsync();
-        Assert.Contains(first.Id, eligible);
-        Assert.Contains(second.Id, eligible);
+        Assert.That(eligible, Does.Contain(first.Id));
+        Assert.That(eligible, Does.Contain(second.Id));
         var demo = await ctx.OfficeStatuses.Where(s => s.RoleLabelSnapshot == DemoDataService.RoleLabel).ToListAsync();
-        Assert.All(demo.GroupBy(s => s.ServiceWindowId), group => Assert.Single(group));
-        Assert.DoesNotContain(demo, s => s.ServiceWindowId == inactive.Id || s.ServiceWindowId == closedWindow.Id);
-        Assert.All(demo, s =>
+        foreach (var group in demo.GroupBy(s => s.ServiceWindowId))
+            Assert.That(group, Has.Exactly(1).Items);
+        Assert.That(demo.Any(s => s.ServiceWindowId == inactive.Id || s.ServiceWindowId == closedWindow.Id), Is.False);
+        foreach (var s in demo)
         {
-            Assert.InRange(s.ServiceDate, today.AddDays(-1), today);
-            if (s.ServiceDate == today) Assert.InRange(s.PostedAtUtc, nowUtc.AddMinutes(-threshold), nowUtc);
-            else Assert.Equal(today.AddDays(-1), s.ServiceDate);
-            Assert.True(s.Note is null || s.Note.Length <= 140);
-        });
+            Assert.That(s.ServiceDate, Is.InRange(today.AddDays(-1), today));
+            if (s.ServiceDate == today) Assert.That(s.PostedAtUtc, Is.InRange(nowUtc.AddMinutes(-threshold), nowUtc));
+            else Assert.That(s.ServiceDate, Is.EqualTo(today.AddDays(-1)));
+            Assert.That(s.Note is null || s.Note.Length <= 140, Is.True);
+        }
 
         var snapshot = await scope.ServiceProvider.GetRequiredService<WindowStatusLoader>().LoadAsync();
         var unconfirmed = snapshot.Windows.Where(w => w.Status.State == DisplayState.Unconfirmed).Select(w => w.Window.Id).ToHashSet();
         var reports = await ctx.QueueReports.Where(r => r.DeviceHash.StartsWith(DemoDataService.DeviceHashPrefix)).ToListAsync();
-        Assert.All(reports, r =>
+        foreach (var r in reports)
         {
-            Assert.Equal(64, r.DeviceHash.Length);
-            Assert.Equal(today, r.ServiceDate);
-            Assert.DoesNotContain(r.ServiceWindowId, unconfirmed);
-        });
+            Assert.That(r.DeviceHash.Length, Is.EqualTo(64));
+            Assert.That(r.ServiceDate, Is.EqualTo(today));
+            Assert.That(unconfirmed, Does.Not.Contain(r.ServiceWindowId));
+        }
 
         var demoConfirmations = await ctx.Confirmations
             .Where(c => c.DeviceHash.StartsWith(DemoDataService.DeviceHashPrefix)).ToListAsync();
-        Assert.All(demoConfirmations, c =>
+        foreach (var c in demoConfirmations)
         {
-            Assert.Equal(64, c.DeviceHash.Length);
-            Assert.Contains(c.ServiceWindowId, eligible);
-            Assert.InRange(c.ServiceDate, today.AddDays(-30), today.AddDays(-1));
-        });
+            Assert.That(c.DeviceHash.Length, Is.EqualTo(64));
+            Assert.That(eligible, Does.Contain(c.ServiceWindowId));
+            Assert.That(c.ServiceDate, Is.InRange(today.AddDays(-30), today.AddDays(-1)));
+        }
         // Demo seeds past days' confirmations as sample "Did the previous report match?" answers.
-        Assert.InRange(demoConfirmations.Count(c => c.ServiceWindowId == first.Id || c.ServiceWindowId == second.Id), 6, 24);
+        Assert.That(demoConfirmations.Count(c => c.ServiceWindowId == first.Id || c.ServiceWindowId == second.Id), Is.InRange(6, 24));
 
         var page = await client.GetStringAsync("/Admin/Demo");
-        Assert.Contains("Demo data created:", page);
-        Assert.DoesNotContain("An official suspension is active", page);
+        Assert.That(page, Does.Contain("Demo data created:"));
+        Assert.That(page, Does.Not.Contain("An official suspension is active"));
         snapshot = await scope.ServiceProvider.GetRequiredService<WindowStatusLoader>().LoadAsync();
         foreach (var window in snapshot.Windows.Where(w => eligible.Contains(w.Window.Id)))
         {
             var status = demo.SingleOrDefault(s => s.ServiceWindowId == window.Window.Id);
-            Assert.Equal(status is null || status.ServiceDate < today ? DisplayState.Unconfirmed : status.State switch
+            Assert.That(window.Status.State, Is.EqualTo(status is null || status.ServiceDate < today ? DisplayState.Unconfirmed : status.State switch
             {
                 WindowState.Open => DisplayState.Open,
                 WindowState.Limited => DisplayState.Limited,
                 _ => DisplayState.Closed
-            }, window.Status.State);
+            }));
         }
 
         // Other tests in the collection read the shared board; leave no demo rows behind.
-        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Clear")).StatusCode);
+        Assert.That((await PostAsync(client, "Clear")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
     }
 
-    [Fact]
+    [Test]
     public async Task Randomize_replaces_old_demo_rows_and_clear_keeps_real_rows()
     {
         db.AdvanceToNextServiceDay(new TimeOnly(10, 0));
@@ -100,29 +105,29 @@ public class AdminDemoTests(DatabaseFixture db)
         // replacement means no window ever accumulates more than one demo status.
         for (var run = 0; run < 2; run++)
         {
-            Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Randomize")).StatusCode);
+            Assert.That((await PostAsync(client, "Randomize")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
             using var scope = app.Services.CreateScope();
             var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            Assert.False(await ctx.OfficeStatuses
+            Assert.That(await ctx.OfficeStatuses
                 .Where(s => s.RoleLabelSnapshot == DemoDataService.RoleLabel)
                 .GroupBy(s => s.ServiceWindowId)
-                .AnyAsync(g => g.Count() > 1));
+                .AnyAsync(g => g.Count() > 1), Is.False);
         }
         await AssertRealRowsSurviveAsync(app, real);
 
-        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Clear")).StatusCode);
+        Assert.That((await PostAsync(client, "Clear")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         using (var scope = app.Services.CreateScope())
         {
             var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            Assert.False(await ctx.OfficeStatuses.AnyAsync(s => s.RoleLabelSnapshot == DemoDataService.RoleLabel));
-            Assert.False(await ctx.QueueReports.AnyAsync(r => r.DeviceHash.StartsWith(DemoDataService.DeviceHashPrefix)));
-            Assert.False(await ctx.Confirmations.AnyAsync(c => c.DeviceHash.StartsWith(DemoDataService.DeviceHashPrefix)));
+            Assert.That(await ctx.OfficeStatuses.AnyAsync(s => s.RoleLabelSnapshot == DemoDataService.RoleLabel), Is.False);
+            Assert.That(await ctx.QueueReports.AnyAsync(r => r.DeviceHash.StartsWith(DemoDataService.DeviceHashPrefix)), Is.False);
+            Assert.That(await ctx.Confirmations.AnyAsync(c => c.DeviceHash.StartsWith(DemoDataService.DeviceHashPrefix)), Is.False);
         }
         await AssertRealRowsSurviveAsync(app, real);
-        Assert.Contains("Current demo rows: 0 statuses, 0 reports, 0 confirmations", await client.GetStringAsync("/Admin/Demo"));
+        Assert.That(await client.GetStringAsync("/Admin/Demo"), Does.Contain("Current demo rows: 0 statuses, 0 reports, 0 confirmations"));
     }
 
-    [Fact]
+    [Test]
     public async Task Refresh_re_randomizes_only_while_a_demo_is_running()
     {
         db.AdvanceToNextServiceDay(new TimeOnly(9, 0));
@@ -131,10 +136,10 @@ public class AdminDemoTests(DatabaseFixture db)
         var (_, first, second, _) = await CreateOfficeAsync();
 
         using (var scope = app.Services.CreateScope())
-            Assert.Null(await scope.ServiceProvider.GetRequiredService<DemoDataService>().RefreshAsync());
-        Assert.Equal(0, await DemoStatusCountAsync(app));
+            Assert.That(await scope.ServiceProvider.GetRequiredService<DemoDataService>().RefreshAsync(), Is.Null);
+        Assert.That(await DemoStatusCountAsync(app), Is.EqualTo(0));
 
-        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Randomize")).StatusCode);
+        Assert.That((await PostAsync(client, "Randomize")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         string posterId;
         using (var scope = app.Services.CreateScope())
             posterId = (await scope.ServiceProvider.GetRequiredService<AppDbContext>().OfficeStatuses
@@ -145,29 +150,33 @@ public class AdminDemoTests(DatabaseFixture db)
         using (var scope = app.Services.CreateScope())
         {
             var loader = scope.ServiceProvider.GetRequiredService<WindowStatusLoader>();
-            Assert.Equal(DisplayState.Unconfirmed,
-                Assert.Single((await loader.LoadAsync()).Windows, w => w.Window.Id == first.Id).Status.State);
+            var staleSnapshot = await loader.LoadAsync();
+            Assert.That(staleSnapshot.Windows.Where(w => w.Window.Id == first.Id), Has.Exactly(1).Items);
+            Assert.That(staleSnapshot.Windows.Single(w => w.Window.Id == first.Id).Status.State, Is.EqualTo(DisplayState.Unconfirmed));
 
-            Assert.NotNull(await scope.ServiceProvider.GetRequiredService<DemoDataService>().RefreshAsync());
+            Assert.That(await scope.ServiceProvider.GetRequiredService<DemoDataService>().RefreshAsync(), Is.Not.Null);
             var snapshot = await loader.LoadAsync();
             var today = scope.ServiceProvider.GetRequiredService<ClockService>().Today();
             var demo = await scope.ServiceProvider.GetRequiredService<AppDbContext>().OfficeStatuses
                 .Where(s => s.RoleLabelSnapshot == DemoDataService.RoleLabel).ToListAsync();
-            Assert.Contains(demo, s => s.ServiceDate == today);
+            Assert.That(demo.Any(s => s.ServiceDate == today), Is.True);
             // A few windows are left Unconfirmed at random; every window that got a fresh post must read fresh.
             foreach (var id in new[] { first.Id, second.Id }.Where(id => demo.Any(s => s.ServiceWindowId == id && s.ServiceDate == today)))
-                Assert.Contains(Assert.Single(snapshot.Windows, w => w.Window.Id == id).Status.State,
-                    new[] { DisplayState.Open, DisplayState.Limited, DisplayState.Closed });
-            Assert.All(demo, s => Assert.Equal(posterId, s.PostedByUserId));
+            {
+                Assert.That(snapshot.Windows.Where(w => w.Window.Id == id), Has.Exactly(1).Items);
+                Assert.That(new[] { DisplayState.Open, DisplayState.Limited, DisplayState.Closed }, Does.Contain(snapshot.Windows.Single(w => w.Window.Id == id).Status.State));
+            }
+            foreach (var s in demo)
+                Assert.That(s.PostedByUserId, Is.EqualTo(posterId));
         }
 
-        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Clear")).StatusCode);
+        Assert.That((await PostAsync(client, "Clear")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         using (var scope = app.Services.CreateScope())
-            Assert.Null(await scope.ServiceProvider.GetRequiredService<DemoDataService>().RefreshAsync());
-        Assert.Equal(0, await DemoStatusCountAsync(app));
+            Assert.That(await scope.ServiceProvider.GetRequiredService<DemoDataService>().RefreshAsync(), Is.Null);
+        Assert.That(await DemoStatusCountAsync(app), Is.EqualTo(0));
     }
 
-    [Fact]
+    [Test]
     public async Task Typhoon_suspends_all_windows_and_end_preserves_real_suspensions()
     {
         db.AdvanceToNextServiceDay(new TimeOnly(10, 0));
@@ -191,37 +200,40 @@ public class AdminDemoTests(DatabaseFixture db)
 
         try
         {
-            Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Randomize")).StatusCode);
-            Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Typhoon")).StatusCode);
+            Assert.That((await PostAsync(client, "Randomize")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+            Assert.That((await PostAsync(client, "Typhoon")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
             using (var scope = app.Services.CreateScope())
             {
                 var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                Assert.Equal(1, await ctx.Suspensions.CountAsync(s => s.ExternalId.StartsWith("demo-") &&
-                    s.StartsAtUtc <= now && s.EndsAtUtc > now));
+                Assert.That(await ctx.Suspensions.CountAsync(s => s.ExternalId.StartsWith("demo-") &&
+                    s.StartsAtUtc <= now && s.EndsAtUtc > now), Is.EqualTo(1));
                 var loader = scope.ServiceProvider.GetRequiredService<WindowStatusLoader>();
                 var snapshot = await loader.LoadAsync();
                 foreach (var id in new[] { first.Id, second.Id })
                 {
-                    var status = Assert.Single(snapshot.Windows, w => w.Window.Id == id).Status;
-                    Assert.Equal(DisplayState.Suspended, status.State);
-                    Assert.True(status.StudentReport.Hidden);
-                    Assert.False(status.StudentReport.HasRecentReport);
+                    Assert.That(snapshot.Windows.Where(w => w.Window.Id == id), Has.Exactly(1).Items);
+                    var status = snapshot.Windows.Single(w => w.Window.Id == id).Status;
+                    Assert.That(status.State, Is.EqualTo(DisplayState.Suspended));
+                    Assert.That(status.StudentReport.Hidden, Is.True);
+                    Assert.That(status.StudentReport.HasRecentReport, Is.False);
                 }
-                Assert.NotNull(snapshot.Banner);
+                Assert.That(snapshot.Banner, Is.Not.Null);
             }
             var details = await client.GetStringAsync($"/Window/{first.Id}");
-            Assert.DoesNotContain("student-reports-heading", details);
-            Assert.DoesNotContain(StudentReportView.NoRecentReportsText, await client.GetStringAsync($"/Board/Office/{first.OfficeId}"));
+            Assert.That(details, Does.Not.Contain("student-reports-heading"));
+            Assert.That(await client.GetStringAsync($"/Board/Office/{first.OfficeId}"), Does.Not.Contain(StudentReportView.NoRecentReportsText));
 
-            Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "TyphoonEnd")).StatusCode);
+            Assert.That((await PostAsync(client, "TyphoonEnd")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
             using (var scope = app.Services.CreateScope())
             {
                 var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                Assert.False(await ctx.Suspensions.AnyAsync(s => s.ExternalId.StartsWith("demo-")));
-                Assert.True(await ctx.Suspensions.AnyAsync(s => s.ExternalId.StartsWith("real-")));
+                Assert.That(await ctx.Suspensions.AnyAsync(s => s.ExternalId.StartsWith("demo-")), Is.False);
+                Assert.That(await ctx.Suspensions.AnyAsync(s => s.ExternalId.StartsWith("real-")), Is.True);
                 var snapshot = await scope.ServiceProvider.GetRequiredService<WindowStatusLoader>().LoadAsync();
-                Assert.NotEqual(DisplayState.Suspended, Assert.Single(snapshot.Windows, w => w.Window.Id == first.Id).Status.State);
-                Assert.NotEqual(DisplayState.Suspended, Assert.Single(snapshot.Windows, w => w.Window.Id == second.Id).Status.State);
+                Assert.That(snapshot.Windows.Where(w => w.Window.Id == first.Id), Has.Exactly(1).Items);
+                Assert.That(snapshot.Windows.Single(w => w.Window.Id == first.Id).Status.State, Is.Not.EqualTo(DisplayState.Suspended));
+                Assert.That(snapshot.Windows.Where(w => w.Window.Id == second.Id), Has.Exactly(1).Items);
+                Assert.That(snapshot.Windows.Single(w => w.Window.Id == second.Id).Status.State, Is.Not.EqualTo(DisplayState.Suspended));
             }
         }
         finally
@@ -231,18 +243,18 @@ public class AdminDemoTests(DatabaseFixture db)
         }
     }
 
-    [Fact]
+    [Test]
     public async Task Clear_ends_a_running_typhoon_simulation()
     {
         await using var app = EnabledFactory();
         using var client = await SignInAsync(app, Roles.Admin);
         try
         {
-            Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Typhoon")).StatusCode);
-            Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Clear")).StatusCode);
+            Assert.That((await PostAsync(client, "Typhoon")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+            Assert.That((await PostAsync(client, "Clear")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
             using var scope = app.Services.CreateScope();
-            Assert.False(await scope.ServiceProvider.GetRequiredService<AppDbContext>().Suspensions
-                .AnyAsync(s => s.ExternalId.StartsWith("demo-")));
+            Assert.That(await scope.ServiceProvider.GetRequiredService<AppDbContext>().Suspensions
+                .AnyAsync(s => s.ExternalId.StartsWith("demo-")), Is.False);
         }
         finally
         {
@@ -250,7 +262,7 @@ public class AdminDemoTests(DatabaseFixture db)
         }
     }
 
-    [Fact]
+    [Test]
     public async Task Disabled_by_default_returns_404_and_writes_nothing()
     {
         using var client = await SignInAsync(db.Factory, Roles.Admin);
@@ -258,22 +270,21 @@ public class AdminDemoTests(DatabaseFixture db)
         var before = await DemoStatusCountAsync(db.Factory);
         var token = AntiforgeryHelper.ExtractToken(await client.GetStringAsync("/Account/Login"), "/Account/Login");
 
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/Admin/Demo")).StatusCode);
+        Assert.That((await client.GetAsync("/Admin/Demo")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         foreach (var action in new[] { "Randomize", "Clear", "Typhoon", "TyphoonEnd" })
         {
             var response = await client.PostAsync($"/Admin/Demo/{action}", new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 [AntiforgeryHelper.FieldName] = token
             }));
-            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         }
-        Assert.Equal(before, await DemoStatusCountAsync(db.Factory));
-        Assert.DoesNotContain("Demo data", await client.GetStringAsync("/Admin/Settings"));
+        Assert.That(await DemoStatusCountAsync(db.Factory), Is.EqualTo(before));
+        Assert.That(await client.GetStringAsync("/Admin/Settings"), Does.Not.Contain("Demo data"));
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData(Roles.OfficeRep)]
+    [TestCase(null)]
+    [TestCase(Roles.OfficeRep)]
     public async Task Pages_and_posts_reject_non_admins(string? role)
     {
         await using var app = EnabledFactory();
@@ -291,7 +302,7 @@ public class AdminDemoTests(DatabaseFixture db)
             }));
             await AssertDeniedAsync(client, response, role is null);
         }
-        Assert.Equal(before, await DemoStatusCountAsync(app));
+        Assert.That(await DemoStatusCountAsync(app), Is.EqualTo(before));
     }
 
     // Shares the fixture's fake clock so the derived host and the fixture agree on "now". Tests call
@@ -327,8 +338,8 @@ public class AdminDemoTests(DatabaseFixture db)
         using (var scope = app.Services.CreateScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            Assert.True((await users.CreateAsync(user, "Test-Pass1!")).Succeeded);
-            Assert.True((await users.AddToRoleAsync(user, role)).Succeeded);
+            Assert.That((await users.CreateAsync(user, "Test-Pass1!")).Succeeded, Is.True);
+            Assert.That((await users.AddToRoleAsync(user, role)).Succeeded, Is.True);
         }
         var client = NewClient(app);
         var html = await client.GetStringAsync("/Account/Login");
@@ -337,7 +348,7 @@ public class AdminDemoTests(DatabaseFixture db)
             [AntiforgeryHelper.FieldName] = AntiforgeryHelper.ExtractToken(html, "/Account/Login"),
             ["Email"] = email, ["Password"] = "Test-Pass1!"
         }));
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         return client;
     }
 
@@ -365,7 +376,7 @@ public class AdminDemoTests(DatabaseFixture db)
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var email = $"real-poster-{Guid.NewGuid():N}@test.local";
         var poster = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, IsActive = true };
-        Assert.True((await users.CreateAsync(poster, "Test-Pass1!")).Succeeded);
+        Assert.That((await users.CreateAsync(poster, "Test-Pass1!")).Succeeded, Is.True);
         var now = db.Clock.GetUtcNow().UtcDateTime;
         var today = scope.ServiceProvider.GetRequiredService<ClockService>().Today();
         var status = new OfficeStatus
@@ -395,9 +406,9 @@ public class AdminDemoTests(DatabaseFixture db)
         var (statusId, reportId, confirmationId) = real;
         using var scope = app.Services.CreateScope();
         var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.True(await ctx.OfficeStatuses.AnyAsync(s => s.Id == statusId));
-        Assert.True(await ctx.QueueReports.AnyAsync(r => r.Id == reportId));
-        Assert.True(await ctx.Confirmations.AnyAsync(c => c.Id == confirmationId));
+        Assert.That(await ctx.OfficeStatuses.AnyAsync(s => s.Id == statusId), Is.True);
+        Assert.That(await ctx.QueueReports.AnyAsync(r => r.Id == reportId), Is.True);
+        Assert.That(await ctx.Confirmations.AnyAsync(c => c.Id == confirmationId), Is.True);
     }
 
     private static async Task<int> DemoStatusCountAsync(WebApplicationFactory<Program> app)
@@ -410,9 +421,9 @@ public class AdminDemoTests(DatabaseFixture db)
     private static async Task AssertDeniedAsync(HttpClient client, HttpResponseMessage response, bool anonymous)
     {
         if (response.StatusCode == HttpStatusCode.Forbidden && !anonymous) return;
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Contains(anonymous ? "/Account/Login" : "/Account/AccessDenied", response.Headers.Location!.ToString());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.ToString(), Does.Contain(anonymous ? "/Account/Login" : "/Account/AccessDenied"));
         if (!anonymous)
-            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(response.Headers.Location)).StatusCode);
+            Assert.That((await client.GetAsync(response.Headers.Location)).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
     }
 }

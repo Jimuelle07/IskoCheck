@@ -6,10 +6,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-[Collection("Integration")]
-public class AdminOfficeDeleteTests(DatabaseFixture db)
+public class AdminOfficeDeleteTests
 {
-    [Fact]
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
+    [Test]
     public async Task Admin_delete_cascades_window_history_preserves_usage_and_refreshes_public_views()
     {
         db.AdvanceToNextServiceDay(new TimeOnly(9, 0));
@@ -58,40 +62,40 @@ public class AdminOfficeDeleteTests(DatabaseFixture db)
 
         using var anonymous = db.NewClient();
         await db.ResetBoardCacheAsync();
-        Assert.Contains(office.Name, await anonymous.GetStringAsync("/Board/Cards"));
-        Assert.Contains($"data-window-id=\"{window.Id}\"", await anonymous.GetStringAsync($"/Board/Office/{office.Id}"));
-        Assert.Contains(office.Name, await anonymous.GetStringAsync("/Map/Pins"));
+        Assert.That(await anonymous.GetStringAsync("/Board/Cards"), Does.Contain(office.Name));
+        Assert.That(await anonymous.GetStringAsync($"/Board/Office/{office.Id}"), Does.Contain($"data-window-id=\"{window.Id}\""));
+        Assert.That(await anonymous.GetStringAsync("/Map/Pins"), Does.Contain(office.Name));
         var deleteUrl = $"/Admin/Offices/Delete/{office.Id}";
         var listing = await client.GetStringAsync("/Admin/Offices");
-        Assert.Contains($"Its 1 window and their status history are removed. This cannot be undone.", listing);
+        Assert.That(listing, Does.Contain($"Its 1 window and their status history are removed. This cannot be undone."));
         var response = await client.PostAsync(deleteUrl, new FormUrlEncodedContent(new Dictionary<string, string>
         {
             [AntiforgeryHelper.FieldName] = AntiforgeryHelper.ExtractToken(listing, deleteUrl)
         }));
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/Admin/Offices", response.Headers.Location!.ToString());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.ToString(), Is.EqualTo("/Admin/Offices"));
         using (var scope = db.Factory.Services.CreateScope())
         {
             var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            Assert.False(await ctx.Offices.AnyAsync(o => o.Id == office.Id));
-            Assert.False(await ctx.ServiceWindows.AnyAsync(w => w.Id == window.Id));
-            Assert.False(await ctx.OfficeStatuses.AnyAsync(s => s.ServiceWindowId == window.Id));
-            Assert.False(await ctx.QueueReports.AnyAsync(r => r.ServiceWindowId == window.Id));
-            Assert.False(await ctx.Confirmations.AnyAsync(c => c.ServiceWindowId == window.Id));
-            Assert.False(await ctx.RepWindowAssignments.AnyAsync(a => a.ServiceWindowId == window.Id));
+            Assert.That(await ctx.Offices.AnyAsync(o => o.Id == office.Id), Is.False);
+            Assert.That(await ctx.ServiceWindows.AnyAsync(w => w.Id == window.Id), Is.False);
+            Assert.That(await ctx.OfficeStatuses.AnyAsync(s => s.ServiceWindowId == window.Id), Is.False);
+            Assert.That(await ctx.QueueReports.AnyAsync(r => r.ServiceWindowId == window.Id), Is.False);
+            Assert.That(await ctx.Confirmations.AnyAsync(c => c.ServiceWindowId == window.Id), Is.False);
+            Assert.That(await ctx.RepWindowAssignments.AnyAsync(a => a.ServiceWindowId == window.Id), Is.False);
             var retained = await ctx.UsageEvents.SingleAsync(e => e.Id == usage.Id);
-            Assert.Null(retained.ServiceWindowId);
-            Assert.Equal(UsageEventType.WindowViewed, retained.Type);
+            Assert.That(retained.ServiceWindowId, Is.Null);
+            Assert.That(retained.Type, Is.EqualTo(UsageEventType.WindowViewed));
         }
-        Assert.Contains($"{office.Name} has been deleted.", await client.GetStringAsync("/Admin/Offices"));
-        Assert.DoesNotContain(office.Name, await anonymous.GetStringAsync("/Board/Cards"));
+        Assert.That(await client.GetStringAsync("/Admin/Offices"), Does.Contain($"{office.Name} has been deleted."));
+        Assert.That(await anonymous.GetStringAsync("/Board/Cards"), Does.Not.Contain(office.Name));
         using var deletedOffice = await anonymous.GetAsync($"/Board/Office/{office.Id}");
-        Assert.Equal(HttpStatusCode.NotFound, deletedOffice.StatusCode);
-        Assert.DoesNotContain(office.Name, await anonymous.GetStringAsync("/Map/Pins"));
+        Assert.That(deletedOffice.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That(await anonymous.GetStringAsync("/Map/Pins"), Does.Not.Contain(office.Name));
     }
 
-    [Fact]
+    [Test]
     public async Task Office_rep_cannot_delete_an_office()
     {
         var (rep, _) = await SignInAsync(Roles.OfficeRep);
@@ -107,16 +111,16 @@ public class AdminOfficeDeleteTests(DatabaseFixture db)
         var response = await client.PostAsync($"/Admin/Offices/Delete/{office.Id}",
             new FormUrlEncodedContent(new Dictionary<string, string>()));
 
-        Assert.True(response.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.Forbidden);
+        Assert.That(response.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.Forbidden, Is.True);
         if (response.StatusCode == HttpStatusCode.Redirect)
         {
             var location = response.Headers.Location!.ToString();
-            Assert.True(location.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase)
-                || location.Contains("/Account/AccessDenied", StringComparison.OrdinalIgnoreCase));
+            Assert.That(location.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase)
+                || location.Contains("/Account/AccessDenied", StringComparison.OrdinalIgnoreCase), Is.True);
         }
         using var verification = db.Factory.Services.CreateScope();
         var saved = verification.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.True(await saved.Offices.AnyAsync(o => o.Id == office.Id));
+        Assert.That(await saved.Offices.AnyAsync(o => o.Id == office.Id), Is.True);
     }
 
     private async Task<(HttpClient Client, string UserId)> SignInAsync(string role)
@@ -126,8 +130,8 @@ public class AdminOfficeDeleteTests(DatabaseFixture db)
         using (var scope = db.Factory.Services.CreateScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            Assert.True((await users.CreateAsync(user, "Test-Pass1!")).Succeeded);
-            Assert.True((await users.AddToRoleAsync(user, role)).Succeeded);
+            Assert.That((await users.CreateAsync(user, "Test-Pass1!")).Succeeded, Is.True);
+            Assert.That((await users.AddToRoleAsync(user, role)).Succeeded, Is.True);
         }
         var client = db.NewClient();
         var html = await client.GetStringAsync("/Account/Login");
@@ -136,7 +140,7 @@ public class AdminOfficeDeleteTests(DatabaseFixture db)
             [AntiforgeryHelper.FieldName] = AntiforgeryHelper.ExtractToken(html, "/Account/Login"),
             ["Email"] = email, ["Password"] = "Test-Pass1!"
         }));
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         return (client, user.Id);
     }
 

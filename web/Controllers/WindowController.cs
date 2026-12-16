@@ -121,8 +121,16 @@ public class WindowController : Controller
             ? $"report:device:{deviceHash}:{today}"
             : $"report:student:{studentHash}:{id}";
         await using var tx = await _db.Database.BeginTransactionAsync();
-        await _db.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))");
+        if (_db.Database.IsSqlServer())
+        {
+            await _db.Database.ExecuteSqlInterpolatedAsync(
+                $"EXEC sp_getapplock @Resource = {lockKey}, @LockMode = 'Exclusive', @LockOwner = 'Transaction'");
+        }
+        else
+        {
+            await _db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))");
+        }
 
         if (studentHash is null)
         {

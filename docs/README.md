@@ -10,6 +10,7 @@ Technical docs for IskoCheck, an ASP.NET Core MVC app (.NET 10, PostgreSQL 17) t
 | [data-model.md](data-model.md) | Entities, enums, indexes, optional office locations, data rules and development seed data. |
 | [features.md](features.md) | F-001…F-007 and the built-in rules: behaviour, routes, UI strings, edge cases; FR traceability. |
 | [setup.md](setup.md) | Local setup: prerequisites, after-clone steps, common tasks, phone testing and troubleshooting. |
+| [local-deployment.md](local-deployment.md) | Run the site locally on SQL Server (LocalDB/Express) and inspect the data in SSMS. |
 | [testing.md](testing.md) | Test strategy, named tests mapped to FRs, manual review checklists. |
 | [roadmap.md](roadmap.md) | Completed build milestones M0–M7, post-M7 deployment and data work, and remaining launch tasks. |
 | [deployment.md](deployment.md) | Render, Vercel and Neon hosting; D16 published URL and QR assets; quotas, release runbook and remaining launch checks. |

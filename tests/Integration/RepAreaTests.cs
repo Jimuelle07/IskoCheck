@@ -1,10 +1,14 @@
 ﻿using System.Net;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-[Collection("Integration")]
-public class RepAreaTests(DatabaseFixture db)
+public class RepAreaTests
 {
-    [Fact]
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
+    [Test]
     public async Task Anonymous_visitor_is_redirected_to_login_with_a_local_return_url()
     {
         var client = db.Factory.CreateClient(
@@ -12,13 +16,11 @@ public class RepAreaTests(DatabaseFixture db)
 
         var response = await client.GetAsync("/Rep");
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Contains(
-            "/Account/Login?ReturnUrl=%2FRep",
-            response.Headers.Location!.OriginalString);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.OriginalString, Does.Contain("/Account/Login?ReturnUrl=%2FRep"));
     }
 
-    [Fact]
+    [Test]
     public async Task Default_routes_still_resolve()
     {
         var client = db.Factory.CreateClient();

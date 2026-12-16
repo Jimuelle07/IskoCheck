@@ -4,18 +4,22 @@ using IskoCheck.Web.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-[Collection("Integration")]
-public class DataRetentionTests(DatabaseFixture fixture)
+public class DataRetentionTests
 {
-    [Fact]
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
+    [Test]
     public async Task PurgeOnce_RemovesRowsOlderThanRetentionAndKeepsRecentRows()
     {
         int windowId;
-        var now = fixture.Clock.GetUtcNow().UtcDateTime;
+        var now = db.Clock.GetUtcNow().UtcDateTime;
         var oldDate = now.AddDays(-91);
         var recentDate = now.AddDays(-89);
 
-        using (var scope = fixture.Factory.Services.CreateScope())
+        using (var scope = db.Factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var suffix = Guid.NewGuid().ToString("N");
@@ -52,22 +56,22 @@ public class DataRetentionTests(DatabaseFixture fixture)
         }
 
         int purged;
-        using (var scope = fixture.Factory.Services.CreateScope())
+        using (var scope = db.Factory.Services.CreateScope())
         {
             var service = scope.ServiceProvider.GetRequiredService<DataRetentionService>();
             purged = await service.PurgeOnceAsync(CancellationToken.None);
         }
 
-        Assert.Equal(3, purged);
-        using (var scope = fixture.Factory.Services.CreateScope())
+        Assert.That(purged, Is.EqualTo(3));
+        using (var scope = db.Factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            Assert.Equal(0, await db.QueueReports.CountAsync(x => x.ServiceWindowId == windowId && x.CreatedAtUtc < now.AddDays(-90)));
-            Assert.Equal(1, await db.QueueReports.CountAsync(x => x.ServiceWindowId == windowId && x.CreatedAtUtc == recentDate));
-            Assert.Equal(0, await db.Confirmations.CountAsync(x => x.ServiceWindowId == windowId && x.CreatedAtUtc < now.AddDays(-90)));
-            Assert.Equal(1, await db.Confirmations.CountAsync(x => x.ServiceWindowId == windowId && x.CreatedAtUtc == recentDate));
-            Assert.Equal(0, await db.UsageEvents.CountAsync(x => x.ServiceWindowId == windowId && x.CreatedAtUtc < now.AddDays(-90)));
-            Assert.Equal(1, await db.UsageEvents.CountAsync(x => x.ServiceWindowId == windowId && x.CreatedAtUtc == recentDate));
+            Assert.That(await db.QueueReports.CountAsync(x => x.ServiceWindowId == windowId && x.CreatedAtUtc < now.AddDays(-90)), Is.EqualTo(0));
+            Assert.That(await db.QueueReports.CountAsync(x => x.ServiceWindowId == windowId && x.CreatedAtUtc == recentDate), Is.EqualTo(1));
+            Assert.That(await db.Confirmations.CountAsync(x => x.ServiceWindowId == windowId && x.CreatedAtUtc < now.AddDays(-90)), Is.EqualTo(0));
+            Assert.That(await db.Confirmations.CountAsync(x => x.ServiceWindowId == windowId && x.CreatedAtUtc == recentDate), Is.EqualTo(1));
+            Assert.That(await db.UsageEvents.CountAsync(x => x.ServiceWindowId == windowId && x.CreatedAtUtc < now.AddDays(-90)), Is.EqualTo(0));
+            Assert.That(await db.UsageEvents.CountAsync(x => x.ServiceWindowId == windowId && x.CreatedAtUtc == recentDate), Is.EqualTo(1));
         }
     }
 

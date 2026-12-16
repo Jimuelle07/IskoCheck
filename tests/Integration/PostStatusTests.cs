@@ -7,13 +7,17 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-[Collection("Integration")]
-public class PostStatusTests(DatabaseFixture db)
+public class PostStatusTests
 {
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
     private const string TestPassword = "Test-Pass1!";
     private const string RoleLabel = "Registrar window rep";
 
-    [Fact]
+    [Test]
     public async Task PostStatus_AssignedRep_AppearsOnBoard()
     {
         var (_, windowA, _) = await CreateOfficeWithWindowsAsync();
@@ -27,32 +31,34 @@ public class PostStatusTests(DatabaseFixture db)
             ["State"] = "Open"
         });
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.EndsWith("/Rep", response.Headers.Location!.OriginalString);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.OriginalString, Does.EndWith("/Rep"));
 
-        var row = Assert.Single(await StatusesForAsync(windowA));
+        var statusRows = await StatusesForAsync(windowA);
+        Assert.That(statusRows, Has.Exactly(1).Items);
+        var row = statusRows.Single();
         var clock = db.Factory.Services.GetRequiredService<ClockService>();
         var time = db.Factory.Services.GetRequiredService<TimeProvider>();
-        Assert.Equal(WindowState.Open, row.State);
-        Assert.Equal(clock.Today(), row.ServiceDate);
-        Assert.Equal(time.GetUtcNow().UtcDateTime, row.PostedAtUtc);
-        Assert.Equal(userId, row.PostedByUserId);
-        Assert.Equal(RoleLabel, row.RoleLabelSnapshot);
-        Assert.Null(row.Note);
-        Assert.False(row.CutoffReached);
+        Assert.That(row.State, Is.EqualTo(WindowState.Open));
+        Assert.That(row.ServiceDate, Is.EqualTo(clock.Today()));
+        Assert.That(row.PostedAtUtc, Is.EqualTo(time.GetUtcNow().UtcDateTime));
+        Assert.That(row.PostedByUserId, Is.EqualTo(userId));
+        Assert.That(row.RoleLabelSnapshot, Is.EqualTo(RoleLabel));
+        Assert.That(row.Note, Is.Null);
+        Assert.That(row.CutoffReached, Is.False);
 
         var board = await BoardHtmlAsync(windowA);
         var card = CardHtml(board, windowA);
-        Assert.Contains("Open", card);
-        Assert.Contains($"Official office · {RoleLabel}", card);
-        Assert.DoesNotContain(email, board);
-        Assert.DoesNotContain(userId, board);
+        Assert.That(card, Does.Contain("Open"));
+        Assert.That(card, Does.Contain($"Official office · {RoleLabel}"));
+        Assert.That(board, Does.Not.Contain(email));
+        Assert.That(board, Does.Not.Contain(userId));
 
         var repPage = await (await client.GetAsync(response.Headers.Location)).Content.ReadAsStringAsync();
-        Assert.Contains("Status posted for", repPage);
+        Assert.That(repPage, Does.Contain("Status posted for"));
     }
 
-    [Fact]
+    [Test]
     public async Task PostStatus_TodaysPost_PrefillsRepForm()
     {
         var (_, windowA, _) = await CreateOfficeWithWindowsAsync();
@@ -67,16 +73,16 @@ public class PostStatusTests(DatabaseFixture db)
             ["Note"] = "Returns ready after lunch",
             ["CutoffReached"] = "true"
         });
-        Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
+        Assert.That(post.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
 
         var html = await client.GetStringAsync("/Rep");
-        Assert.Matches($@"<input(?=[^>]*id=""window-{windowA}-state-open"")(?=[^>]*checked=""checked"")[^>]*>", html);
-        Assert.Contains("value=\"Returns ready after lunch\"", html);
-        Assert.Matches($@"<input(?=[^>]*id=""window-{windowA}-cutoff"")(?=[^>]*checked=""checked"")[^>]*>", html);
-        Assert.Contains("Current: Open · posted", html);
+        Assert.That(html, Does.Match($@"<input(?=[^>]*id=""window-{windowA}-state-open"")(?=[^>]*checked=""checked"")[^>]*>"));
+        Assert.That(html, Does.Contain("value=\"Returns ready after lunch\""));
+        Assert.That(html, Does.Match($@"<input(?=[^>]*id=""window-{windowA}-cutoff"")(?=[^>]*checked=""checked"")[^>]*>"));
+        Assert.That(html, Does.Contain("Current: Open · posted"));
     }
 
-    [Fact]
+    [Test]
     public async Task PostStatus_NoteAndCutoff_ShownOnBoard()
     {
         var (_, windowA, _) = await CreateOfficeWithWindowsAsync();
@@ -91,15 +97,17 @@ public class PostStatusTests(DatabaseFixture db)
             ["Note"] = "  System down, back at 2 PM  ",
             ["CutoffReached"] = "true"
         });
-        Assert.Equal(HttpStatusCode.Redirect, first.StatusCode);
+        Assert.That(first.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
 
-        var row = Assert.Single(await StatusesForAsync(windowA));
-        Assert.Equal("System down, back at 2 PM", row.Note);
-        Assert.True(row.CutoffReached);
+        var statusRows = await StatusesForAsync(windowA);
+        Assert.That(statusRows, Has.Exactly(1).Items);
+        var row = statusRows.Single();
+        Assert.That(row.Note, Is.EqualTo("System down, back at 2 PM"));
+        Assert.That(row.CutoffReached, Is.True);
 
         var card = CardHtml(await BoardHtmlAsync(windowA), windowA);
-        Assert.Contains("System down, back at 2 PM", card);
-        Assert.Contains("Queue cut-off reached", card);
+        Assert.That(card, Does.Contain("System down, back at 2 PM"));
+        Assert.That(card, Does.Contain("Queue cut-off reached"));
 
         var second = await PostStatusAsync(client, token, new()
         {
@@ -107,17 +115,17 @@ public class PostStatusTests(DatabaseFixture db)
             ["State"] = "Closed",
             ["Note"] = "<b>x</b>"
         });
-        Assert.Equal(HttpStatusCode.Redirect, second.StatusCode);
-        Assert.Equal(2, (await StatusesForAsync(windowA)).Count);
+        Assert.That(second.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That((await StatusesForAsync(windowA)).Count, Is.EqualTo(2));
 
         card = CardHtml(await BoardHtmlAsync(windowA), windowA);
-        Assert.Contains("Closed", card);
-        Assert.DoesNotContain("Queue cut-off reached", card);
-        Assert.Contains("&lt;b&gt;x&lt;/b&gt;", card);
-        Assert.DoesNotContain("<b>x</b>", card);
+        Assert.That(card, Does.Contain("Closed"));
+        Assert.That(card, Does.Not.Contain("Queue cut-off reached"));
+        Assert.That(card, Does.Contain("&lt;b&gt;x&lt;/b&gt;"));
+        Assert.That(card, Does.Not.Contain("<b>x</b>"));
     }
 
-    [Fact]
+    [Test]
     public async Task PostStatus_UnassignedWindow_Returns403AndSavesNothing()
     {
         var (_, windowA, windowB) = await CreateOfficeWithWindowsAsync();
@@ -133,15 +141,15 @@ public class PostStatusTests(DatabaseFixture db)
         });
 
         await AssertForbiddenAsync(client, response);
-        Assert.Equal(countBefore, await TotalStatusCountAsync());
-        Assert.Empty(await StatusesForAsync(windowB));
+        Assert.That(await TotalStatusCountAsync(), Is.EqualTo(countBefore));
+        Assert.That(await StatusesForAsync(windowB), Is.Empty);
 
         var windowBName = await WindowNameAsync(windowB);
         var repPage = await (await client.GetAsync("/Rep")).Content.ReadAsStringAsync();
-        Assert.DoesNotContain(windowBName, repPage);
+        Assert.That(repPage, Does.Not.Contain(windowBName));
     }
 
-    [Fact]
+    [Test]
     public async Task PostStatus_InactiveRep_IsSignedOut()
     {
         var (_, windowA, _) = await CreateOfficeWithWindowsAsync();
@@ -154,7 +162,7 @@ public class PostStatusTests(DatabaseFixture db)
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var user = await users.FindByIdAsync(userId);
             user!.IsActive = false;
-            Assert.True((await users.UpdateAsync(user)).Succeeded);
+            Assert.That((await users.UpdateAsync(user)).Succeeded, Is.True);
         }
 
         var response = await PostStatusAsync(client, token, new()
@@ -163,16 +171,16 @@ public class PostStatusTests(DatabaseFixture db)
             ["State"] = "Open"
         });
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Contains("/Account/Login", response.Headers.Location!.ToString());
-        Assert.Empty(await StatusesForAsync(windowA));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.ToString(), Does.Contain("/Account/Login"));
+        Assert.That(await StatusesForAsync(windowA), Is.Empty);
 
         var repPage = await client.GetAsync("/Rep");
-        Assert.Equal(HttpStatusCode.Redirect, repPage.StatusCode);
-        Assert.Contains("/Account/Login", repPage.Headers.Location!.ToString());
+        Assert.That(repPage.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(repPage.Headers.Location!.ToString(), Does.Contain("/Account/Login"));
     }
 
-    [Fact]
+    [Test]
     public async Task PostStatus_InvalidInput_SavesNothing()
     {
         var (_, windowA, _) = await CreateOfficeWithWindowsAsync();
@@ -192,10 +200,10 @@ public class PostStatusTests(DatabaseFixture db)
         foreach (var fields in invalid)
         {
             var response = await PostStatusAsync(client, token, fields);
-            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-            Assert.EndsWith("/Rep", response.Headers.Location!.OriginalString);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+            Assert.That(response.Headers.Location!.OriginalString, Does.EndWith("/Rep"));
         }
-        Assert.Empty(await StatusesForAsync(windowA));
+        Assert.That(await StatusesForAsync(windowA), Is.Empty);
 
         var blankNote = await PostStatusAsync(client, token, new()
         {
@@ -203,12 +211,14 @@ public class PostStatusTests(DatabaseFixture db)
             ["State"] = "Open",
             ["Note"] = "   "
         });
-        Assert.Equal(HttpStatusCode.Redirect, blankNote.StatusCode);
-        var row = Assert.Single(await StatusesForAsync(windowA));
-        Assert.Null(row.Note);
+        Assert.That(blankNote.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        var statusRows = await StatusesForAsync(windowA);
+        Assert.That(statusRows, Has.Exactly(1).Items);
+        var row = statusRows.Single();
+        Assert.That(row.Note, Is.Null);
     }
 
-    [Fact]
+    [Test]
     public async Task PostStatus_RoleLabel_IsSnapshotAtPostTime()
     {
         var (_, windowA, _) = await CreateOfficeWithWindowsAsync();
@@ -221,7 +231,7 @@ public class PostStatusTests(DatabaseFixture db)
             ["ServiceWindowId"] = windowA.ToString(),
             ["State"] = "Limited"
         });
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
 
         using (var scope = db.Factory.Services.CreateScope())
         {
@@ -231,12 +241,14 @@ public class PostStatusTests(DatabaseFixture db)
             await ctx.SaveChangesAsync();
         }
 
-        var row = Assert.Single(await StatusesForAsync(windowA));
-        Assert.Equal(RoleLabel, row.RoleLabelSnapshot);
+        var statusRows = await StatusesForAsync(windowA);
+        Assert.That(statusRows, Has.Exactly(1).Items);
+        var row = statusRows.Single();
+        Assert.That(row.RoleLabelSnapshot, Is.EqualTo(RoleLabel));
 
         var card = CardHtml(await BoardHtmlAsync(windowA), windowA);
-        Assert.Contains($"Official office · {RoleLabel}", card);
-        Assert.DoesNotContain("Renamed label", card);
+        Assert.That(card, Does.Contain($"Official office · {RoleLabel}"));
+        Assert.That(card, Does.Not.Contain("Renamed label"));
     }
 
     private HttpClient NewClient() =>
@@ -250,8 +262,8 @@ public class PostStatusTests(DatabaseFixture db)
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var user = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, IsActive = true };
-            Assert.True((await users.CreateAsync(user, TestPassword)).Succeeded);
-            Assert.True((await users.AddToRoleAsync(user, Roles.OfficeRep)).Succeeded);
+            Assert.That((await users.CreateAsync(user, TestPassword)).Succeeded, Is.True);
+            Assert.That((await users.AddToRoleAsync(user, Roles.OfficeRep)).Succeeded, Is.True);
             userId = user.Id;
         }
 
@@ -263,7 +275,7 @@ public class PostStatusTests(DatabaseFixture db)
             ["Password"] = TestPassword,
             [AntiforgeryHelper.FieldName] = AntiforgeryHelper.ExtractToken(html, "/Account/Login")
         }));
-        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        Assert.That(login.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         return (client, userId, email);
     }
 
@@ -311,10 +323,10 @@ public class PostStatusTests(DatabaseFixture db)
 
     private static async Task AssertForbiddenAsync(HttpClient client, HttpResponseMessage response)
     {
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Contains("/Account/AccessDenied", response.Headers.Location!.OriginalString);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.OriginalString, Does.Contain("/Account/AccessDenied"));
         var denied = await client.GetAsync(response.Headers.Location);
-        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+        Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
     }
 
     private async Task<List<OfficeStatus>> StatusesForAsync(int windowId)
@@ -343,7 +355,7 @@ public class PostStatusTests(DatabaseFixture db)
         var officeId = await scope.ServiceProvider.GetRequiredService<AppDbContext>()
             .ServiceWindows.Where(w => w.Id == windowId).Select(w => w.OfficeId).SingleAsync();
         var response = await NewClient().GetAsync($"/Board/Office/{officeId}");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         return await response.Content.ReadAsStringAsync();
     }
 
@@ -351,9 +363,9 @@ public class PostStatusTests(DatabaseFixture db)
     private static string CardHtml(string html, int windowId)
     {
         var start = html.IndexOf($"data-window-id=\"{windowId}\"", StringComparison.Ordinal);
-        Assert.True(start >= 0, $"No board card for window {windowId}");
+        Assert.That(start >= 0, Is.True, $"No board card for window {windowId}");
         var end = html.IndexOf("</article>", start, StringComparison.Ordinal);
-        Assert.True(end > start, $"Unterminated board card for window {windowId}");
+        Assert.That(end > start, Is.True, $"Unterminated board card for window {windowId}");
         return html[start..end];
     }
 }
