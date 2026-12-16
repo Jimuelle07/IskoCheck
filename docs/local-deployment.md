@@ -116,12 +116,25 @@ Times are stored in UTC (`datetime2`); the site shows them in Manila time.
 
 | Task | Command (from the repository root) |
 |---|---|
-| Apply migrations without starting the site | `dotnet ef database update --project web --context SqlServerAppDbContext` |
-| Reset the SQL Server database | `dotnet ef database drop --project web --context SqlServerAppDbContext --force`, then start the site again (it re-creates and re-seeds) |
-| Add a migration after a model change | `dotnet ef migrations add <Name> --project web --context SqlServerAppDbContext --output-dir Data/SqlServerMigrations` **and** the PostgreSQL one: `dotnet ef migrations add <Name> --project web --context AppDbContext --output-dir Data/Migrations -- --environment Development` |
 | Run the tests | `dotnet test`, or **Test → Test Explorer → Run All** in Visual Studio (NUnit) |
 
-The `dotnet ef ... --context SqlServerAppDbContext` commands always target `(localdb)\MSSQLLocalDB`, database `IskoCheck_SqlServer` (see `web/Data/SqlServerAppDbContextFactory.cs`).
+For SQL Server EF commands, pass the provider and connection string after `--`. These arguments tell the design-time host to use SQL Server and which database to target.
+
+```powershell
+$conn = "Server=(localdb)\MSSQLLocalDB;Database=IskoCheck_SqlServer;Trusted_Connection=True;TrustServerCertificate=True"
+
+# Apply migrations without starting the site
+dotnet ef database update --project web --context SqlServerAppDbContext -- --Database:Provider=SqlServer "--ConnectionStrings:DefaultConnection=$conn"
+
+# Reset the SQL Server database; start the site again to re-create and re-seed it
+dotnet ef database drop --project web --context SqlServerAppDbContext --force -- --Database:Provider=SqlServer "--ConnectionStrings:DefaultConnection=$conn"
+
+# Add a SQL Server migration
+dotnet ef migrations add <Name> --project web --context SqlServerAppDbContext --output-dir Data/SqlServerMigrations -- --Database:Provider=SqlServer "--ConnectionStrings:DefaultConnection=$conn"
+
+# Add the corresponding PostgreSQL migration
+dotnet ef migrations add <Name> --project web --context AppDbContext --output-dir Data/Migrations -- --environment Development
+```
 
 The test project uses NUnit. Unit tests need no database. Integration tests run against PostgreSQL (`IskoCheck_Test`, see [testing.md](testing.md)), so start PostgreSQL before running the whole suite.
 
