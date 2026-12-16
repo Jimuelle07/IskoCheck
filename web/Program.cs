@@ -81,8 +81,24 @@ var connectionString =
         ?? throw new InvalidOperationException("Connection string"
         + "'DefaultConnection' not found.");
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(connectionString));
+var databaseProvider = builder.Configuration["Database:Provider"];
+if (databaseProvider is not null
+    && !string.Equals(databaseProvider, "Postgres", StringComparison.OrdinalIgnoreCase)
+    && !string.Equals(databaseProvider, "SqlServer", StringComparison.OrdinalIgnoreCase))
+{
+    throw new InvalidOperationException("Database:Provider must be 'Postgres' or 'SqlServer'.");
+}
+
+if (string.Equals(databaseProvider, "SqlServer", StringComparison.OrdinalIgnoreCase))
+{
+    builder.Services.AddDbContext<AppDbContext, SqlServerAppDbContext>(options =>
+        options.UseSqlServer(connectionString));
+}
+else
+{
+    builder.Services.AddDbContext<AppDbContext>(options =>
+        options.UseNpgsql(connectionString));
+}
 builder.Services.AddDataProtection()
     .PersistKeysToDbContext<AppDbContext>()
     .SetApplicationName("IskoCheck");

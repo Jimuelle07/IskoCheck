@@ -29,6 +29,10 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
         : base(options)
     {
     }
+    protected AppDbContext(DbContextOptions options)
+        : base(options)
+    {
+    }
 
     /*
         Domain rules below mirror docs/data-model.md (Tables, Indexes and uniqueness).
@@ -38,11 +42,14 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
     {
         base.OnModelCreating(builder);
         // Office and window names remain unique case-insensitively as before.
-        builder.HasPostgresExtension("citext");
+        if (Database.IsNpgsql())
+            builder.HasPostgresExtension("citext");
 
         builder.Entity<Office>(e =>
         {
-            e.Property(x => x.Name).HasColumnType("citext").HasMaxLength(120).IsRequired();
+            if (Database.IsNpgsql())
+                e.Property(x => x.Name).HasColumnType("citext");
+            e.Property(x => x.Name).HasMaxLength(120).IsRequired();
             e.Property(x => x.Building).HasMaxLength(120);
             e.Property(x => x.Hours).HasMaxLength(120);
             e.Property(x => x.ContactNumber).HasMaxLength(80);
@@ -54,7 +61,9 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
         builder.Entity<ServiceWindow>(e =>
         {
             e.HasOne(x => x.Office).WithMany(o => o.Windows).HasForeignKey(x => x.OfficeId);
-            e.Property(x => x.Name).HasColumnType("citext").HasMaxLength(120).IsRequired();
+            if (Database.IsNpgsql())
+                e.Property(x => x.Name).HasColumnType("citext");
+            e.Property(x => x.Name).HasMaxLength(120).IsRequired();
             e.Property(x => x.Description).HasMaxLength(300);
             e.Property(x => x.RoleLabel).HasMaxLength(60).IsRequired();
             e.HasIndex(x => new { x.OfficeId, x.Name }).IsUnique();
