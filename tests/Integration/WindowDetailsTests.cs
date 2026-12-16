@@ -7,10 +7,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using IskoCheck.Web.Middleware;
 
-[Collection("Integration")]
-public class WindowDetailsTests(DatabaseFixture db)
+public class WindowDetailsTests
 {
-    [Fact]
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
+    [Test]
     public async Task Details_AnonymousVisitor_RendersFormsAndLogsWindowView()
     {
         var windowId = await CreateActiveWindowAsync();
@@ -22,24 +26,24 @@ public class WindowDetailsTests(DatabaseFixture db)
         var response = await client.GetAsync($"/Window/{windowId}");
         var html = await response.Content.ReadAsStringAsync();
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Official status", html);
-        Assert.Contains("id=\"live-student-report\"", html);
-        Assert.Contains("No official post yet", html);
-        Assert.Contains("No recent student reports", html);
-        Assert.Contains("Short", html);
-        Assert.Contains("Moderate", html);
-        Assert.Contains("Long", html);
-        Assert.Contains("Not moving", html);
-        Assert.Contains("Went today: matched", html);
-        Assert.Contains("Went today: didn’t match", html);
-        Assert.Contains("WentLater", html);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(html, Does.Contain("Official status"));
+        Assert.That(html, Does.Contain("id=\"live-student-report\""));
+        Assert.That(html, Does.Contain("No official post yet"));
+        Assert.That(html, Does.Contain("No recent student reports"));
+        Assert.That(html, Does.Contain("Short"));
+        Assert.That(html, Does.Contain("Moderate"));
+        Assert.That(html, Does.Contain("Long"));
+        Assert.That(html, Does.Contain("Not moving"));
+        Assert.That(html, Does.Contain("Went today: matched"));
+        Assert.That(html, Does.Contain("Went today: didn’t match"));
+        Assert.That(html, Does.Contain("WentLater"));
         var mainStart = html.IndexOf("<main", StringComparison.Ordinal);
         var mainEnd = html.IndexOf("</main>", mainStart, StringComparison.Ordinal);
         var mainHtml = html[mainStart..mainEnd];
-        Assert.Equal(3, CountOccurrences(mainHtml, "name=\"__RequestVerificationToken\""));
-        Assert.DoesNotContain("PostedByUserId", html);
-        Assert.DoesNotContain("@test.local", html);
+        Assert.That(CountOccurrences(mainHtml, "name=\"__RequestVerificationToken\""), Is.EqualTo(3));
+        Assert.That(html, Does.Not.Contain("PostedByUserId"));
+        Assert.That(html, Does.Not.Contain("@test.local"));
 
         var setCookie = response.Headers.GetValues("Set-Cookie").Single(value =>
             value.StartsWith($"{DeviceIdMiddleware.CookieName}=", StringComparison.Ordinal));
@@ -50,13 +54,13 @@ public class WindowDetailsTests(DatabaseFixture db)
         using var scope = db.Factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var usage = await context.UsageEvents.SingleAsync(e => e.ServiceWindowId == windowId);
-        Assert.Equal(UsageEventType.WindowViewed, usage.Type);
-        Assert.Equal(DeviceHasher.Compute(deviceId, "test-salt"), usage.DeviceHash);
-        Assert.Equal(today, usage.ServiceDate);
-        Assert.Equal(now, usage.CreatedAtUtc);
+        Assert.That(usage.Type, Is.EqualTo(UsageEventType.WindowViewed));
+        Assert.That(usage.DeviceHash, Is.EqualTo(DeviceHasher.Compute(deviceId, "test-salt")));
+        Assert.That(usage.ServiceDate, Is.EqualTo(today));
+        Assert.That(usage.CreatedAtUtc, Is.EqualTo(now));
     }
 
-    [Fact]
+    [Test]
     public async Task Details_UnknownWindow_ReturnsNotFoundWithoutLoggingView()
     {
         var client = db.Factory.CreateClient(new WebApplicationFactoryClientOptions
@@ -66,13 +70,13 @@ public class WindowDetailsTests(DatabaseFixture db)
 
         var response = await client.GetAsync("/Window/2147483647");
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
-        Assert.Contains("We can’t find that page", html);
-        Assert.Contains("Back to the board", html);
+        Assert.That(html, Does.Contain("We can’t find that page"));
+        Assert.That(html, Does.Contain("Back to the board"));
         using var scope = db.Factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.False(await context.UsageEvents.AnyAsync(e => e.ServiceWindowId == int.MaxValue));
+        Assert.That(await context.UsageEvents.AnyAsync(e => e.ServiceWindowId == int.MaxValue), Is.False);
     }
 
     private async Task<int> CreateActiveWindowAsync()
@@ -100,7 +104,7 @@ public class WindowDetailsTests(DatabaseFixture db)
         return window.Id;
     }
 
-    [Fact]
+    [Test]
     public async Task WindowDetails_ShowsReportAndConfirmationForms()
     {
         var windowId = await CreateActiveWindowAsync();
@@ -109,26 +113,26 @@ public class WindowDetailsTests(DatabaseFixture db)
 
         var report = FormFor(html, $"/Window/{windowId}/QueueReport");
         foreach (var level in new[] { "Short", "Moderate", "Long", "NotMoving" })
-            Assert.Contains($"value=\"{level}\"", report);
+            Assert.That(report, Does.Contain($"value=\"{level}\""));
 
         var confirmation = FormFor(html, $"/Window/{windowId}/Confirmation");
-        Assert.Contains("name=\"Matched\" value=\"true\"", confirmation);
-        Assert.Contains("name=\"Matched\" value=\"false\"", confirmation);
-        Assert.Contains("class=\"cf-turnstile\"", confirmation);
+        Assert.That(confirmation, Does.Contain("name=\"Matched\" value=\"true\""));
+        Assert.That(confirmation, Does.Contain("name=\"Matched\" value=\"false\""));
+        Assert.That(confirmation, Does.Contain("class=\"cf-turnstile\""));
 
         var decision = FormFor(html, $"/Window/{windowId}/Decision");
         foreach (var value in new[] { "Went", "DidNotGo", "WentLater" })
-            Assert.Contains($"name=\"Value\" value=\"{value}\"", decision);
+            Assert.That(decision, Does.Contain($"name=\"Value\" value=\"{value}\""));
 
         foreach (var form in new[] { report, confirmation, decision })
-            Assert.Contains($"name=\"{AntiforgeryHelper.FieldName}\"", form);
+            Assert.That(form, Does.Contain($"name=\"{AntiforgeryHelper.FieldName}\""));
     }
 
     // The markup of the one form that posts to this action.
     private static string FormFor(string html, string action)
     {
         var start = html.IndexOf($"action=\"{action}\"", StringComparison.Ordinal);
-        Assert.True(start >= 0, $"No form posts to {action}.");
+        Assert.That(start >= 0, Is.True, $"No form posts to {action}.");
         var end = html.IndexOf("</form>", start, StringComparison.Ordinal);
         return html[start..end];
     }

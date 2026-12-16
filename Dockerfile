@@ -8,7 +8,7 @@ ENV PATH="${PATH}:/root/.dotnet/tools"
 RUN cd web && libman restore
 RUN dotnet restore web/IskoCheck.Web.csproj
 RUN dotnet publish web/IskoCheck.Web.csproj -c Release -o /app --no-restore
-RUN dotnet ef migrations bundle --project web/IskoCheck.Web.csproj --self-contained -r linux-x64 -o /app/efbundle --force
+RUN dotnet ef migrations bundle --project web/IskoCheck.Web.csproj --context AppDbContext --self-contained -r linux-x64 -o /app/efbundle --force
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app

@@ -5,33 +5,32 @@ using Microsoft.AspNetCore.Http;
 
 public class SeoUnitTests
 {
-    [Theory]
-    [InlineData("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", true)]
-    [InlineData("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.1; +https://openai.com/gptbot)", true)]
-    [InlineData("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)", true)]
-    [InlineData("facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)", true)]
-    [InlineData("Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)", true)]
-    [InlineData("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36", false)]
-    [InlineData("Mozilla/5.0 (Linux; Android 10; CUBOT_X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36", false)]
-    [InlineData("", false)]
+    [TestCase("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", true)]
+    [TestCase("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.1; +https://openai.com/gptbot)", true)]
+    [TestCase("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)", true)]
+    [TestCase("facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)", true)]
+    [TestCase("Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)", true)]
+    [TestCase("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36", false)]
+    [TestCase("Mozilla/5.0 (Linux; Android 10; CUBOT_X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36", false)]
+    [TestCase("", false)]
     public void CrawlerDetector_MatchesCrawlersOnly(string userAgent, bool expected)
     {
         var context = new DefaultHttpContext();
         context.Request.Headers.UserAgent = userAgent;
 
-        Assert.Equal(expected, CrawlerDetector.IsCrawler(context.Request));
+        Assert.That(CrawlerDetector.IsCrawler(context.Request), Is.EqualTo(expected));
     }
 
-    [Fact]
+    [Test]
     public void StructuredDataBoard_PublishesOrganizationLogo()
     {
         var html = StructuredData.Board("https://iskocheck.onrender.com", false, []).ToString()!;
 
-        Assert.Contains("https://iskocheck.onrender.com/img/favicon-192.png", html);
-        Assert.Contains("\"publisher\":{\"@id\":\"https://iskocheck.onrender.com/#organization\"}", html);
+        Assert.That(html, Does.Contain("https://iskocheck.onrender.com/img/favicon-192.png"));
+        Assert.That(html, Does.Contain("\"publisher\":{\"@id\":\"https://iskocheck.onrender.com/#organization\"}"));
     }
 
-    [Fact]
+    [Test]
     public void StructuredDataOffice_EscapesScriptClosingTags()
     {
         var html = StructuredData.Office("https://iskocheck.onrender.com", tagalog: false, "Status board", new OfficePageViewModel
@@ -41,17 +40,16 @@ public class SeoUnitTests
             Kind = OfficeKind.Other
         }).ToString()!;
 
-        Assert.Contains("\\u003C/script\\u003E", html);
-        Assert.Equal(1, html.Split("</script>").Length - 1);
+        Assert.That(html, Does.Contain("\\u003C/script\\u003E"));
+        Assert.That(html.Split("</script>").Length - 1, Is.EqualTo(1));
     }
 
-    [Theory]
-    [InlineData(null, "Board", "Index", null, "/")]
-    [InlineData(null, "board", "officepage", "5", "/Office/5")]
-    [InlineData("Admin", "Status", "Index", null, null)]
-    [InlineData(null, "Account", "Login", null, null)]
+    [TestCase(null, "Board", "Index", null, "/")]
+    [TestCase(null, "board", "officepage", "5", "/Office/5")]
+    [TestCase("Admin", "Status", "Index", null, null)]
+    [TestCase(null, "Account", "Login", null, null)]
     public void CanonicalPath_MapsPublicPagesAndSkipsPrivateOnes(string? area, string controller, string action, string? id, string? expected)
     {
-        Assert.Equal(expected, SeoPages.CanonicalPath(area, controller, action, id));
+        Assert.That(SeoPages.CanonicalPath(area, controller, action, id), Is.EqualTo(expected));
     }
 }

@@ -1,6 +1,6 @@
 ﻿public class WebAssemblyTests
 {
-    [Fact]
+    [Test]
     public void Program_type_is_visible_to_test_project()
-        => Assert.Equal("IskoCheck.Web", typeof(Program).Assembly.GetName().Name);
+        => Assert.That(typeof(Program).Assembly.GetName().Name, Is.EqualTo("IskoCheck.Web"));
 }

@@ -7,10 +7,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-[Collection("Integration")]
-public class AdminStatusTests(DatabaseFixture db)
+public class AdminStatusTests
 {
-    [Fact]
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
+    [Test]
     public async Task Bulk_posts_to_active_windows_and_public_snapshot_reflects_status()
     {
         db.AdvanceToNextServiceDay(new TimeOnly(9, 0));
@@ -21,38 +25,39 @@ public class AdminStatusTests(DatabaseFixture db)
         {
             ["State"] = "Open", ["Note"] = "  Serving students  ", ["CutoffReached"] = "true"
         });
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal($"/Admin/Status/{office.Id}", response.Headers.Location!.ToString());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.ToString(), Is.EqualTo($"/Admin/Status/{office.Id}"));
 
         using var scope = db.Factory.Services.CreateScope();
         var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var ids = new[] { first.Id, second.Id, inactive.Id };
         var posts = await ctx.OfficeStatuses.Where(s => ids.Contains(s.ServiceWindowId)).ToListAsync();
-        Assert.Equal(2, posts.Count);
-        Assert.DoesNotContain(posts, p => p.ServiceWindowId == inactive.Id);
-        Assert.All(posts, p =>
+        Assert.That(posts.Count, Is.EqualTo(2));
+        Assert.That(posts.Any(p => p.ServiceWindowId == inactive.Id), Is.False);
+        foreach (var p in posts)
         {
-            Assert.Equal(WindowState.Open, p.State);
-            Assert.Equal("Serving students", p.Note);
-            Assert.True(p.CutoffReached);
-            Assert.Equal(userId, p.PostedByUserId);
-            Assert.Equal("Admin", p.RoleLabelSnapshot);
-            Assert.Equal(scope.ServiceProvider.GetRequiredService<ClockService>().Today(), p.ServiceDate);
-            Assert.Equal(db.Clock.GetUtcNow().UtcDateTime, p.PostedAtUtc);
-        });
+            Assert.That(p.State, Is.EqualTo(WindowState.Open));
+            Assert.That(p.Note, Is.EqualTo("Serving students"));
+            Assert.That(p.CutoffReached, Is.True);
+            Assert.That(p.PostedByUserId, Is.EqualTo(userId));
+            Assert.That(p.RoleLabelSnapshot, Is.EqualTo("Admin"));
+            Assert.That(p.ServiceDate, Is.EqualTo(scope.ServiceProvider.GetRequiredService<ClockService>().Today()));
+            Assert.That(p.PostedAtUtc, Is.EqualTo(db.Clock.GetUtcNow().UtcDateTime));
+        }
         var snapshot = await scope.ServiceProvider.GetRequiredService<WindowStatusLoader>().LoadAsync();
         foreach (var id in new[] { first.Id, second.Id })
         {
-            var status = Assert.Single(snapshot.Windows, w => w.Window.Id == id).Status;
-            Assert.Equal(DisplayState.Open, status.State);
-            Assert.Equal("Serving students", status.Note);
-            Assert.True(status.CutoffReached);
+            Assert.That(snapshot.Windows.Where(w => w.Window.Id == id), Has.Exactly(1).Items);
+            var status = snapshot.Windows.Single(w => w.Window.Id == id).Status;
+            Assert.That(status.State, Is.EqualTo(DisplayState.Open));
+            Assert.That(status.Note, Is.EqualTo("Serving students"));
+            Assert.That(status.CutoffReached, Is.True);
         }
-        Assert.DoesNotContain(snapshot.Windows, w => w.Window.Id == inactive.Id);
-        Assert.Contains("2 windows set to Open.", await client.GetStringAsync($"/Admin/Status/{office.Id}"));
+        Assert.That(snapshot.Windows.Any(w => w.Window.Id == inactive.Id), Is.False);
+        Assert.That(await client.GetStringAsync($"/Admin/Status/{office.Id}"), Does.Contain("2 windows set to Open."));
     }
 
-    [Fact]
+    [Test]
     public async Task Individual_override_changes_only_the_selected_window()
     {
         var (admin, userId) = await SignInAsync(Roles.Admin);
@@ -62,22 +67,23 @@ public class AdminStatusTests(DatabaseFixture db)
         {
             ["ServiceWindowId"] = first.Id.ToString(), ["State"] = "Limited", ["Note"] = "  "
         });
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         using var scope = db.Factory.Services.CreateScope();
         var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var ids = new[] { first.Id, second.Id, inactive.Id };
-        var post = Assert.Single(await ctx.OfficeStatuses.Where(s => ids.Contains(s.ServiceWindowId)).ToListAsync());
-        Assert.Equal(first.Id, post.ServiceWindowId);
-        Assert.Equal(WindowState.Limited, post.State);
-        Assert.Null(post.Note);
-        Assert.False(post.CutoffReached);
-        Assert.Equal("Admin", post.RoleLabelSnapshot);
-        Assert.Equal(userId, post.PostedByUserId);
+        var posts = await ctx.OfficeStatuses.Where(s => ids.Contains(s.ServiceWindowId)).ToListAsync();
+        Assert.That(posts, Has.Exactly(1).Items);
+        var post = posts.Single();
+        Assert.That(post.ServiceWindowId, Is.EqualTo(first.Id));
+        Assert.That(post.State, Is.EqualTo(WindowState.Limited));
+        Assert.That(post.Note, Is.Null);
+        Assert.That(post.CutoffReached, Is.False);
+        Assert.That(post.RoleLabelSnapshot, Is.EqualTo("Admin"));
+        Assert.That(post.PostedByUserId, Is.EqualTo(userId));
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData(Roles.OfficeRep)]
+    [TestCase(null)]
+    [TestCase(Roles.OfficeRep)]
     public async Task Pages_and_posts_reject_non_admins(string? role)
     {
         using var client = role is null ? db.NewClient() : (await SignInAsync(role)).Client;
@@ -94,10 +100,10 @@ public class AdminStatusTests(DatabaseFixture db)
             }));
             await AssertDeniedAsync(client, response, role is null);
         }
-        Assert.Empty(await PostsForOfficeAsync(office.Id));
+        Assert.That(await PostsForOfficeAsync(office.Id), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Individual_post_rejects_a_window_from_another_office()
     {
         var (admin, _) = await SignInAsync(Roles.Admin);
@@ -109,14 +115,13 @@ public class AdminStatusTests(DatabaseFixture db)
             ["ServiceWindowId"] = foreign.Id.ToString(), ["State"] = "Open"
         });
         await AssertDeniedAsync(client, response, anonymous: false);
-        Assert.Empty(await PostsForOfficeAsync(office.Id));
-        Assert.Empty(await PostsForOfficeAsync(other.Id));
+        Assert.That(await PostsForOfficeAsync(office.Id), Is.Empty);
+        Assert.That(await PostsForOfficeAsync(other.Id), Is.Empty);
     }
 
-    [Theory]
-    [InlineData("All", "7", "short")]
-    [InlineData("Window", "", "short")]
-    [InlineData("All", "Open", null)]
+    [TestCase("All", "7", "short")]
+    [TestCase("Window", "", "short")]
+    [TestCase("All", "Open", null)]
     public async Task Invalid_input_does_not_save(string action, string state, string? note)
     {
         var (admin, _) = await SignInAsync(Roles.Admin);
@@ -126,12 +131,12 @@ public class AdminStatusTests(DatabaseFixture db)
         {
             ["ServiceWindowId"] = first.Id.ToString(), ["State"] = state, ["Note"] = note ?? new string('x', 141)
         });
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Empty(await PostsForOfficeAsync(office.Id));
-        Assert.Contains("Your post was not saved", await client.GetStringAsync($"/Admin/Status/{office.Id}"));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(await PostsForOfficeAsync(office.Id), Is.Empty);
+        Assert.That(await client.GetStringAsync($"/Admin/Status/{office.Id}"), Does.Contain("Your post was not saved"));
     }
 
-    [Fact]
+    [Test]
     public async Task Inactive_targets_and_inactive_admin_cannot_post()
     {
         var (admin, userId) = await SignInAsync(Roles.Admin);
@@ -151,7 +156,7 @@ public class AdminStatusTests(DatabaseFixture db)
             (await ctx.Offices.FindAsync(office.Id))!.IsActive = false;
             await ctx.SaveChangesAsync();
         }
-        Assert.Equal(HttpStatusCode.NotFound, (await Post("All", first.Id)).StatusCode);
+        Assert.That((await Post("All", first.Id)).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         using (var scope = db.Factory.Services.CreateScope())
         {
             var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -160,10 +165,10 @@ public class AdminStatusTests(DatabaseFixture db)
             await ctx.SaveChangesAsync();
         }
         await AssertDeniedAsync(client, await Post("All", first.Id), anonymous: true);
-        Assert.Empty(await PostsForOfficeAsync(office.Id));
+        Assert.That(await PostsForOfficeAsync(office.Id), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Posting_requires_antiforgery_token()
     {
         var (admin, _) = await SignInAsync(Roles.Admin);
@@ -175,9 +180,9 @@ public class AdminStatusTests(DatabaseFixture db)
             {
                 ["ServiceWindowId"] = first.Id.ToString(), ["State"] = "Open"
             }));
-            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         }
-        Assert.Empty(await PostsForOfficeAsync(office.Id));
+        Assert.That(await PostsForOfficeAsync(office.Id), Is.Empty);
     }
 
     private async Task<HttpResponseMessage> PostAsync(HttpClient client, int officeId, string action, Dictionary<string, string> fields)
@@ -194,8 +199,8 @@ public class AdminStatusTests(DatabaseFixture db)
         using (var scope = db.Factory.Services.CreateScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            Assert.True((await users.CreateAsync(user, "Test-Pass1!")).Succeeded);
-            Assert.True((await users.AddToRoleAsync(user, role)).Succeeded);
+            Assert.That((await users.CreateAsync(user, "Test-Pass1!")).Succeeded, Is.True);
+            Assert.That((await users.AddToRoleAsync(user, role)).Succeeded, Is.True);
         }
         var client = db.NewClient();
         var html = await client.GetStringAsync("/Account/Login");
@@ -204,7 +209,7 @@ public class AdminStatusTests(DatabaseFixture db)
             [AntiforgeryHelper.FieldName] = AntiforgeryHelper.ExtractToken(html, "/Account/Login"),
             ["Email"] = email, ["Password"] = "Test-Pass1!"
         }));
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         return (client, user.Id);
     }
 
@@ -235,9 +240,9 @@ public class AdminStatusTests(DatabaseFixture db)
     private static async Task AssertDeniedAsync(HttpClient client, HttpResponseMessage response, bool anonymous)
     {
         if (response.StatusCode == HttpStatusCode.Forbidden && !anonymous) return;
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Contains(anonymous ? "/Account/Login" : "/Account/AccessDenied", response.Headers.Location!.ToString());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.ToString(), Does.Contain(anonymous ? "/Account/Login" : "/Account/AccessDenied"));
         if (!anonymous)
-            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(response.Headers.Location)).StatusCode);
+            Assert.That((await client.GetAsync(response.Headers.Location)).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
     }
 }

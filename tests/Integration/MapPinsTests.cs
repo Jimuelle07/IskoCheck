@@ -8,12 +8,16 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-[Collection("Integration")]
-public class MapPinsTests(DatabaseFixture db)
+public class MapPinsTests
 {
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
     private const string RoleLabel = "Registrar window rep";
 
-    [Fact]
+    [Test]
     public async Task MapPins_OnePinPerActiveOffice()
     {
         var suffix = Guid.NewGuid().ToString("N");
@@ -33,7 +37,7 @@ public class MapPinsTests(DatabaseFixture db)
         await AddPostAsync(first, WindowState.Open, Now().AddMinutes(-10), repId, note: "Only 20 numbers left", cutoff: true);
 
         var (status, json) = await GetPinsAsync();
-        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.That(status, Is.EqualTo(HttpStatusCode.OK));
         using var doc = JsonDocument.Parse(json);
         var pins = doc.RootElement.EnumerateArray().ToList();
 
@@ -44,39 +48,40 @@ public class MapPinsTests(DatabaseFixture db)
                      (twoWindows, 14.596500m, 121.009500m)
                  })
         {
-            var pin = Assert.Single(pins, p => p.GetProperty("officeId").GetInt32() == id);
-            Assert.Equal(JsonValueKind.Number, pin.GetProperty("lat").ValueKind);
-            Assert.Equal(JsonValueKind.Number, pin.GetProperty("lng").ValueKind);
-            Assert.Equal(lat, pin.GetProperty("lat").GetDecimal());
-            Assert.Equal(lng, pin.GetProperty("lng").GetDecimal());
+            Assert.That(pins.Where(p => p.GetProperty("officeId").GetInt32() == id), Has.Exactly(1).Items);
+            var pin = pins.Single(p => p.GetProperty("officeId").GetInt32() == id);
+            Assert.That(pin.GetProperty("lat").ValueKind, Is.EqualTo(JsonValueKind.Number));
+            Assert.That(pin.GetProperty("lng").ValueKind, Is.EqualTo(JsonValueKind.Number));
+            Assert.That(pin.GetProperty("lat").GetDecimal(), Is.EqualTo(lat));
+            Assert.That(pin.GetProperty("lng").GetDecimal(), Is.EqualTo(lng));
             foreach (var name in new[] { "name", "worstState", "windows", "suspension" })
-                Assert.True(pin.TryGetProperty(name, out _), $"Pin is missing '{name}'");
+                Assert.That(pin.TryGetProperty(name, out _), Is.True, $"Pin is missing '{name}'");
         }
-        Assert.DoesNotContain(pins, p => p.GetProperty("officeId").GetInt32() == inactive);
+        Assert.That(pins.Any(p => p.GetProperty("officeId").GetInt32() == inactive), Is.False);
 
         var two = pins.Single(p => p.GetProperty("officeId").GetInt32() == twoWindows);
         var windows = two.GetProperty("windows").EnumerateArray().ToList();
-        Assert.Equal([first, second], windows.Select(w => w.GetProperty("id").GetInt32()));
-        Assert.DoesNotContain(hidden, windows.Select(w => w.GetProperty("id").GetInt32()));
+        Assert.That(windows.Select(w => w.GetProperty("id").GetInt32()), Is.EqualTo([first, second]));
+        Assert.That(windows.Select(w => w.GetProperty("id").GetInt32()), Does.Not.Contain(hidden));
 
         var open = windows[0];
-        Assert.Equal("Window 1", open.GetProperty("name").GetString());
-        Assert.Equal("Open", open.GetProperty("displayState").GetString());
-        Assert.Equal("Open", open.GetProperty("label").GetString());
-        Assert.Equal($"Official office · {RoleLabel}", open.GetProperty("source").GetString());
-        Assert.Equal("10 min ago", open.GetProperty("age").GetString());
-        Assert.True(open.GetProperty("cutoff").GetBoolean());
-        Assert.Equal("Only 20 numbers left", open.GetProperty("note").GetString());
-        Assert.Equal("No recent student reports", open.GetProperty("studentReport").GetString());
+        Assert.That(open.GetProperty("name").GetString(), Is.EqualTo("Window 1"));
+        Assert.That(open.GetProperty("displayState").GetString(), Is.EqualTo("Open"));
+        Assert.That(open.GetProperty("label").GetString(), Is.EqualTo("Open"));
+        Assert.That(open.GetProperty("source").GetString(), Is.EqualTo($"Official office · {RoleLabel}"));
+        Assert.That(open.GetProperty("age").GetString(), Is.EqualTo("10 min ago"));
+        Assert.That(open.GetProperty("cutoff").GetBoolean(), Is.True);
+        Assert.That(open.GetProperty("note").GetString(), Is.EqualTo("Only 20 numbers left"));
+        Assert.That(open.GetProperty("studentReport").GetString(), Is.EqualTo("No recent student reports"));
 
         // FR-013: no user identity in the public payload.
-        Assert.DoesNotContain(repId, json);
-        Assert.DoesNotContain(repEmail, json, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("postedByUserId", json, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("email", json, StringComparison.OrdinalIgnoreCase);
+        Assert.That(json, Does.Not.Contain(repId));
+        Assert.That(json, Does.Not.Contain(repEmail).IgnoreCase);
+        Assert.That(json, Does.Not.Contain("postedByUserId").IgnoreCase);
+        Assert.That(json, Does.Not.Contain("email").IgnoreCase);
     }
 
-    [Fact]
+    [Test]
     public async Task MapPins_PinState_FollowsPrecedence()
     {
         var suffix = Guid.NewGuid().ToString("N");
@@ -103,14 +108,14 @@ public class MapPinsTests(DatabaseFixture db)
         var noWindows = await AddOfficeAsync($"No windows {suffix}");
 
         var pins = await PinsByOfficeAsync();
-        Assert.Equal("Open", pins[openClosed].GetProperty("worstState").GetString());
-        Assert.Equal("Limited", pins[unconfirmedLimited].GetProperty("worstState").GetString());
-        Assert.Equal("Closed", pins[closedUnconfirmed].GetProperty("worstState").GetString());
-        Assert.Equal("Unconfirmed", pins[allStale].GetProperty("worstState").GetString());
-        Assert.All(pins[allStale].GetProperty("windows").EnumerateArray(),
-            w => Assert.Equal("Unconfirmed today", w.GetProperty("label").GetString()));
-        Assert.Equal("Unconfirmed", pins[noWindows].GetProperty("worstState").GetString());
-        Assert.Equal(JsonValueKind.Null, pins[openClosed].GetProperty("suspension").ValueKind);
+        Assert.That(pins[openClosed].GetProperty("worstState").GetString(), Is.EqualTo("Open"));
+        Assert.That(pins[unconfirmedLimited].GetProperty("worstState").GetString(), Is.EqualTo("Limited"));
+        Assert.That(pins[closedUnconfirmed].GetProperty("worstState").GetString(), Is.EqualTo("Closed"));
+        Assert.That(pins[allStale].GetProperty("worstState").GetString(), Is.EqualTo("Unconfirmed"));
+        foreach (var w in pins[allStale].GetProperty("windows").EnumerateArray())
+            Assert.That(w.GetProperty("label").GetString(), Is.EqualTo("Unconfirmed today"));
+        Assert.That(pins[noWindows].GetProperty("worstState").GetString(), Is.EqualTo("Unconfirmed"));
+        Assert.That(pins[openClosed].GetProperty("suspension").ValueKind, Is.EqualTo(JsonValueKind.Null));
 
         var suspensionId = await AddSuspensionAsync($"Classes suspended {suffix}", now);
         try
@@ -118,13 +123,13 @@ public class MapPinsTests(DatabaseFixture db)
             pins = await PinsByOfficeAsync();
             foreach (var id in new[] { openClosed, unconfirmedLimited, closedUnconfirmed, allStale, noWindows })
             {
-                Assert.Equal("Suspended", pins[id].GetProperty("worstState").GetString());
-                Assert.Equal($"Classes suspended {suffix}", pins[id].GetProperty("suspension").GetProperty("title").GetString());
-                Assert.All(pins[id].GetProperty("windows").EnumerateArray(), w =>
+                Assert.That(pins[id].GetProperty("worstState").GetString(), Is.EqualTo("Suspended"));
+                Assert.That(pins[id].GetProperty("suspension").GetProperty("title").GetString(), Is.EqualTo($"Classes suspended {suffix}"));
+                foreach (var w in pins[id].GetProperty("windows").EnumerateArray())
                 {
-                    Assert.Equal("Suspended", w.GetProperty("displayState").GetString());
-                    Assert.Equal("Official suspension", w.GetProperty("source").GetString());
-                });
+                    Assert.That(w.GetProperty("displayState").GetString(), Is.EqualTo("Suspended"));
+                    Assert.That(w.GetProperty("source").GetString(), Is.EqualTo("Official suspension"));
+                }
             }
         }
         finally
@@ -134,7 +139,7 @@ public class MapPinsTests(DatabaseFixture db)
         }
     }
 
-    [Fact]
+    [Test]
     public async Task MapPins_ActiveSuspension_NoOpenOrLimitedPin()
     {
         var suffix = Guid.NewGuid().ToString("N");
@@ -147,8 +152,8 @@ public class MapPinsTests(DatabaseFixture db)
         await AddPostAsync(await AddWindowAsync(second, "Window 1"), WindowState.Open, now.AddMinutes(-5), repId);
 
         var pins = await PinsByOfficeAsync();
-        Assert.Equal("Open", pins[first].GetProperty("worstState").GetString());
-        Assert.Equal("Open", pins[second].GetProperty("worstState").GetString());
+        Assert.That(pins[first].GetProperty("worstState").GetString(), Is.EqualTo("Open"));
+        Assert.That(pins[second].GetProperty("worstState").GetString(), Is.EqualTo("Open"));
 
         var title = $"Classes suspended {suffix}";
         var suspensionId = await AddSuspensionAsync(title, now);
@@ -157,17 +162,16 @@ public class MapPinsTests(DatabaseFixture db)
 
             pins = await PinsByOfficeAsync();
 
-            Assert.All(pins.Values, pin =>
+            foreach (var pin in pins.Values)
             {
-                Assert.Equal("Suspended", pin.GetProperty("worstState").GetString());
-                Assert.Equal(JsonValueKind.Object, pin.GetProperty("suspension").ValueKind);
-                Assert.All(pin.GetProperty("windows").EnumerateArray(), w =>
-                    Assert.DoesNotContain(w.GetProperty("displayState").GetString(),
-                        new[] { "Open", "Limited" }));
-            });
+                Assert.That(pin.GetProperty("worstState").GetString(), Is.EqualTo("Suspended"));
+                Assert.That(pin.GetProperty("suspension").ValueKind, Is.EqualTo(JsonValueKind.Object));
+                foreach (var w in pin.GetProperty("windows").EnumerateArray())
+                    Assert.That(new[] { "Open", "Limited" }, Does.Not.Contain(w.GetProperty("displayState").GetString()));
+            }
 
             foreach (var id in new[] { first, second })
-                Assert.Equal(title, pins[id].GetProperty("suspension").GetProperty("title").GetString());
+                Assert.That(pins[id].GetProperty("suspension").GetProperty("title").GetString(), Is.EqualTo(title));
         }
         finally
         {
@@ -175,7 +179,7 @@ public class MapPinsTests(DatabaseFixture db)
         }
     }
 
-    [Fact]
+    [Test]
     public async Task MapPins_WindowEntriesCarryFullStatus()
     {
 
@@ -198,21 +202,22 @@ public class MapPinsTests(DatabaseFixture db)
                 [AntiforgeryHelper.FieldName] = token,
                 ["cf-turnstile-response"] = "test-token"
             }));
-        Assert.Equal(HttpStatusCode.Redirect, report.StatusCode);
+        Assert.That(report.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         db.Advance(TimeSpan.FromMinutes(3));
 
         var pins = await PinsByOfficeAsync();
 
-        var entry = Assert.Single(pins[officeId].GetProperty("windows").EnumerateArray());
-        Assert.Equal(windowId, entry.GetProperty("id").GetInt32());
-        Assert.Equal("Open", entry.GetProperty("displayState").GetString());
-        Assert.Equal("Open", entry.GetProperty("label").GetString());
-        Assert.Equal($"Official office \u00B7 {RoleLabel}", entry.GetProperty("source").GetString());
-        Assert.Equal("13 min ago", entry.GetProperty("age").GetString());
-        Assert.True(entry.GetProperty("cutoff").GetBoolean());
-        Assert.Equal("Bring your ID", entry.GetProperty("note").GetString());
-        Assert.StartsWith("Long \u00B7 3 min ago \u00B7 1 report today",
-            entry.GetProperty("studentReport").GetString());
+        var entries = pins[officeId].GetProperty("windows").EnumerateArray().ToList();
+        Assert.That(entries, Has.Exactly(1).Items);
+        var entry = entries[0];
+        Assert.That(entry.GetProperty("id").GetInt32(), Is.EqualTo(windowId));
+        Assert.That(entry.GetProperty("displayState").GetString(), Is.EqualTo("Open"));
+        Assert.That(entry.GetProperty("label").GetString(), Is.EqualTo("Open"));
+        Assert.That(entry.GetProperty("source").GetString(), Is.EqualTo($"Official office \u00B7 {RoleLabel}"));
+        Assert.That(entry.GetProperty("age").GetString(), Is.EqualTo("13 min ago"));
+        Assert.That(entry.GetProperty("cutoff").GetBoolean(), Is.True);
+        Assert.That(entry.GetProperty("note").GetString(), Is.EqualTo("Bring your ID"));
+        Assert.That(entry.GetProperty("studentReport").GetString(), Does.StartWith("Long \u00B7 3 min ago \u00B7 1 report today"));
     }
     private async Task<(HttpStatusCode, string)> GetPinsAsync()
     {
@@ -225,7 +230,7 @@ public class MapPinsTests(DatabaseFixture db)
     private async Task<Dictionary<int, JsonElement>> PinsByOfficeAsync()
     {
         var (status, json) = await GetPinsAsync();
-        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.That(status, Is.EqualTo(HttpStatusCode.OK));
         return JsonDocument.Parse(json).RootElement.EnumerateArray()
             .ToDictionary(p => p.GetProperty("officeId").GetInt32());
     }
@@ -286,7 +291,7 @@ public class MapPinsTests(DatabaseFixture db)
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var email = $"map-rep-{Guid.NewGuid():N}@test.local";
         var user = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, IsActive = true };
-        Assert.True((await users.CreateAsync(user, "Test-Pass1!")).Succeeded);
+        Assert.That((await users.CreateAsync(user, "Test-Pass1!")).Succeeded, Is.True);
         return (user.Id, email);
     }
 

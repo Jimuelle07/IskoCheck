@@ -32,7 +32,7 @@ Key regression suites:
 | `MapPinsTests`, `AdminOfficePinTests` | Pin payloads, state precedence and admin location updates |
 | `MetricsServiceTests` | Metric arithmetic over explicit dates and events |
 
-`IskoCheck.Tests` is the xUnit template project plus:
+`IskoCheck.Tests` is an NUnit project (`NUnit` 4.3.2, `NUnit3TestAdapter` 5.0.0) plus:
 
 - `Microsoft.AspNetCore.Mvc.Testing`
 - `Npgsql.EntityFrameworkCore.PostgreSQL`
@@ -57,13 +57,13 @@ The factory runs the app in the `Testing` environment. It does not run migration
 
 ## Test database lifecycle
 
-`DatabaseFixture` is a shared xUnit collection fixture (`[CollectionDefinition("Integration")]` with `ICollectionFixture<DatabaseFixture>`), so exactly one instance exists per test run:
+`DatabaseFixture` is created lazily once per run by the `[SetUpFixture]` class `IntegrationSetup` (`tests/Fixtures/IntegrationSetup.cs`, `IntegrationSetup.GetAsync()`). Each integration class stores it in a `db` field in `[OneTimeSetUp]`, and it is disposed in the set-up fixture's `[OneTimeTearDown]`.
 
 1. On first use, open the test host once and call `Database.EnsureDeletedAsync()` then `Database.MigrateAsync()`.
 2. Seed the `Admin` and `OfficeRep` roles.
 3. Expose helpers: `CreateOffice`, `CreateWindow`, `CreateUserAsync` (with role), `AssignWindowAsync`, `Advance(TimeSpan)`, `NewClient()`.
 
-The database is dropped and re-migrated once per run, not once per test. Integration test classes join the `"Integration"` collection, which xUnit runs serially; unit tests stay parallel. Each test makes its own offices, windows and users with a unique suffix, so serial execution needs no truncation between tests. The whole run is therefore reproducible from `dotnet test` with no manual database step beyond having the PostgreSQL container running.
+NUnit runs tests serially by default (no `[Parallelizable]`), so integration tests stay serial. Each test makes its own offices, windows and users with a unique suffix, so serial execution needs no truncation between tests. Unit tests never touch the database. The whole run is therefore reproducible from `dotnet test` with no manual database step beyond having the PostgreSQL container running.
 
 Integration tests that need history (a post from yesterday, five confirmations) insert those rows through the `AppDbContext` resolved from the factory's scope; user-initiated actions go through HTTP so the pipeline under test is real.
 

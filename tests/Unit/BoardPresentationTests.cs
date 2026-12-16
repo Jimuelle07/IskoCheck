@@ -3,48 +3,45 @@ using IskoCheck.Web.ViewModels.Shared;
 
 public class BoardPresentationTests
 {
-    [Theory]
-    [InlineData("Registrar's Office", "registrar-s-office")]
-    [InlineData("  CASHIER / Payments  ", "cashier-payments")]
-    [InlineData("Médical & Dental", "m-dical-dental")]
-    [InlineData("---", "")]
+    [TestCase("Registrar's Office", "registrar-s-office")]
+    [TestCase("  CASHIER / Payments  ", "cashier-payments")]
+    [TestCase("Médical & Dental", "m-dical-dental")]
+    [TestCase("---", "")]
     public void OfficeSlug_PreservesBoardAnchors(string name, string expected)
     {
         var office = new OfficeGroupViewModel(name, []);
 
-        Assert.Equal(expected, office.Slug);
+        Assert.That(office.Slug, Is.EqualTo(expected));
     }
 
-    [Theory]
-    [InlineData("Window 1 – Records", "Window 1", "Records")]
-    [InlineData("Window 2 - Payment", "Window 2", "Payment")]
-    [InlineData("One - Two – Three", "One", "Two – Three")]
-    [InlineData("One – Two - Three", "One", "Two - Three")]
-    [InlineData("Walk-in", null, "Walk-in")]
-    [InlineData(" – Records", "", "Records")]
-    [InlineData("", null, "")]
+    [TestCase("Window 1 – Records", "Window 1", "Records")]
+    [TestCase("Window 2 - Payment", "Window 2", "Payment")]
+    [TestCase("One - Two – Three", "One", "Two – Three")]
+    [TestCase("One – Two - Three", "One", "Two - Three")]
+    [TestCase("Walk-in", null, "Walk-in")]
+    [TestCase(" – Records", "", "Records")]
+    [TestCase("", null, "")]
     public void CardTitle_SplitsAtFirstSpacedSeparator(string name, string? number, string title)
     {
         var card = new BoardCardViewModel { WindowName = name };
 
-        Assert.Equal(number, card.CardTitleNumber);
-        Assert.Equal(title, card.CardTitleName);
+        Assert.That(card.CardTitleNumber, Is.EqualTo(number));
+        Assert.That(card.CardTitleName, Is.EqualTo(title));
     }
 
-    [Theory]
-    [InlineData("Window 1 – Records Request", true)]
-    [InlineData("window 12 - Clearance", true)]
-    [InlineData("Window1 – Records", true)]
-    [InlineData("Budget and Management Section – Technical", false)]
-    [InlineData("Window A – Records", false)]
-    [InlineData("Window 1 Annex – Records", false)]
-    [InlineData("Walk-in", false)]
+    [TestCase("Window 1 – Records Request", true)]
+    [TestCase("window 12 - Clearance", true)]
+    [TestCase("Window1 – Records", true)]
+    [TestCase("Budget and Management Section – Technical", false)]
+    [TestCase("Window A – Records", false)]
+    [TestCase("Window 1 Annex – Records", false)]
+    [TestCase("Walk-in", false)]
     public void CardTitle_PutsNameFirstOnlyForWindowNumbers(string name, bool expected)
     {
-        Assert.Equal(expected, new BoardCardViewModel { WindowName = name }.TitleNumberAfterName);
+        Assert.That(new BoardCardViewModel { WindowName = name }.TitleNumberAfterName, Is.EqualTo(expected));
     }
 
-    [Fact]
+    [Test]
     public void OfficeGroups_KeepOfficeOrderAndEnumSummaryOrder()
     {
         var board = new BoardViewModel
@@ -61,14 +58,12 @@ public class BoardPresentationTests
         };
 
         var offices = board.OfficeGroups.ToList();
-        Assert.Equal(["Registrar", "Cashier", "New office"], offices.Select(office => office.Name));
-        Assert.Empty(offices[2].Windows);
-        Assert.Empty(offices[2].StateCounts);
-        Assert.Equal(
-            [new OfficeStateCount(DisplayState.Open, 2), new OfficeStateCount(DisplayState.Unconfirmed, 1)],
-            offices[0].StateCounts);
-        Assert.Equal("unconfirmed today", offices[0].StateCounts[1].Label);
-        Assert.Equal("open", offices[0].StateCounts[0].CssName);
+        Assert.That(offices.Select(office => office.Name), Is.EqualTo(["Registrar", "Cashier", "New office"]));
+        Assert.That(offices[2].Windows, Is.Empty);
+        Assert.That(offices[2].StateCounts, Is.Empty);
+        Assert.That(offices[0].StateCounts, Is.EqualTo([new OfficeStateCount(DisplayState.Open, 2), new OfficeStateCount(DisplayState.Unconfirmed, 1)]));
+        Assert.That(offices[0].StateCounts[1].Label, Is.EqualTo("unconfirmed today"));
+        Assert.That(offices[0].StateCounts[0].CssName, Is.EqualTo("open"));
     }
 
     private static BoardCardViewModel Card(string office, DisplayState state) => new()

@@ -5,12 +5,15 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-[Collection("Integration")]
-public class MetricsTests(DatabaseFixture db)
+public class MetricsTests
 {
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
+    [TestCase(true)]
+    [TestCase(false)]
     public async Task LoadAsync_ExcludesAdminPostsFromPostDaysAndStatusAge(bool includeRepPost)
     {
         using var scope = db.Factory.Services.CreateScope();
@@ -22,12 +25,12 @@ public class MetricsTests(DatabaseFixture db)
         var suffix = Guid.NewGuid().ToString("N");
         var rep = new ApplicationUser { UserName = $"metrics-rep-{suffix}", IsActive = true };
         var admin = new ApplicationUser { UserName = $"metrics-admin-{suffix}", IsActive = true };
-        Assert.True((await users.CreateAsync(rep)).Succeeded);
-        Assert.True((await users.CreateAsync(admin)).Succeeded);
-        Assert.True((await users.AddToRoleAsync(rep, Roles.OfficeRep)).Succeeded);
-        Assert.True((await users.AddToRoleAsync(admin, Roles.Admin)).Succeeded);
+        Assert.That((await users.CreateAsync(rep)).Succeeded, Is.True);
+        Assert.That((await users.CreateAsync(admin)).Succeeded, Is.True);
+        Assert.That((await users.AddToRoleAsync(rep, Roles.OfficeRep)).Succeeded, Is.True);
+        Assert.That((await users.AddToRoleAsync(admin, Roles.Admin)).Succeeded, Is.True);
         // Admin membership wins even when the same user is also a representative.
-        Assert.True((await users.AddToRoleAsync(admin, Roles.OfficeRep)).Succeeded);
+        Assert.That((await users.AddToRoleAsync(admin, Roles.OfficeRep)).Succeeded, Is.True);
 
         var office = new Office { Name = $"Metrics Office {suffix}", Kind = OfficeKind.Other };
         var window = new ServiceWindow
@@ -60,17 +63,17 @@ public class MetricsTests(DatabaseFixture db)
 
         var result = await new MetricsService(ctx, clock).LoadAsync(monday, monday.AddDays(6));
         var officeMetrics = result.OfficePostDays.Single(o => o.OfficeId == office.Id);
-        Assert.Equal(includeRepPost ? 1 : 0, officeMetrics.PostDays);
-        Assert.Equal(includeRepPost ? 0.2 : 0.0, officeMetrics.Ratio);
+        Assert.That(officeMetrics.PostDays, Is.EqualTo(includeRepPost ? 1 : 0));
+        Assert.That(officeMetrics.Ratio, Is.EqualTo(includeRepPost ? 0.2 : 0.0));
         if (includeRepPost)
         {
             var expected = MetricsService.Compute([], [repPost], [window], [office.Id], settings,
                 monday, monday.AddDays(6), clock);
-            Assert.Equal(expected.MedianStatusAgeMinutes, result.MedianStatusAgeMinutes);
+            Assert.That(result.MedianStatusAgeMinutes, Is.EqualTo(expected.MedianStatusAgeMinutes));
         }
         else
         {
-            Assert.Null(result.MedianStatusAgeMinutes);
+            Assert.That(result.MedianStatusAgeMinutes, Is.Null);
         }
     }
 }

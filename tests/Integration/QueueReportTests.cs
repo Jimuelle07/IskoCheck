@@ -12,12 +12,16 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-[Collection("Integration")]
-public class QueueReportTests(DatabaseFixture db)
+public class QueueReportTests
 {
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
     private const string SignInMessage = "You already reported today. Sign in with Google to report again.";
 
-    [Fact]
+    [Test]
     public async Task QueueReport_Submitted_ShowsOnWindowWithAge()
     {
         // Suspensions are global rows: a fresh service day keeps another test's active
@@ -30,33 +34,35 @@ public class QueueReportTests(DatabaseFixture db)
 
         var response = await PostReportAsync(client, windowId, token, "Long");
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.EndsWith($"/Window/{windowId}#report", response.Headers.Location!.OriginalString);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.OriginalString, Does.EndWith($"/Window/{windowId}#report"));
 
-        var row = Assert.Single(await ReportsForAsync(windowId));
-        Assert.Equal(QueueLevel.Long, row.Level);
-        Assert.Equal(db.Factory.Services.GetRequiredService<ClockService>().Today(), row.ServiceDate);
-        Assert.Equal(64, row.DeviceHash.Length);
-        Assert.Equal(DeviceHasher.Compute(deviceId, "test-salt"), row.DeviceHash);
+        var reports = await ReportsForAsync(windowId);
+        Assert.That(reports, Has.Exactly(1).Items);
+        var row = reports.Single();
+        Assert.That(row.Level, Is.EqualTo(QueueLevel.Long));
+        Assert.That(row.ServiceDate, Is.EqualTo(db.Factory.Services.GetRequiredService<ClockService>().Today()));
+        Assert.That(row.DeviceHash.Length, Is.EqualTo(64));
+        Assert.That(row.DeviceHash, Is.EqualTo(DeviceHasher.Compute(deviceId, "test-salt")));
 
         var html = await (await client.GetAsync(response.Headers.Location)).Content.ReadAsStringAsync();
-        Assert.Contains("Thanks, your report is in.", ReportSection(html));
+        Assert.That(ReportSection(html), Does.Contain("Thanks, your report is in."));
         var studentBlock = html[html.IndexOf("student-reports-heading", StringComparison.Ordinal)..];
-        Assert.Contains("Student-reported", studentBlock);
-        Assert.Contains("<span class=\"student-level\">Long</span>", studentBlock);
-        Assert.Contains("<span class=\"student-line\">1 report today</span>", studentBlock);
-        Assert.Contains("<span class=\"student-line\">just now</span>", studentBlock);
+        Assert.That(studentBlock, Does.Contain("Student-reported"));
+        Assert.That(studentBlock, Does.Contain("<span class=\"student-level\">Long</span>"));
+        Assert.That(studentBlock, Does.Contain("<span class=\"student-line\">1 report today</span>"));
+        Assert.That(studentBlock, Does.Contain("<span class=\"student-line\">just now</span>"));
 
         // FR-010: the official block is untouched by a student report.
         var officialBlock = OfficialBlock(html);
-        Assert.Contains("No official post yet", officialBlock);
-        Assert.DoesNotContain("Long", officialBlock);
+        Assert.That(officialBlock, Does.Contain("No official post yet"));
+        Assert.That(officialBlock, Does.Not.Contain("Long"));
 
         var nextPage = await (await client.GetAsync($"/Window/{windowId}")).Content.ReadAsStringAsync();
-        Assert.DoesNotContain("Thanks, your report is in.", nextPage);
+        Assert.That(nextPage, Does.Not.Contain("Thanks, your report is in."));
     }
 
-    [Fact]
+    [Test]
     public async Task QueueReport_SecondReportSameDay_RequiresSignIn()
     {
         db.AdvanceToNextServiceDay(new TimeOnly(9, 0));
@@ -66,22 +72,21 @@ public class QueueReportTests(DatabaseFixture db)
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var (firstToken, _) = await OpenDetailsAsync(client, firstWindowId);
 
-        Assert.Equal(HttpStatusCode.Redirect,
-            (await PostReportAsync(client, firstWindowId, firstToken, "Short")).StatusCode);
+        Assert.That((await PostReportAsync(client, firstWindowId, firstToken, "Short")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         var (secondToken, _) = await OpenDetailsAsync(client, secondWindowId);
 
         var second = await PostReportAsync(client, secondWindowId, secondToken, "Long");
 
-        Assert.Equal(HttpStatusCode.Redirect, second.StatusCode);
-        Assert.EndsWith($"/Window/{secondWindowId}#report", second.Headers.Location!.OriginalString);
-        Assert.Single(await ReportsForAsync(firstWindowId));
-        Assert.Empty(await ReportsForAsync(secondWindowId));
+        Assert.That(second.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(second.Headers.Location!.OriginalString, Does.EndWith($"/Window/{secondWindowId}#report"));
+        Assert.That(await ReportsForAsync(firstWindowId), Has.Exactly(1).Items);
+        Assert.That(await ReportsForAsync(secondWindowId), Is.Empty);
         var page = await (await client.GetAsync(second.Headers.Location)).Content.ReadAsStringAsync();
-        Assert.Contains(SignInMessage, page);
-        Assert.Contains(SignInMessage, ReportSection(page));
+        Assert.That(page, Does.Contain(SignInMessage));
+        Assert.That(ReportSection(page), Does.Contain(SignInMessage));
     }
 
-    [Fact]
+    [Test]
     public async Task QueueReport_FailedHumanCheck_SavesNothing()
     {
         var windowId = await CreateWindowAsync();
@@ -91,15 +96,14 @@ public class QueueReportTests(DatabaseFixture db)
 
         var response = await PostReportAsync(client, windowId, token, "Long");
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Empty(await ReportsForAsync(windowId));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(await ReportsForAsync(windowId), Is.Empty);
         var page = await (await client.GetAsync(response.Headers.Location)).Content.ReadAsStringAsync();
-        Assert.Contains("Your report was not sent. Reload the page and try again.", page);
+        Assert.That(page, Does.Contain("Your report was not sent. Reload the page and try again."));
     }
 
-    [Theory]
-    [InlineData("7")]
-    [InlineData("Bogus")]
+    [TestCase("7")]
+    [TestCase("Bogus")]
     public async Task QueueReport_InvalidLevel_ReturnsBadRequestAndSavesNothing(string level)
     {
         var windowId = await CreateWindowAsync();
@@ -109,13 +113,12 @@ public class QueueReportTests(DatabaseFixture db)
 
         var response = await PostReportAsync(client, windowId, token, level);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Empty(await ReportsForAsync(windowId));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That(await ReportsForAsync(windowId), Is.Empty);
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
+    [TestCase(null)]
+    [TestCase("")]
     public async Task QueueReport_NoLevelChosen_ShowsHintAndSavesNothing(string? level)
     {
         var windowId = await CreateWindowAsync();
@@ -131,14 +134,14 @@ public class QueueReportTests(DatabaseFixture db)
 
         var response = await client.PostAsync($"/Window/{windowId}/QueueReport", new FormUrlEncodedContent(fields));
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.EndsWith($"/Window/{windowId}#report", response.Headers.Location!.OriginalString);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.OriginalString, Does.EndWith($"/Window/{windowId}#report"));
         var page = await (await client.GetAsync(response.Headers.Location)).Content.ReadAsStringAsync();
-        Assert.Contains("Choose how long the queue is, then submit.", ReportSection(page));
-        Assert.Empty(await ReportsForAsync(windowId));
+        Assert.That(ReportSection(page), Does.Contain("Choose how long the queue is, then submit."));
+        Assert.That(await ReportsForAsync(windowId), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task QueueReport_WithoutAntiforgeryToken_IsRejected()
     {
         var windowId = await CreateWindowAsync();
@@ -153,11 +156,11 @@ public class QueueReportTests(DatabaseFixture db)
                 ["cf-turnstile-response"] = "test-token"
             }));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Empty(await ReportsForAsync(windowId));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That(await ReportsForAsync(windowId), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task QueueReport_OverPublicPostLimit_Returns429AndSavesNothing()
     {
         var windowId = await CreateWindowAsync();
@@ -173,11 +176,11 @@ public class QueueReportTests(DatabaseFixture db)
 
         var response = await PostReportAsync(client, windowId, token, "Long");
 
-        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
-        Assert.Empty(await ReportsForAsync(windowId));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
+        Assert.That(await ReportsForAsync(windowId), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task QueueReport_Saved_BroadcastsWindowUpdatedOnlyAfterSave()
     {
         var hub = new RecordingHubContext();
@@ -188,26 +191,27 @@ public class QueueReportTests(DatabaseFixture db)
 
         using var observer = factory.CreateClient();
         var reportBefore = await observer.GetStringAsync($"/Window/{windowId}/StudentReport");
-        Assert.Contains("No recent student reports", reportBefore);
-        Assert.DoesNotContain("Long", reportBefore);
+        Assert.That(reportBefore, Does.Contain("No recent student reports"));
+        Assert.That(reportBefore, Does.Not.Contain("Long"));
 
-        Assert.Equal(HttpStatusCode.Redirect, (await PostReportAsync(client, windowId, token, "Long")).StatusCode);
+        Assert.That((await PostReportAsync(client, windowId, token, "Long")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
 
-        var call = Assert.Single(hub.Calls);
-        Assert.Equal(StatusHub.WindowUpdated, call.Method);
-        Assert.Equal(new object?[] { windowId }, call.Args);
+        Assert.That(hub.Calls, Has.Exactly(1).Items);
+        var call = hub.Calls.Single();
+        Assert.That(call.Method, Is.EqualTo(StatusHub.WindowUpdated));
+        Assert.That(call.Args, Is.EqualTo(new object?[] { windowId }));
 
         var reportAfter = await observer.GetStringAsync($"/Window/{windowId}/StudentReport");
-        Assert.Contains("Long", reportAfter);
-        Assert.DoesNotContain("No recent student reports", reportAfter);
+        Assert.That(reportAfter, Does.Contain("Long"));
+        Assert.That(reportAfter, Does.Not.Contain("No recent student reports"));
 
         // A rejected duplicate and an invalid level save nothing, so they must not broadcast.
         await PostReportAsync(client, windowId, token, "Short");
         await PostReportAsync(client, windowId, token, "Bogus");
-        Assert.Single(hub.Calls);
+        Assert.That(hub.Calls, Has.Exactly(1).Items);
     }
 
-    [Fact]
+    [Test]
     public async Task QueueReport_DuringOfficialSuspension_IsRefusedAndFormHidden()
     {
         db.AdvanceToNextServiceDay(new TimeOnly(9, 0));
@@ -222,12 +226,12 @@ public class QueueReportTests(DatabaseFixture db)
         {
             var response = await PostReportAsync(client, windowId, token, "Long");
 
-            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-            Assert.Empty(await ReportsForAsync(windowId));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+            Assert.That(await ReportsForAsync(windowId), Is.Empty);
             var report = ReportSection(await (await client.GetAsync(response.Headers.Location)).Content.ReadAsStringAsync());
-            Assert.Contains(WindowController.SuspendedReportMessage, report);
-            Assert.Contains("Reports are paused.", report);
-            Assert.DoesNotContain($"/Window/{windowId}/QueueReport", report);
+            Assert.That(report, Does.Contain(WindowController.SuspendedReportMessage));
+            Assert.That(report, Does.Contain("Reports are paused."));
+            Assert.That(report, Does.Not.Contain($"/Window/{windowId}/QueueReport"));
         }
         finally
         {
@@ -235,11 +239,11 @@ public class QueueReportTests(DatabaseFixture db)
         }
 
         var reopened = ReportSection(await (await client.GetAsync($"/Window/{windowId}")).Content.ReadAsStringAsync());
-        Assert.Contains($"/Window/{windowId}/QueueReport", reopened);
-        Assert.DoesNotContain("Reports are paused.", reopened);
+        Assert.That(reopened, Does.Contain($"/Window/{windowId}/QueueReport"));
+        Assert.That(reopened, Does.Not.Contain("Reports are paused."));
     }
 
-    [Fact]
+    [Test]
     public async Task QueueReport_UnknownWindow_ReturnsNotFound()
     {
         using var factory = CreateFactory();
@@ -248,10 +252,10 @@ public class QueueReportTests(DatabaseFixture db)
 
         var response = await PostReportAsync(client, int.MaxValue, token, "Long");
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
 
         using var fragment = await client.GetAsync($"/Window/{int.MaxValue}/StudentReport");
-        Assert.Equal(HttpStatusCode.NotFound, fragment.StatusCode);
+        Assert.That(fragment.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 
     // GETs the details page: it issues the ic_did cookie and renders the antiforgery token.
@@ -285,7 +289,7 @@ public class QueueReportTests(DatabaseFixture db)
     private static async Task<(string token, string deviceId)> OpenDetailsAsync(HttpClient client, int windowId)
     {
         var response = await client.GetAsync($"/Window/{windowId}");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var html = await response.Content.ReadAsStringAsync();
         var deviceId = response.Headers.TryGetValues("Set-Cookie", out var cookies)
             && cookies.Any(cookie => cookie.StartsWith($"{IskoCheck.Web.Middleware.DeviceIdMiddleware.CookieName}=", StringComparison.Ordinal))
@@ -306,7 +310,7 @@ public class QueueReportTests(DatabaseFixture db)
     {
         var start = html.IndexOf("id=\"report\"", StringComparison.Ordinal);
         var end = html.IndexOf("id=\"confirm\"", StringComparison.Ordinal);
-        Assert.True(start >= 0 && end > start, "Expected report and confirmation sections in order.");
+        Assert.That(start >= 0 && end > start, Is.True, "Expected report and confirmation sections in order.");
         return html[start..end];
     }
 

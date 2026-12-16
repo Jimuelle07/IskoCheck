@@ -3,12 +3,11 @@ using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Npgsql;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
-public class DatabaseFixture : IAsyncLifetime
+public class DatabaseFixture
 {
     public IskoCheckWebApplicationFactory Factory { get; } = new();
 
@@ -38,7 +37,7 @@ public class DatabaseFixture : IAsyncLifetime
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         // Never drop a non-test database: ConnectionStrings__DefaultConnection also feeds the app,
         // so a developer's real IskoCheck connection must not reach EnsureDeletedAsync.
-        var database = new NpgsqlConnectionStringBuilder(db.Database.GetConnectionString()).Database;
+        var database = db.Database.GetDbConnection().Database;
         if (database is null || !database.EndsWith("_Test", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException(
                 $"Refusing to drop database '{database}': integration tests only run against a database whose name ends with '_Test'. " +

@@ -6,13 +6,17 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-[Collection("Integration")]
-public class SuspensionTests(DatabaseFixture db)
+public class SuspensionTests
 {
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
     private const string TestPassword = "Test-Pass1!";
     private const string RoleLabel = "Registrar window rep";
 
-    [Fact]
+    [Test]
     public async Task Board_ActiveSuspension_ShowsBannerAboveCards()
     {
         var nowUtc = db.Clock.GetUtcNow().UtcDateTime;
@@ -38,20 +42,20 @@ public class SuspensionTests(DatabaseFixture db)
         {
             var client = db.NewClient();
             var response = await client.GetAsync("/");
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
             var html = await response.Content.ReadAsStringAsync();
 
             var bannerIndex = html.IndexOf("<section class=\"suspension-banner ic-toast\"", StringComparison.Ordinal);
             var cardsIndex = html.IndexOf("<section class=\"office-group\"", StringComparison.Ordinal);
-            Assert.True(bannerIndex >= 0, "Expected suspension banner on board.");
-            Assert.True(cardsIndex > bannerIndex, "Expected suspension banner before office cards.");
+            Assert.That(bannerIndex >= 0, Is.True, "Expected suspension banner on board.");
+            Assert.That(cardsIndex > bannerIndex, Is.True, "Expected suspension banner before office cards.");
 
             var bannerHtml = html[bannerIndex..cardsIndex];
-            Assert.Contains("Official suspension · DepEd", bannerHtml);
-            Assert.Contains(suspension.Title, bannerHtml);
-            Assert.Contains("10 min ago", bannerHtml);
-            Assert.Contains($"href=\"{suspension.SourceUrl}\"", bannerHtml);
+            Assert.That(bannerHtml, Does.Contain("Official suspension · DepEd"));
+            Assert.That(bannerHtml, Does.Contain(suspension.Title));
+            Assert.That(bannerHtml, Does.Contain("10 min ago"));
+            Assert.That(bannerHtml, Does.Contain($"href=\"{suspension.SourceUrl}\""));
 
             int officeId;
             using (var scope = db.Factory.Services.CreateScope())
@@ -62,12 +66,12 @@ public class SuspensionTests(DatabaseFixture db)
             await db.ResetBoardCacheAsync();
             html = await client.GetStringAsync($"/Board/Office/{officeId}");
 
-            Assert.DoesNotContain("window-card state-open", html);
-            Assert.DoesNotContain("window-card state-limited", html);
-            Assert.DoesNotContain("<p class=\"office-state\">Open</p>", html);
-            Assert.DoesNotContain("<p class=\"office-state\">Limited</p>", html);
-            Assert.Contains($"data-window-id=\"{windowId}\"", html);
-            Assert.Contains("Suspended (official)", html);
+            Assert.That(html, Does.Not.Contain("window-card state-open"));
+            Assert.That(html, Does.Not.Contain("window-card state-limited"));
+            Assert.That(html, Does.Not.Contain("<p class=\"office-state\">Open</p>"));
+            Assert.That(html, Does.Not.Contain("<p class=\"office-state\">Limited</p>"));
+            Assert.That(html, Does.Contain($"data-window-id=\"{windowId}\""));
+            Assert.That(html, Does.Contain("Suspended (official)"));
         }
         finally
         {
@@ -75,7 +79,7 @@ public class SuspensionTests(DatabaseFixture db)
         }
     }
 
-    [Fact]
+    [Test]
     public async Task Suspensions_NoEditOrDeleteRoutes()
     {
         var nowUtc = db.Clock.GetUtcNow().UtcDateTime;
@@ -112,19 +116,19 @@ public class SuspensionTests(DatabaseFixture db)
             }
 
             var reloaded = await FindSuspensionAsync(suspension.Id);
-            Assert.NotNull(reloaded);
-            Assert.Equal(suspension.Title, reloaded.Title);
-            Assert.Equal(suspension.SourceUrl, reloaded.SourceUrl);
-            Assert.Equal(suspension.StartsAtUtc, reloaded.StartsAtUtc);
-            Assert.Equal(suspension.EndsAtUtc, reloaded.EndsAtUtc);
-            Assert.Equal(suspension.Origin, reloaded.Origin);
+            Assert.That(reloaded, Is.Not.Null);
+            Assert.That(reloaded!.Title, Is.EqualTo(suspension.Title));
+            Assert.That(reloaded!.SourceUrl, Is.EqualTo(suspension.SourceUrl));
+            Assert.That(reloaded!.StartsAtUtc, Is.EqualTo(suspension.StartsAtUtc));
+            Assert.That(reloaded!.EndsAtUtc, Is.EqualTo(suspension.EndsAtUtc));
+            Assert.That(reloaded!.Origin, Is.EqualTo(suspension.Origin));
 
             var indexResponse = await client.GetAsync("/Admin/Suspensions");
-            Assert.Equal(HttpStatusCode.OK, indexResponse.StatusCode);
+            Assert.That(indexResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
             var indexHtml = await indexResponse.Content.ReadAsStringAsync();
-            Assert.DoesNotContain("/Admin/Suspensions/Edit", indexHtml, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("/Admin/Suspensions/Delete", indexHtml, StringComparison.OrdinalIgnoreCase);
+            Assert.That(indexHtml, Does.Not.Contain("/Admin/Suspensions/Edit").IgnoreCase);
+            Assert.That(indexHtml, Does.Not.Contain("/Admin/Suspensions/Delete").IgnoreCase);
         }
         finally
         {
@@ -134,9 +138,7 @@ public class SuspensionTests(DatabaseFixture db)
 
     private static void AssertDisallowedRoute(HttpStatusCode statusCode, string method, string path)
     {
-        Assert.True(
-            statusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed,
-            $"Expected 404 or 405 for {method} {path}, got {(int)statusCode} ({statusCode}).");
+        Assert.That(statusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed, Is.True, $"Expected 404 or 405 for {method} {path}, got {(int)statusCode} ({statusCode}).");
     }
 
     private async Task<int> CreateActiveWindowWithOpenPostAsync(string suffix, DateTime nowUtc, DateOnly today)
@@ -150,7 +152,7 @@ public class SuspensionTests(DatabaseFixture db)
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var email = $"rep-{suffix}@test.local";
             var rep = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, IsActive = true };
-            Assert.True((await users.CreateAsync(rep, TestPassword)).Succeeded);
+            Assert.That((await users.CreateAsync(rep, TestPassword)).Succeeded, Is.True);
             repId = rep.Id;
         }
 
@@ -194,8 +196,8 @@ public class SuspensionTests(DatabaseFixture db)
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var user = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, IsActive = true };
-            Assert.True((await users.CreateAsync(user, TestPassword)).Succeeded);
-            Assert.True((await users.AddToRoleAsync(user, "Admin")).Succeeded);
+            Assert.That((await users.CreateAsync(user, TestPassword)).Succeeded, Is.True);
+            Assert.That((await users.AddToRoleAsync(user, "Admin")).Succeeded, Is.True);
         }
 
         var client = db.NewClient();
@@ -207,7 +209,7 @@ public class SuspensionTests(DatabaseFixture db)
             ["Password"] = TestPassword,
             [AntiforgeryHelper.FieldName] = token
         }));
-        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        Assert.That(login.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         return client;
     }
 

@@ -17,7 +17,7 @@ How the IskoCheck application is put together: one ASP.NET Core MVC project, con
 | Client assets | LibMan (`jsdelivr` provider) | `libman.json`; no Node toolchain |
 | UI framework | Bootstrap 5 | From the MVC template; mobile-first, 360 px target |
 | Feed parsing | `System.ServiceModel.Syndication`, `AngleSharp` | RSS/Atom and HTML sources respectively |
-| Tests | xUnit + `Microsoft.AspNetCore.Mvc.Testing` | Unit tests with `FakeTimeProvider`, integration tests via `WebApplicationFactory<Program>` |
+| Tests | NUnit + `Microsoft.AspNetCore.Mvc.Testing` | Unit tests with `FakeTimeProvider`, integration tests via `WebApplicationFactory<Program>` |
 
 ## Solution layout
 
@@ -39,7 +39,8 @@ IskoCheck.sln
 │   ├── Data/
 │   │   ├── AppDbContext.cs
 │   │   ├── DbSeeder.cs
-│   │   └── Migrations/
+│   │   ├── Migrations/
+│   │   └── SqlServerMigrations/
 │   ├── Hubs/StatusHub.cs
 │   ├── Middleware/                # DeviceIdMiddleware
 │   ├── Models/                    # EF entities + enums
@@ -52,7 +53,7 @@ IskoCheck.sln
 │   └── wwwroot/
 │       ├── css/, js/, img/        # site.css, board.js, status-refresh.js, map.js, logo
 │       └── lib/                   # Bootstrap, jQuery, validation, Leaflet, SignalR (restored by LibMan, not committed)
-└── tests/               # xUnit
+└── tests/               # NUnit
     ├── Fixtures/                  # web app factory, database fixture, helpers, Rss/ feed fixtures
     ├── Integration/
     └── Unit/
@@ -164,6 +165,7 @@ Committed `appsettings*.json` provide safe defaults. Local secrets use user-secr
 | Key | Where | Meaning |
 |---|---|---|
 | `ConnectionStrings:DefaultConnection` | `appsettings.Development.json`; overridable in user-secrets or environment variables | `Host=localhost;Port=5432;Database=IskoCheck;Username=postgres;Password=postgres` locally; pooled Neon connection in production (D13). |
+| `Database:Provider` | environment variable `Database__Provider` | `Postgres` by default, or `SqlServer`; any other value fails startup. |
 | `Suspensions:PollMinutes` | `appsettings.json` | Poller interval in minutes; `10`. |
 | `Suspensions:Sources` | `appsettings.json` | Array of `{ Name, SourceKind, Url, Format, ItemSelector, Enabled }`. |
 | `Suspensions:Keywords` | `appsettings.json` | Case-insensitive keyword lists for suspension, area and level terms. |

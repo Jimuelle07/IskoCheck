@@ -6,32 +6,35 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-[Collection("Integration")]
-public class AdminWindowsTests(DatabaseFixture db)
+public class AdminWindowsTests
 {
-    [Theory]
-    [InlineData("/Admin/Windows")]
-    [InlineData("/Admin/Windows/BoardStatuses")]
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
+    [TestCase("/Admin/Windows")]
+    [TestCase("/Admin/Windows/BoardStatuses")]
     public async Task Windows_requires_admin_for_page_and_fragment(string url)
     {
         using var anonymous = db.NewClient();
         var response = await anonymous.GetAsync(url);
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Contains("/Account/Login", response.Headers.Location!.ToString());
-        Assert.False(response.Headers.Contains("X-Admin-Window-Statuses"));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.ToString(), Does.Contain("/Account/Login"));
+        Assert.That(response.Headers.Contains("X-Admin-Window-Statuses"), Is.False);
 
         var (rep, _) = await SignInAsync(Roles.OfficeRep);
         using (rep)
         {
             response = await rep.GetAsync(url);
-            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-            Assert.False(response.Headers.Contains("X-Admin-Window-Statuses"));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+            Assert.That(response.Headers.Contains("X-Admin-Window-Statuses"), Is.False);
             var denied = await rep.GetAsync(response.Headers.Location);
-            Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+            Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         }
     }
 
-    [Fact]
+    [Test]
     public async Task Windows_matches_public_status_and_reports_without_replacing_management_forms()
     {
         db.AdvanceToNextServiceDay(new TimeOnly(9, 0));
@@ -63,12 +66,12 @@ public class AdminWindowsTests(DatabaseFixture db)
 
         var url = $"/Admin/Windows?officeId={office.Id}";
         var html = await client.GetStringAsync(url);
-        Assert.Contains("Office status", html);
-        Assert.Contains("Student queue", html);
-        Assert.Contains(">Active</span>", html);
-        Assert.Contains($"/Admin/Windows/Edit/{posted.Id}", html);
-        Assert.Contains($"/Admin/Windows/Deactivate/{posted.Id}", html);
-        Assert.Contains(AntiforgeryHelper.FieldName, html);
+        Assert.That(html, Does.Contain("Office status"));
+        Assert.That(html, Does.Contain("Student queue"));
+        Assert.That(html, Does.Contain(">Active</span>"));
+        Assert.That(html, Does.Contain($"/Admin/Windows/Edit/{posted.Id}"));
+        Assert.That(html, Does.Contain($"/Admin/Windows/Deactivate/{posted.Id}"));
+        Assert.That(html, Does.Contain(AntiforgeryHelper.FieldName));
         await db.ResetBoardCacheAsync();
         var board = await db.NewClient().GetStringAsync($"/Board/Office/{office.Id}");
         var adminBlock = Region(html, posted.Id);
@@ -76,30 +79,30 @@ public class AdminWindowsTests(DatabaseFixture db)
         foreach (var text in new[] { "Closed", "Counter closed", "Queue cut-off reached", "10 min ago",
                      "Long", "Student-reported", "3 min ago", "1 report today", "Reported after the office posted Closed" })
         {
-            Assert.Contains(text, adminBlock);
-            Assert.Contains(text, boardBlock);
+            Assert.That(adminBlock, Does.Contain(text));
+            Assert.That(boardBlock, Does.Contain(text));
         }
-        Assert.Contains("No official post yet", Region(html, empty.Id));
-        Assert.Contains("No recent student reports", Region(html, empty.Id));
+        Assert.That(Region(html, empty.Id), Does.Contain("No official post yet"));
+        Assert.That(Region(html, empty.Id), Does.Contain("No recent student reports"));
 
         var fragmentUrl = $"/Admin/Windows/BoardStatuses?officeId={office.Id}";
         var response = await client.GetAsync(fragmentUrl);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("1", Assert.Single(response.Headers.GetValues("X-Admin-Window-Statuses")));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(response.Headers.GetValues("X-Admin-Window-Statuses"), Is.EqualTo(new[] { "1" }));
         var fragment = await response.Content.ReadAsStringAsync();
-        Assert.Equal(adminBlock, Region(fragment, posted.Id));
-        Assert.DoesNotContain("<form", fragment);
+        Assert.That(Region(fragment, posted.Id), Is.EqualTo(adminBlock));
+        Assert.That(fragment, Does.Not.Contain("<form"));
 
-        Assert.DoesNotContain(userId, fragment);
+        Assert.That(fragment, Does.Not.Contain(userId));
         // The next GET reflects resolver staleness, without an event or a new post.
         db.Advance(TimeSpan.FromHours(5));
         fragment = await client.GetStringAsync(fragmentUrl);
         await db.ResetBoardCacheAsync();
         board = await db.NewClient().GetStringAsync($"/Board/Office/{office.Id}");
-        Assert.Contains("Unconfirmed today", Region(fragment, posted.Id));
-        Assert.Contains("Unconfirmed today", Card(board, posted.Id));
-        Assert.DoesNotContain("status-closed", Region(fragment, posted.Id));
-        Assert.Contains("No recent student reports", Region(fragment, posted.Id));
+        Assert.That(Region(fragment, posted.Id), Does.Contain("Unconfirmed today"));
+        Assert.That(Card(board, posted.Id), Does.Contain("Unconfirmed today"));
+        Assert.That(Region(fragment, posted.Id), Does.Not.Contain("status-closed"));
+        Assert.That(Region(fragment, posted.Id), Does.Contain("No recent student reports"));
 
         int suspensionId;
         using (var scope = db.Factory.Services.CreateScope())
@@ -122,9 +125,9 @@ public class AdminWindowsTests(DatabaseFixture db)
             fragment = await client.GetStringAsync(fragmentUrl);
             await db.ResetBoardCacheAsync();
             board = await db.NewClient().GetStringAsync($"/Board/Office/{office.Id}");
-            Assert.Contains("Suspended (official)", Region(fragment, posted.Id));
-            Assert.Contains("Suspended (official)", Card(board, posted.Id));
-            Assert.DoesNotContain("Counter closed", Region(fragment, posted.Id));
+            Assert.That(Region(fragment, posted.Id), Does.Contain("Suspended (official)"));
+            Assert.That(Card(board, posted.Id), Does.Contain("Suspended (official)"));
+            Assert.That(Region(fragment, posted.Id), Does.Not.Contain("Counter closed"));
         }
         finally
         {
@@ -135,7 +138,7 @@ public class AdminWindowsTests(DatabaseFixture db)
         }
     }
 
-    [Fact]
+    [Test]
     public async Task Windows_keeps_hidden_inventory_and_filters_page_and_fragment_by_office()
     {
         db.AdvanceToNextServiceDay(new TimeOnly(9, 0));
@@ -153,23 +156,23 @@ public class AdminWindowsTests(DatabaseFixture db)
         }
         var page = await client.GetStringAsync("/Admin/Windows");
         var board = await db.NewClient().GetStringAsync($"/Board/Office/{activeOffice.Id}");
-        Assert.Contains($"data-window-id=\"{visible.Id}\"", board);
+        Assert.That(board, Does.Contain($"data-window-id=\"{visible.Id}\""));
         using var hiddenOffice = await db.NewClient().GetAsync($"/Board/Office/{hiddenParent.OfficeId}");
-        Assert.Equal(HttpStatusCode.NotFound, hiddenOffice.StatusCode);
+        Assert.That(hiddenOffice.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         foreach (var window in new[] { inactive, hiddenParent })
         {
-            Assert.Contains("Not on public board", Region(page, window.Id));
-            Assert.DoesNotContain("Unconfirmed", Region(page, window.Id));
-            Assert.DoesNotContain($"data-window-id=\"{window.Id}\"", board);
+            Assert.That(Region(page, window.Id), Does.Contain("Not on public board"));
+            Assert.That(Region(page, window.Id), Does.Not.Contain("Unconfirmed"));
+            Assert.That(board, Does.Not.Contain($"data-window-id=\"{window.Id}\""));
         }
-        Assert.Contains("Unconfirmed today", Region(page, visible.Id));
-        Assert.Contains($"/Admin/Windows/Reactivate/{inactive.Id}", page);
+        Assert.That(Region(page, visible.Id), Does.Contain("Unconfirmed today"));
+        Assert.That(page, Does.Contain($"/Admin/Windows/Reactivate/{inactive.Id}"));
         foreach (var path in new[] { "/Admin/Windows", "/Admin/Windows/BoardStatuses" })
         {
             var filtered = await client.GetStringAsync($"{path}?officeId={activeOffice.Id}");
-            Assert.Contains($"data-window-status-id=\"{inactive.Id}\"", filtered);
-            Assert.DoesNotContain($"data-window-status-id=\"{hiddenParent.Id}\"", filtered);
-            Assert.Contains($"data-window-status-id=\"{visible.Id}\"", filtered);
+            Assert.That(filtered, Does.Contain($"data-window-status-id=\"{inactive.Id}\""));
+            Assert.That(filtered, Does.Not.Contain($"data-window-status-id=\"{hiddenParent.Id}\""));
+            Assert.That(filtered, Does.Contain($"data-window-status-id=\"{visible.Id}\""));
         }
 
         // A window removed from public eligibility must clear its previous resolved state.
@@ -183,10 +186,10 @@ public class AdminWindowsTests(DatabaseFixture db)
             await ctx.SaveChangesAsync();
         }
         var fragment = await client.GetStringAsync($"/Admin/Windows/BoardStatuses?officeId={activeOffice.Id}");
-        Assert.Contains("Not on public board", Region(fragment, inactive.Id));
-        Assert.DoesNotContain("status-unconfirmed", Region(fragment, inactive.Id));
-        Assert.Contains("Not on public board", Region(fragment, visible.Id));
-        Assert.DoesNotContain("status-unconfirmed", Region(fragment, visible.Id));
+        Assert.That(Region(fragment, inactive.Id), Does.Contain("Not on public board"));
+        Assert.That(Region(fragment, inactive.Id), Does.Not.Contain("status-unconfirmed"));
+        Assert.That(Region(fragment, visible.Id), Does.Contain("Not on public board"));
+        Assert.That(Region(fragment, visible.Id), Does.Not.Contain("status-unconfirmed"));
     }
 
     private async Task<(HttpClient Client, string UserId)> SignInAsync(string role)
@@ -196,8 +199,8 @@ public class AdminWindowsTests(DatabaseFixture db)
         using (var scope = db.Factory.Services.CreateScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            Assert.True((await users.CreateAsync(user, "Test-Pass1!")).Succeeded);
-            Assert.True((await users.AddToRoleAsync(user, role)).Succeeded);
+            Assert.That((await users.CreateAsync(user, "Test-Pass1!")).Succeeded, Is.True);
+            Assert.That((await users.AddToRoleAsync(user, role)).Succeeded, Is.True);
         }
         var client = db.NewClient();
         var html = await client.GetStringAsync("/Account/Login");
@@ -206,7 +209,7 @@ public class AdminWindowsTests(DatabaseFixture db)
             [AntiforgeryHelper.FieldName] = AntiforgeryHelper.ExtractToken(html, "/Account/Login"),
             ["Email"] = email, ["Password"] = "Test-Pass1!"
         }));
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         return (client, user.Id);
     }
 
@@ -227,9 +230,9 @@ public class AdminWindowsTests(DatabaseFixture db)
     private static string Block(string html, string marker, string endTag)
     {
         var start = html.IndexOf(marker, StringComparison.Ordinal);
-        Assert.True(start >= 0, $"Missing {marker}");
+        Assert.That(start >= 0, Is.True, $"Missing {marker}");
         var end = html.IndexOf(endTag, start, StringComparison.Ordinal);
-        Assert.True(end >= 0);
+        Assert.That(end >= 0, Is.True);
         return html[start..end];
     }
 }

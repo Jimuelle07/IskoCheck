@@ -4,127 +4,130 @@ using IskoCheck.Web.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
-[Collection("Integration")]
-public class StaffLandingTests(DatabaseFixture db)
+public class StaffLandingTests
 {
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
     private const string TestPassword = "Test-Pass1!";
 
-    [Theory]
-    [InlineData(Roles.Admin, null, "/Admin/Status")]
-    [InlineData(Roles.OfficeRep, null, "/Rep")]
-    [InlineData(Roles.Admin, "/Admin/Settings", "/Admin/Settings")]
-    [InlineData(Roles.Admin, "https://evil.example/", "/Admin/Status")]
+    [TestCase(Roles.Admin, null, "/Admin/Status")]
+    [TestCase(Roles.OfficeRep, null, "/Rep")]
+    [TestCase(Roles.Admin, "/Admin/Settings", "/Admin/Settings")]
+    [TestCase(Roles.Admin, "https://evil.example/", "/Admin/Status")]
     public async Task Login_RedirectsToLocalReturnUrlOrRoleLanding(string role, string? returnUrl, string destination)
     {
         using var client = db.NewClient();
         using var response = await LoginAsync(client, role, returnUrl);
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.EndsWith(destination, response.Headers.Location?.ToString());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location?.ToString(), Does.EndWith(destination));
     }
 
-    [Fact]
+    [Test]
     public async Task DeactivatedAdmin_LosesAccessOnTheNextRequest()
     {
         const string email = "deactivated-admin@test.local";
         using var client = db.NewClient();
         using var login = await LoginAsync(client, Roles.Admin, email: email);
-        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        Assert.That(login.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
 
         using var before = await client.GetAsync("/Admin/Settings");
-        Assert.Equal(HttpStatusCode.OK, before.StatusCode);
+        Assert.That(before.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
         using (var scope = db.Factory.Services.CreateScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var user = await users.FindByEmailAsync(email);
-            Assert.NotNull(user);
-            user.IsActive = false;
-            Assert.True((await users.UpdateAsync(user)).Succeeded);
+            Assert.That(user, Is.Not.Null);
+            user!.IsActive = false;
+            Assert.That((await users.UpdateAsync(user)).Succeeded, Is.True);
         }
 
         using var after = await client.GetAsync("/Admin/Settings");
-        Assert.Equal(HttpStatusCode.Redirect, after.StatusCode);
-        Assert.Contains("/Account/Login", after.Headers.Location!.ToString());
+        Assert.That(after.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(after.Headers.Location!.ToString(), Does.Contain("/Account/Login"));
     }
 
-    [Fact]
+    [Test]
     public async Task LogoutGet_WhenSignedOut_ShowsFriendlySignedOutPage()
     {
         using var client = db.NewClient();
         using var response = await client.GetAsync("/Account/Logout");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var html = await response.Content.ReadAsStringAsync();
-        Assert.Contains("You are signed out", html);
-        Assert.DoesNotContain("Something went wrong", html);
+        Assert.That(html, Does.Contain("You are signed out"));
+        Assert.That(html, Does.Not.Contain("Something went wrong"));
     }
 
-    [Fact]
+    [Test]
     public async Task LogoutGet_WhenSignedIn_AsksToConfirmAndKeepsSession()
     {
         using var client = db.NewClient();
         using var login = await LoginAsync(client, Roles.Admin);
-        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        Assert.That(login.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
 
         using var page = await client.GetAsync("/Account/Logout");
-        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.That(page.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var html = await page.Content.ReadAsStringAsync();
-        Assert.Contains("Log out?", html);
+        Assert.That(html, Does.Contain("Log out?"));
         var token = AntiforgeryHelper.ExtractToken(html, "/Account/Logout");
 
         using var stillSignedIn = await client.GetAsync("/Admin/Status");
-        Assert.Equal(HttpStatusCode.OK, stillSignedIn.StatusCode);
+        Assert.That(stillSignedIn.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
         using var logout = await client.PostAsync("/Account/Logout", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             [AntiforgeryHelper.FieldName] = token
         }));
-        Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
+        Assert.That(logout.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         using var afterLogout = await client.GetAsync("/Admin/Status");
-        Assert.Equal(HttpStatusCode.Redirect, afterLogout.StatusCode);
-        Assert.Contains("/Account/Login", afterLogout.Headers.Location!.ToString());
+        Assert.That(afterLogout.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(afterLogout.Headers.Location!.ToString(), Does.Contain("/Account/Login"));
     }
 
-    [Fact]
+    [Test]
     public async Task AdminWindows_LabelsOfficeFilterAndGroupsWindowsByOffice()
     {
         var first = await CreateOfficeWithWindowAsync();
         var second = await CreateOfficeWithWindowAsync();
         using var client = db.NewClient();
         using var login = await LoginAsync(client, Roles.Admin);
-        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        Assert.That(login.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
 
         using var response = await client.GetAsync("/Admin/Windows");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var html = await response.Content.ReadAsStringAsync();
-        Assert.Contains(">Office</label>", html);
-        Assert.DoesNotContain(">OfficeId</label>", html);
-        Assert.Contains("aria-label=\"Windows\"", html);
+        Assert.That(html, Does.Contain(">Office</label>"));
+        Assert.That(html, Does.Not.Contain(">OfficeId</label>"));
+        Assert.That(html, Does.Contain("aria-label=\"Windows\""));
         foreach (var (officeName, windowName) in new[] { first, second })
         {
             var header = $"<tr class=\"table-group\"><th colspan=\"2\" scope=\"colgroup\">{officeName}</th></tr>";
-            Assert.Contains(header, html);
-            Assert.Equal(2, html.Split(header, StringSplitOptions.None).Length);
+            Assert.That(html, Does.Contain(header));
+            Assert.That(html.Split(header, StringSplitOptions.None).Length, Is.EqualTo(2));
             var groupStart = html.IndexOf(header, StringComparison.Ordinal) + header.Length;
             var nextGroup = html.IndexOf("<tr class=\"table-group\">", groupStart, StringComparison.Ordinal);
             var groupHtml = nextGroup < 0 ? html[groupStart..] : html[groupStart..nextGroup];
-            Assert.Contains(windowName, groupHtml);
+            Assert.That(groupHtml, Does.Contain(windowName));
         }
     }
 
-    [Fact]
+    [Test]
     public async Task AdminOffices_DeactivateWarnsThatWindowsDisappearFromPublicBoard()
     {
         var (officeName, _) = await CreateOfficeWithWindowAsync();
         using var client = db.NewClient();
         using var login = await LoginAsync(client, Roles.Admin);
-        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        Assert.That(login.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
 
         using var response = await client.GetAsync("/Admin/Offices");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var html = await response.Content.ReadAsStringAsync();
-        Assert.Contains($"data-confirm=\"Deactivate {officeName}? Its windows disappear from the public board.\"", html);
+        Assert.That(html, Does.Contain($"data-confirm=\"Deactivate {officeName}? Its windows disappear from the public board.\""));
     }
 
     private async Task<HttpResponseMessage> LoginAsync(HttpClient client, string role, string? returnUrl = null, string? email = null)
@@ -134,12 +137,12 @@ public class StaffLandingTests(DatabaseFixture db)
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var user = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, IsActive = true };
-            Assert.True((await users.CreateAsync(user, TestPassword)).Succeeded);
-            Assert.True((await users.AddToRoleAsync(user, role)).Succeeded);
+            Assert.That((await users.CreateAsync(user, TestPassword)).Succeeded, Is.True);
+            Assert.That((await users.AddToRoleAsync(user, role)).Succeeded, Is.True);
         }
 
         using var page = await client.GetAsync("/Account/Login");
-        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.That(page.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var html = await page.Content.ReadAsStringAsync();
         var fields = new Dictionary<string, string>
         {

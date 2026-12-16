@@ -7,10 +7,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-[Collection("Integration")]
-public class CampusBoundsTests(DatabaseFixture db)
+public class CampusBoundsTests
 {
-    [Fact]
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
+    [Test]
     public async Task Create_rejects_out_of_campus_coordinates_without_creating_an_office()
     {
         using var admin = await SignInAdminAsync();
@@ -28,14 +32,14 @@ public class CampusBoundsTests(DatabaseFixture db)
             ["SortOrder"] = "0"
         }));
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Pick a location inside the PUP Main Campus.", await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("Pick a location inside the PUP Main Campus."));
         using var scope = db.Factory.Services.CreateScope();
         var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.False(await ctx.Offices.AnyAsync(o => o.Name == name));
+        Assert.That(await ctx.Offices.AnyAsync(o => o.Name == name), Is.False);
     }
 
-    [Fact]
+    [Test]
     public async Task Pins_omits_legacy_outside_offices_and_includes_campus_offices()
     {
         using var scope = db.Factory.Services.CreateScope();
@@ -49,11 +53,11 @@ public class CampusBoundsTests(DatabaseFixture db)
         {
             using var client = db.NewClient();
             var response = await client.GetAsync("/Map/Pins");
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             using var pins = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             var offices = pins.RootElement.EnumerateArray().Select(p => p.GetProperty("officeId").GetInt32()).ToArray();
-            Assert.Contains(inside.Id, offices);
-            Assert.DoesNotContain(outside.Id, offices);
+            Assert.That(offices, Does.Contain(inside.Id));
+            Assert.That(offices, Does.Not.Contain(outside.Id));
         }
         finally
         {
@@ -78,8 +82,8 @@ public class CampusBoundsTests(DatabaseFixture db)
         using (var scope = db.Factory.Services.CreateScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            Assert.True((await users.CreateAsync(user, "Test-Pass1!")).Succeeded);
-            Assert.True((await users.AddToRoleAsync(user, Roles.Admin)).Succeeded);
+            Assert.That((await users.CreateAsync(user, "Test-Pass1!")).Succeeded, Is.True);
+            Assert.That((await users.AddToRoleAsync(user, Roles.Admin)).Succeeded, Is.True);
         }
 
         var client = db.NewClient();
@@ -90,7 +94,7 @@ public class CampusBoundsTests(DatabaseFixture db)
             ["Email"] = email,
             ["Password"] = "Test-Pass1!"
         }));
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         return client;
     }
 }

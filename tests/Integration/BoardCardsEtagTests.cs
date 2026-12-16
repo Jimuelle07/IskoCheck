@@ -4,10 +4,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
-[Collection("Integration")]
-public class BoardCardsEtagTests(DatabaseFixture db)
+public class BoardCardsEtagTests
 {
-    [Fact]
+    private DatabaseFixture db = null!;
+
+    [OneTimeSetUp]
+    public async Task InitDatabaseAsync() => db = await IntegrationSetup.GetAsync();
+
+    [Test]
     public async Task Cards_revalidate_without_a_body_and_admin_write_changes_the_etag()
     {
         using var admin = await AdminClientAsync();
@@ -15,24 +19,24 @@ public class BoardCardsEtagTests(DatabaseFixture db)
         await db.ResetBoardCacheAsync();
 
         using var first = await anonymous.GetAsync("/Board/Cards");
-        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.That(first.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var etag = first.Headers.ETag;
-        Assert.NotNull(etag);
-        Assert.False(etag.IsWeak);
-        Assert.True(first.Headers.CacheControl!.NoCache);
+        Assert.That(etag, Is.Not.Null);
+        Assert.That(etag!.IsWeak, Is.False);
+        Assert.That(first.Headers.CacheControl!.NoCache, Is.True);
         var original = await first.Content.ReadAsStringAsync();
-        Assert.NotEmpty(original);
+        Assert.That(original, Is.Not.Empty);
 
         using var unchanged = await ConditionalGetAsync(anonymous, etag.ToString());
-        Assert.Equal(HttpStatusCode.NotModified, unchanged.StatusCode);
-        Assert.Equal(etag, unchanged.Headers.ETag);
-        Assert.Empty(await unchanged.Content.ReadAsByteArrayAsync());
+        Assert.That(unchanged.StatusCode, Is.EqualTo(HttpStatusCode.NotModified));
+        Assert.That(unchanged.Headers.ETag, Is.EqualTo(etag));
+        Assert.That(await unchanged.Content.ReadAsByteArrayAsync(), Is.Empty);
 
         // Also cover revalidation after the server-side entry expires or is evicted.
         await db.ResetBoardCacheAsync();
         using var cold = await ConditionalGetAsync(anonymous, etag.ToString());
-        Assert.Equal(HttpStatusCode.NotModified, cold.StatusCode);
-        Assert.Empty(await cold.Content.ReadAsByteArrayAsync());
+        Assert.That(cold.StatusCode, Is.EqualTo(HttpStatusCode.NotModified));
+        Assert.That(await cold.Content.ReadAsByteArrayAsync(), Is.Empty);
 
         var name = $"ETag office {Guid.NewGuid():N}";
         using var created = await PostFormAsync(admin, "/Admin/Offices/Create", new()
@@ -44,22 +48,21 @@ public class BoardCardsEtagTests(DatabaseFixture db)
             ["Longitude"] = "121.011200",
             ["SortOrder"] = "1"
         });
-        Assert.Equal(HttpStatusCode.Redirect, created.StatusCode);
+        Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
 
         using var changed = await ConditionalGetAsync(anonymous, etag.ToString());
-        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
-        Assert.NotNull(changed.Headers.ETag);
-        Assert.NotEqual(etag, changed.Headers.ETag);
-        Assert.Contains(name, await changed.Content.ReadAsStringAsync());
+        Assert.That(changed.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(changed.Headers.ETag, Is.Not.Null);
+        Assert.That(changed.Headers.ETag, Is.Not.EqualTo(etag));
+        Assert.That(await changed.Content.ReadAsStringAsync(), Does.Contain(name));
         using var revalidated = await ConditionalGetAsync(anonymous, changed.Headers.ETag!.ToString());
-        Assert.Equal(HttpStatusCode.NotModified, revalidated.StatusCode);
-        Assert.Empty(await revalidated.Content.ReadAsByteArrayAsync());
+        Assert.That(revalidated.StatusCode, Is.EqualTo(HttpStatusCode.NotModified));
+        Assert.That(await revalidated.Content.ReadAsByteArrayAsync(), Is.Empty);
     }
 
-    [Theory]
-    [InlineData("*")]
-    [InlineData("weak")]
-    [InlineData("list")]
+    [TestCase("*")]
+    [TestCase("weak")]
+    [TestCase("list")]
     public async Task Cards_accept_standard_if_none_match_forms(string form)
     {
         using var client = NewClient();
@@ -73,8 +76,8 @@ public class BoardCardsEtagTests(DatabaseFixture db)
             _ => "*"
         };
         using var response = await ConditionalGetAsync(client, condition);
-        Assert.Equal(HttpStatusCode.NotModified, response.StatusCode);
-        Assert.Empty(await response.Content.ReadAsByteArrayAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotModified));
+        Assert.That(await response.Content.ReadAsByteArrayAsync(), Is.Empty);
     }
 
     private static async Task<HttpResponseMessage> ConditionalGetAsync(HttpClient client, string etag)
@@ -95,13 +98,13 @@ public class BoardCardsEtagTests(DatabaseFixture db)
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var user = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, IsActive = true };
-            Assert.True((await users.CreateAsync(user, password)).Succeeded);
-            Assert.True((await users.AddToRoleAsync(user, "Admin")).Succeeded);
+            Assert.That((await users.CreateAsync(user, password)).Succeeded, Is.True);
+            Assert.That((await users.AddToRoleAsync(user, "Admin")).Succeeded, Is.True);
         }
         var client = NewClient();
         using var login = await PostFormAsync(client, "/Account/Login",
             new() { ["Email"] = email, ["Password"] = password });
-        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        Assert.That(login.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         return client;
     }
 

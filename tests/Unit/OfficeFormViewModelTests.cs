@@ -23,70 +23,69 @@ public class OfficeFormViewModelTests
         return results;
     }
 
-    [Fact]
+    [Test]
     public void Accepts_a_complete_office()
     {
-        Assert.Empty(Validate(Valid()));
+        Assert.That(Validate(Valid()), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public void Accepts_coordinates_on_the_boundary()
     {
         var model = Valid();
         model.Latitude = CampusBounds.South;
         model.Longitude = CampusBounds.West;
-        Assert.Empty(Validate(model));
+        Assert.That(Validate(model), Is.Empty);
 
         model.Latitude = CampusBounds.North;
         model.Longitude = CampusBounds.East;
 
-        Assert.Empty(Validate(model));
+        Assert.That(Validate(model), Is.Empty);
     }
 
-    [Theory]
-    [InlineData(90.000001, 121.0)]
-    [InlineData(-91.0, 121.0)]
-    [InlineData(14.5, 180.000001)]
-    [InlineData(14.5, -181.0)]
-    [InlineData(14.5, 121.0)]
+    [TestCase(90.000001, 121.0)]
+    [TestCase(-91.0, 121.0)]
+    [TestCase(14.5, 180.000001)]
+    [TestCase(14.5, -181.0)]
+    [TestCase(14.5, 121.0)]
     public void Rejects_out_of_range_coordinates(double lat, double lng)
     {
         var model = Valid();
         model.Latitude = (decimal)lat;
         model.Longitude = (decimal)lng;
 
-        Assert.NotEmpty(Validate(model));
+        Assert.That(Validate(model), Is.Not.Empty);
     }
 
-    [Fact]
+    [Test]
     public void Rejects_missing_required_fields()
     {
         var results = Validate(new OfficeFormViewModel { Latitude = null, Longitude = null });
 
         var failed = results.SelectMany(r => r.MemberNames).ToHashSet();
-        Assert.Contains(nameof(OfficeFormViewModel.Name), failed);
-        Assert.Contains(nameof(OfficeFormViewModel.Kind), failed);
+        Assert.That(failed, Does.Contain(nameof(OfficeFormViewModel.Name)));
+        Assert.That(failed, Does.Contain(nameof(OfficeFormViewModel.Kind)));
     }
 
-    [Fact]
+    [Test]
     public void Rejects_an_undefined_kind()
     {
         var model = Valid();
         model.Kind = (OfficeKind)99;
 
-        Assert.NotEmpty(Validate(model));
+        Assert.That(Validate(model), Is.Not.Empty);
     }
 
-    [Fact]
+    [Test]
     public void Rejects_a_negative_sort_order()
     {
         var model = Valid();
         model.SortOrder = -1;
 
-        Assert.NotEmpty(Validate(model));
+        Assert.That(Validate(model), Is.Not.Empty);
     }
 
-    [Fact]
+    [Test]
     public void ApplyTo_trims_text_and_keeps_IsActive()
     {
         var model = Valid();
@@ -96,12 +95,12 @@ public class OfficeFormViewModelTests
 
         model.ApplyTo(office);
 
-        Assert.Equal("Registrar", office.Name);
-        Assert.Equal("Main Building", office.Building);
-        Assert.False(office.IsActive);
+        Assert.That(office.Name, Is.EqualTo("Registrar"));
+        Assert.That(office.Building, Is.EqualTo("Main Building"));
+        Assert.That(office.IsActive, Is.False);
     }
 
-    [Fact]
+    [Test]
     public void Accepts_unknown_location_and_preserves_nulls()
     {
         var model = Valid();
@@ -109,37 +108,37 @@ public class OfficeFormViewModelTests
         model.Latitude = null;
         model.Longitude = null;
 
-        Assert.Empty(Validate(model));
+        Assert.That(Validate(model), Is.Empty);
         var office = new Office();
         model.ApplyTo(office);
-        Assert.Null(office.Building);
-        Assert.Null(office.Latitude);
-        Assert.Null(office.Longitude);
+        Assert.That(office.Building, Is.Null);
+        Assert.That(office.Latitude, Is.Null);
+        Assert.That(office.Longitude, Is.Null);
 
         var restored = OfficeFormViewModel.From(office);
-        Assert.Null(restored.Building);
-        Assert.Null(restored.Latitude);
-        Assert.Null(restored.Longitude);
+        Assert.That(restored.Building, Is.Null);
+        Assert.That(restored.Latitude, Is.Null);
+        Assert.That(restored.Longitude, Is.Null);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [TestCase(true)]
+    [TestCase(false)]
     public void Rejects_a_partial_coordinate_pair(bool latitudeOnly)
     {
         var model = Valid();
         model.Latitude = latitudeOnly ? CampusBounds.CenterLat : null;
         model.Longitude = latitudeOnly ? null : CampusBounds.CenterLng;
 
-        var result = Assert.Single(Validate(model));
-        Assert.Equal("Enter both latitude and longitude, or leave both empty.", result.ErrorMessage);
-        Assert.Contains(nameof(OfficeFormViewModel.Latitude), result.MemberNames);
-        Assert.Contains(nameof(OfficeFormViewModel.Longitude), result.MemberNames);
+        var results = Validate(model);
+        Assert.That(results, Has.Exactly(1).Items);
+        var result = results.Single();
+        Assert.That(result.ErrorMessage, Is.EqualTo("Enter both latitude and longitude, or leave both empty."));
+        Assert.That(result.MemberNames, Does.Contain(nameof(OfficeFormViewModel.Latitude)));
+        Assert.That(result.MemberNames, Does.Contain(nameof(OfficeFormViewModel.Longitude)));
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
+    [TestCase("")]
+    [TestCase("   ")]
     public void ApplyTo_normalizes_blank_building_to_null(string building)
     {
         var model = Valid();
@@ -148,6 +147,6 @@ public class OfficeFormViewModelTests
 
         model.ApplyTo(office);
 
-        Assert.Null(office.Building);
+        Assert.That(office.Building, Is.Null);
     }
 }
