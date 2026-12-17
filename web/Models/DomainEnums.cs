@@ -31,7 +31,7 @@ public enum SuspensionSource
 
 public static class SuspensionSourceNames
 {
-    /// <summary>The issuer as people write it ("PUP", "Malacañang"), not the enum identifier.</summary>
+    // The issuer as people write it ("PUP", "Malacañang"), not the enum identifier.
     public static string Display(SuspensionSource source) => source switch
     {
         SuspensionSource.Pup => "PUP",

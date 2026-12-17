@@ -3,45 +3,37 @@
 using IskoCheck.Web.Models;
 
 /// <summary>
-/// Typed options bound from the "Suspensions" configuration section.
-/// Injected into SuspensionPollingService (interval + sources) and
-/// SuspensionClassifier (keyword lists) via IOptions&lt;SuspensionsOptions&gt;.
+/// Options bound from the "Suspensions" section and injected into the poller and classifier.
 /// </summary>
 public class SuspensionsOptions
 {
     public const string SectionName = "Suspensions";
 
-    /// <summary>Poller interval in minutes. Default 10 (D5).</summary>
+    /// <summary>Poll interval in minutes. Defaults to 10.</summary>
     public int PollMinutes { get; set; } = 10;
 
-    /// <summary>Official sources the poller fetches.</summary>
+    /// <summary>Official sources fetched by the poller.</summary>
     public List<SuspensionSourceEntry> Sources { get; set; } = [];
-
-    /// <summary>Case-insensitive keyword lists for the classifier.</summary>
+    /// <summary>Case-insensitive keyword lists used by the classifier.</summary>
     public SuspensionKeywords Keywords { get; set; } = new();
 }
 
-/// <summary>One entry in the Sources array.</summary>
+/// <summary>One configured source entry.</summary>
 public class SuspensionSourceEntry
 {
     public string Name { get; set; } = string.Empty;
-
-    /// <summary>Maps to the <see cref="SuspensionSource"/> enum (Pup, DepEd, Malacanang).</summary>
+    /// <summary>Maps to the SuspensionSource enum (Pup, DepEd, Malacanang).</summary>
     public SuspensionSource SourceKind { get; set; }
-
     public string Url { get; set; } = string.Empty;
-
-    /// <summary>Rss or Html — determines which parser the poller uses.</summary>
+    /// <summary>RSS or HTML; determines which parser the poller uses.</summary>
     public SourceFormat Format { get; set; }
-
-    /// <summary>CSS selector for item links; used only when Format is Html.</summary>
+    /// <summary>CSS selector for item links, used only for HTML sources.</summary>
     public string? ItemSelector { get; set; }
-
-    /// <summary>Defaults to true so a source is active unless explicitly disabled.</summary>
+    /// <summary>Defaults to true unless explicitly disabled.</summary>
     public bool Enabled { get; set; } = true;
 }
 
-/// <summary>The three keyword lists the classifier matches against.</summary>
+/// <summary>Three keyword lists matched by the classifier.</summary>
 public class SuspensionKeywords
 {
     public List<string> Suspension { get; set; } = [];
@@ -49,7 +41,7 @@ public class SuspensionKeywords
     public List<string> Level { get; set; } = [];
 }
 
-/// <summary>Feed format: RSS/Atom parsed with SyndicationFeed, or HTML parsed with AngleSharp.</summary>
+/// <summary>RSS/Atom parsed with SyndicationFeed, or HTML parsed with AngleSharp.</summary>
 public enum SourceFormat
 {
     Rss,

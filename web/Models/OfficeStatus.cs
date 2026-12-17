@@ -1,6 +1,6 @@
 namespace IskoCheck.Web.Models;
 
-// Append-only: a rep post inserts a row; the app never updates or deletes one.
+// A rep post inserts a row; the app has no update or delete path.
 public class OfficeStatus
 {
     public int Id { get; set; }
@@ -11,7 +11,7 @@ public class OfficeStatus
     public DateTime PostedAtUtc { get; set; }
     public DateOnly ServiceDate { get; set; }
 
-    // Internal audit only: never copy this or the user into a public view model (FR-013).
+    // Internal audit only; never copy this field or the user into a public view model.
     public string PostedByUserId { get; set; } = string.Empty;
 
     // Copied from ServiceWindow.RoleLabel at post time so the public label never changes retroactively.

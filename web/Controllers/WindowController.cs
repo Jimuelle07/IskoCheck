@@ -177,7 +177,7 @@ public class WindowController : Controller
         return BackTo(id, ReportSection, ReportThanksMessage, success: true);
     }
 
-    // FR-015 metric input only: no limit per day, no broadcast, never shown publicly.
+    // This metric-only input has no daily limit, is not broadcast, and is never shown publicly.
     [HttpPost("{id:int}/Decision"), ValidateAntiForgeryToken, EnableRateLimiting("public-post")]
     public async Task<IActionResult> Decision(int id, string? value)
     {
