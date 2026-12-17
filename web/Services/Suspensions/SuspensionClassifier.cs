@@ -6,8 +6,8 @@ using System.Text;
 using System.Text.RegularExpressions;
 using IskoCheck.Web.Models;
 
-// Classifies feed items using configured keywords, without network or database access or reading the clock.
-// The effective day comes from the item text and publish instant.
+// Classifies feed items using configured keywords. It does no network or database work and never reads
+// the clock; the effective day comes from the item text and publish instant.
 public class SuspensionClassifier
 {
     // Match whole words so "homework", "network", "classroom" and "classification" do not count.
@@ -130,17 +130,17 @@ public class SuspensionClassifier
         return monthFirst.IsMatch(lowerText) || dayFirst.IsMatch(lowerText);
     }
 
-    // The start of the Manila day, expressed as UTC.
+    // 00:00 Manila on this day as a UTC instant (16:00Z on the previous date).
     private static DateTime StartOfManilaDayUtc(DateOnly day) =>
         DateTime.SpecifyKind(
             day.ToDateTime(TimeOnly.MinValue).Subtract(ManilaOffset), DateTimeKind.Utc);
 
-    // The exclusive end of the Manila day, expressed as UTC.
+    // 00:00 Manila on the following day as a UTC instant; the end is exclusive.
     private static DateTime EndOfManilaDayUtc(DateOnly day) =>
         DateTime.SpecifyKind(
             day.AddDays(1).ToDateTime(TimeOnly.MinValue).Subtract(ManilaOffset), DateTimeKind.Utc);
 
-    // Hash the source link so the same item is recognized across polls.
+    // The deduplication key is the lowercase hex SHA-256 of the item link.
     private static string ComputeExternalId(string itemLink)
     {
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(itemLink ?? string.Empty));
@@ -151,11 +151,18 @@ public class SuspensionClassifier
 public class SuspensionClassification
 {
     public bool IsSuspension { get; init; }
+
+    /// <summary>Only meaningful when <see cref="IsSuspension"/> is true.</summary>
     public SuspensionType Type { get; init; }
+
+    /// <summary>The Manila calendar day the suspension covers.</summary>
     public DateOnly EffectiveDay { get; init; }
     public DateTime StartsAtUtc { get; init; }
     public DateTime EndsAtUtc { get; init; }
+    /// <summary>Lowercase hex SHA-256 of the item link.</summary>
     public string ExternalId { get; init; } = string.Empty;
+
+    /// <summary>Why the item was rejected; a debugging aid only.</summary>
     public string? RejectionReason { get; init; }
 
     public static SuspensionClassification NotSuspension(string reason) =>

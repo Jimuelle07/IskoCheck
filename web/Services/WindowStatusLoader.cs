@@ -92,7 +92,7 @@ public class WindowStatusLoader(AppDbContext db, StatusResolver resolver, ClockS
 
 public static class SuspensionQueries
 {
-    // Start is inclusive and end is exclusive; newest publication takes precedence.
+    // Start is inclusive and end is exclusive; results are ordered newest publication first, so FirstOrDefaultAsync gives the suspension that applies.
     public static IQueryable<Suspension> ActiveAt(this IQueryable<Suspension> suspensions, DateTime nowUtc) =>
         suspensions
             .Where(s => s.StartsAtUtc <= nowUtc && s.EndsAtUtc > nowUtc)

@@ -51,7 +51,7 @@ public class SuspensionPollingService(
         }
     }
 
-    // Returns how many rows this pass inserted.
+    // Covers every enabled source and returns the number of rows inserted.
     public async Task<int> PollOnceAsync(CancellationToken ct)
     {
         var inserted = 0;

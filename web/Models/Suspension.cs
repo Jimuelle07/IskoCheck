@@ -10,7 +10,7 @@ public class Suspension
     public int Id { get; set; }
     public SuspensionSource SourceKind { get; set; }
 
-    // Must be an absolute HTTPS URL.
+    // Absolute https URL of the source.
     public string SourceUrl { get; set; } = string.Empty;
 
     public string Title { get; set; } = string.Empty;
