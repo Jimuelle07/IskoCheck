@@ -22,6 +22,7 @@ public class SystemSettings
 
     public const string DefaultServiceDays = "Tue–Sat";
 
+    // These are the hours shown on window cards for offices without their own hours.
     public string DefaultOfficeHours =>
         $"{ServiceDays}, {ServiceHoursStart.ToString("h:mm tt", CultureInfo.InvariantCulture)}–{ServiceHoursEnd.ToString("h:mm tt", CultureInfo.InvariantCulture)}";
 }

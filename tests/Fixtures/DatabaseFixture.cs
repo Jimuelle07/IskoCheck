@@ -1,4 +1,4 @@
-﻿﻿using IskoCheck.Web.Data;
+﻿using IskoCheck.Web.Data;
 using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Services;
 using Microsoft.AspNetCore.Identity;
