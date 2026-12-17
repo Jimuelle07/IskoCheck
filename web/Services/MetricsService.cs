@@ -61,7 +61,7 @@ public class MetricsService(AppDbContext db, ClockService clock)
             {
                 ServiceWindowId = s.ServiceWindowId, ServiceDate = s.ServiceDate, PostedAtUtc = s.PostedAtUtc
             }).ToListAsync(cancellationToken);
-        // FR-015 says each window; soft deactivation must not erase historical metrics.
+        // Include every window so soft deactivation does not erase historical metrics.
         var windows = await db.ServiceWindows.AsNoTracking()
             .Select(w => new ServiceWindow { Id = w.Id, OfficeId = w.OfficeId })
             .ToListAsync(cancellationToken);

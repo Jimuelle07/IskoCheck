@@ -1,27 +1,28 @@
 namespace IskoCheck.Web.ViewModels.Map;
 
-/// <summary>One pin per active office in <c>GET /Map/Pins</c> (F-007). Serialised camel-case.</summary>
+/// <summary>One pin per active office in GET /Map/Pins; serialized with camel-case names.</summary>
 public class MapPinViewModel
 {
     public int OfficeId { get; init; }
     public string Name { get; init; } = string.Empty;
     public string? Building { get; init; }
 
-    /// <summary>Office hours text, and the days it serves as space-separated DayOfWeek numbers (null if unparseable).</summary>
+    /// <summary>Office hours text.</summary>
     public string Hours { get; init; } = string.Empty;
+    /// <summary>Service days as space-separated DayOfWeek numbers, or null when unparseable.</summary>
     public string? OpenDays { get; init; }
 
     public decimal Lat { get; init; }
     public decimal Lng { get; init; }
 
-    /// <summary>Open, Limited, Closed, Unconfirmed or Suspended.</summary>
+    /// <summary>Open, Limited, Closed, Unconfirmed, or Suspended.</summary>
     public string WorstState { get; init; } = string.Empty;
 
     public IReadOnlyList<MapWindowViewModel> Windows { get; init; } = [];
     public MapSuspensionViewModel? Suspension { get; init; }
 }
 
-/// <summary>One window inside a pin, carrying the same resolved status as its board card.</summary>
+/// <summary>Window status matches the corresponding board card.</summary>
 public class MapWindowViewModel
 {
     public int Id { get; init; }

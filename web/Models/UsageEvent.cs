@@ -11,7 +11,7 @@ public class UsageEvent
     // Only DecisionReported rows use it: Went, DidNotGo or WentLater.
     public string? Value { get; set; }
 
-    // 64-char hex SHA-256 of the ic_did cookie plus salt; never the raw cookie or an IP (D8).
+    // 64-character hex SHA-256 of the salted ic_did cookie; never store the raw cookie or an IP.
     public string DeviceHash { get; set; } = string.Empty;
 
     public DateOnly ServiceDate { get; set; }

@@ -4,7 +4,7 @@ public class SiteOptions
 {
     public const string SectionName = "Site";
 
-    // Canonical public host (D16 in docs/deployment.md); the Vercel mirror serves the same pages.
+    // The Vercel mirror serves the same pages, so links use the canonical Render URL.
     public string PublicBaseUrl { get; set; } = "https://iskocheck.onrender.com";
 
     public string Origin => PublicBaseUrl.TrimEnd('/');

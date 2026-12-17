@@ -6,11 +6,8 @@ using IskoCheck.Web.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
-/// <summary>
-/// Keeps the suspension layer current (F-004, D5): one pass at startup, then one pass every
-/// <see cref="SuspensionsOptions.PollMinutes"/>. Only configured URLs are fetched; a failing source
-/// is logged and skipped, and duplicates are suppressed by the unique <c>ExternalId</c> index.
-/// </summary>
+// Run one pass at startup, then poll at the configured interval. Fetch only configured URLs; log and skip
+// a failing source, and suppress duplicates with the unique ExternalId index.
 public class SuspensionPollingService(
     IOptions<SuspensionsOptions> options,
     SuspensionSourceFetcher fetcher,
@@ -54,7 +51,7 @@ public class SuspensionPollingService(
         }
     }
 
-    /// <summary>One pass over every enabled source. Returns the number of rows inserted.</summary>
+    // Returns how many rows this pass inserted.
     public async Task<int> PollOnceAsync(CancellationToken ct)
     {
         var inserted = 0;

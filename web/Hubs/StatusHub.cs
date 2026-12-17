@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace IskoCheck.Web.Hubs;
 
-// Server-to-client only (D3): clients never invoke hub methods. Anonymous on purpose.
+// Clients never invoke hub methods; this receive-only hub is anonymous on purpose.
 public class StatusHub : Hub
 {
     public const string WindowUpdated = "windowUpdated";

@@ -9,11 +9,8 @@ public sealed record ResolvedWindow(ServiceWindow Window, WindowStatusView Statu
 
 public sealed record StatusSnapshot(IReadOnlyList<ResolvedWindow> Windows, SuspensionBannerView? Banner, string DefaultOfficeHours);
 
-/// <summary>
-/// Loads every active window of every active office in a fixed number of queries and resolves each
-/// one with <see cref="StatusResolver"/>. The board and the map both read from here, so a pin can
-/// never disagree with a card (FR-017).
-/// </summary>
+// Load every active window for every active office in a fixed number of queries; board and map then
+// share the resolved statuses, so a pin cannot disagree with a card.
 public class WindowStatusLoader(AppDbContext db, StatusResolver resolver, ClockService clock, TimeProvider time)
 {
     private const int SettingsId = 1;
@@ -95,10 +92,7 @@ public class WindowStatusLoader(AppDbContext db, StatusResolver resolver, ClockS
 
 public static class SuspensionQueries
 {
-    /// <summary>
-    /// Suspensions active at <paramref name="nowUtc"/> (start inclusive, end exclusive), newest
-    /// publication first, so <c>FirstOrDefaultAsync</c> gives the one that applies (F-003).
-    /// </summary>
+    // Start is inclusive and end is exclusive; newest publication takes precedence.
     public static IQueryable<Suspension> ActiveAt(this IQueryable<Suspension> suspensions, DateTime nowUtc) =>
         suspensions
             .Where(s => s.StartsAtUtc <= nowUtc && s.EndsAtUtc > nowUtc)

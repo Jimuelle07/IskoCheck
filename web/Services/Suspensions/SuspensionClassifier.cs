@@ -6,22 +6,16 @@ using System.Text;
 using System.Text.RegularExpressions;
 using IskoCheck.Web.Models;
 
-/// <summary>
-/// Decides whether one feed item is an official suspension, applying the three
-/// conditions in F-004 with the case-insensitive keyword lists from
-/// <see cref="SuspensionsOptions.Keywords"/>. It performs no network or database
-/// work and never reads the clock: the effective day comes from the item text
-/// and the publish instant.
-/// </summary>
+// Classifies feed items using configured keywords, without network or database access or reading the clock.
+// The effective day comes from the item text and publish instant.
 public class SuspensionClassifier
 {
-    // Documented type words from F-004: whole-word "work" and whole-word
-    // "class"/"classes", so "homework", "network", "classroom" and
-    // "classification" do not count. "government work" does count.
+    // Match whole words so "homework", "network", "classroom" and "classification" do not count.
+    // "Government work" counts as a work term.
     private static readonly Regex WorkTerm = new(@"\bworks?\b", RegexOptions.CultureInvariant);
     private static readonly Regex ClassTerm = new(@"\bclass(?:es)?\b", RegexOptions.CultureInvariant);
 
-    /// <summary>Fixed Asia/Manila offset used by the project (D7).</summary>
+    // Manila has a fixed UTC+8 offset.
     private static readonly TimeSpan ManilaOffset = TimeSpan.FromHours(8);
 
     private readonly SuspensionKeywords _keywords;
@@ -31,19 +25,14 @@ public class SuspensionClassifier
         _keywords = keywords ?? throw new ArgumentNullException(nameof(keywords));
     }
 
-    /// <summary>
-    /// Classifies a feed item. Returns a non-suspension result when any required
-    /// condition fails, otherwise the fields the poller needs to build a
-    /// <see cref="Suspension"/> row.
-    /// </summary>
+    // Returns a rejection reason when required terms are missing, or the fields needed to create a suspension.
     public SuspensionClassification Classify(
         string itemText,
         string itemLink,
         DateTime publishedAtUtc,
         SuspensionSource sourceKind)
     {
-        // Searchable text is the item title only for now (plan decision 3);
-        // the link is hashed, never searched.
+        // Search only the title; the link is hashed but never searched.
         var searchable = (itemText ?? string.Empty).ToLowerInvariant();
 
         // (a) A suspension term is required for every source.
@@ -89,11 +78,7 @@ public class SuspensionClassifier
         return false;
     }
 
-    /// <summary>
-    /// Type order from F-004: both work and class terms give
-    /// <see cref="SuspensionType.ClassesAndWork"/>, work only gives
-    /// <see cref="SuspensionType.Work"/>, otherwise <see cref="SuspensionType.Classes"/>.
-    /// </summary>
+    // Both class and work terms mean ClassesAndWork; work alone means Work; otherwise the type is Classes.
     private static SuspensionType DeriveType(string lowerText)
     {
         var hasWork = WorkTerm.IsMatch(lowerText);
@@ -145,17 +130,17 @@ public class SuspensionClassifier
         return monthFirst.IsMatch(lowerText) || dayFirst.IsMatch(lowerText);
     }
 
-    /// <summary>00:00 Manila on the given day, as a UTC instant (16:00Z the previous date).</summary>
+    // The start of the Manila day, expressed as UTC.
     private static DateTime StartOfManilaDayUtc(DateOnly day) =>
         DateTime.SpecifyKind(
             day.ToDateTime(TimeOnly.MinValue).Subtract(ManilaOffset), DateTimeKind.Utc);
 
-    /// <summary>00:00 Manila on the following day, as a UTC instant (end is exclusive).</summary>
+    // The exclusive end of the Manila day, expressed as UTC.
     private static DateTime EndOfManilaDayUtc(DateOnly day) =>
         DateTime.SpecifyKind(
             day.AddDays(1).ToDateTime(TimeOnly.MinValue).Subtract(ManilaOffset), DateTimeKind.Utc);
 
-    /// <summary>Stable deduplication key: lowercase hex SHA-256 of the item link.</summary>
+    // Hash the source link so the same item is recognized across polls.
     private static string ComputeExternalId(string itemLink)
     {
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(itemLink ?? string.Empty));
@@ -163,27 +148,14 @@ public class SuspensionClassifier
     }
 }
 
-/// <summary>The classifier's decision for one feed item.</summary>
 public class SuspensionClassification
 {
     public bool IsSuspension { get; init; }
-
-    /// <summary>Only meaningful when <see cref="IsSuspension"/> is true.</summary>
     public SuspensionType Type { get; init; }
-
-    /// <summary>The Manila calendar day the suspension covers.</summary>
     public DateOnly EffectiveDay { get; init; }
-
-    /// <summary>Start of <see cref="EffectiveDay"/> in UTC.</summary>
     public DateTime StartsAtUtc { get; init; }
-
-    /// <summary>End of <see cref="EffectiveDay"/> in UTC.</summary>
     public DateTime EndsAtUtc { get; init; }
-
-    /// <summary>Hex SHA-256 of the item link.</summary>
     public string ExternalId { get; init; } = string.Empty;
-
-    /// <summary>Why the item was rejected; debugging aid only.</summary>
     public string? RejectionReason { get; init; }
 
     public static SuspensionClassification NotSuspension(string reason) =>

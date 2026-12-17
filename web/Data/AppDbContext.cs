@@ -1,4 +1,3 @@
-
 /*
     IskoCheck's working session for db data, it lets the app retrieve and save
     data through EF Core and keeps track of changes during that session
@@ -24,7 +23,6 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
     public DbSet<SystemSettings> SystemSettings => Set<SystemSettings>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
-    // Constructor for AppDbContext that accepts the db settings
     public AppDbContext(DbContextOptions<AppDbContext> options)
         : base(options)
     {

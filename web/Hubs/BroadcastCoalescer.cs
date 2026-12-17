@@ -3,12 +3,9 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace IskoCheck.Web.Hubs;
 
-/// <summary>
-/// Single gateway for board-changing writes (D3, deployment §3.2). Every write evicts the cached
-/// board right away, so no GET after the write can serve stale cards. Structural changes send
-/// <c>boardChanged</c> immediately. Window notifications are coalesced: at most one
-/// <c>windowUpdated</c> per window every <see cref="Interval"/>, with a trailing send for later writes.
-/// </summary>
+// Single gateway for board-changing writes. Every write evicts the cached board immediately so no later
+// GET serves stale cards. Structural changes send boardChanged immediately. Window updates are coalesced
+// to at most one windowUpdated per window per Interval, with a trailing send for later writes.
 public sealed class BroadcastCoalescer(
     IHubContext<StatusHub> hub,
     IOutputCacheStore cache,
