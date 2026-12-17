@@ -1,4 +1,4 @@
-// Icon fx: layered-glass motion for controls that carry an icon.
+// Adds layered-glass motion to controls with icons.
 // One capture listener per event kind survives board fragments, picker redraws and Leaflet.
 (() => {
   const controlSelector = 'a[href], button, summary, .chip-row label, input[type="checkbox"], input[type="radio"], .map-pin-wrap, .leaflet-control-zoom a';
