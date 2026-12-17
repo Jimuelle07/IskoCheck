@@ -108,7 +108,7 @@
 // browser session until a new suspension is posted.
 (() => {
   const storageKey = 'ic-toast-dismissed';
-  const hideAfterMs = 6000;
+  const hideAfterMs = 12000;
   const dismissed = () => {
     try { return sessionStorage.getItem(storageKey); } catch { return null; }
   };
@@ -227,13 +227,15 @@
 (() => {
   const messages = {
     en: {
-      eyebrow: 'Office hours', openToday: 'Open today', closedToday: 'Closed today', week: 'Days this office serves',
+      eyebrow: 'Office hours', openToday: 'Open today', closedToday: 'Closed today',
+      openNow: 'Open now', closedNow: 'Closed now', opensAt: 'Opens {time}', week: 'Days this office serves',
       open: 'open', closed: 'closed', today: 'today', dismiss: 'Dismiss',
       days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
       dayNames: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
     },
     fil: {
-      eyebrow: 'Oras ng opisina', openToday: 'Bukas ngayon', closedToday: 'Sarado ngayon', week: 'Mga araw na bukas ang opisina',
+      eyebrow: 'Oras ng opisina', openToday: 'Bukas ngayon', closedToday: 'Sarado ngayon',
+      openNow: 'Bukas ngayon', closedNow: 'Sarado na', opensAt: 'Magbubukas {time}', week: 'Mga araw na bukas ang opisina',
       open: 'bukas', closed: 'sarado', today: 'ngayon', dismiss: 'Isara',
       days: ['Lin', 'Lun', 'Mar', 'Miy', 'Huw', 'Biy', 'Sab'],
       dayNames: ['Linggo', 'Lunes', 'Martes', 'Miyerkules', 'Huwebes', 'Biyernes', 'Sabado']
@@ -249,9 +251,25 @@
   let remainingMs = 0;
   let paused = false;
   let opener = null;
+  let liveTimer = null;
 
   // Offices keep Manila time (UTC+8, no daylight saving) whatever the visitor's own time zone.
-  const manilaWeekday = () => new Date(Date.now() + 8 * 3600000).getUTCDay();
+  const manilaNow = () => {
+    const now = new Date(Date.now() + 8 * 3600000);
+    return { day: now.getUTCDay(), minutes: now.getUTCHours() * 60 + now.getUTCMinutes() };
+  };
+
+  const parseTimeRange = time => {
+    const match = time.match(/^(\d{1,2}):(\d{2})\s+([AP])M\s*[-–]\s*(\d{1,2}):(\d{2})\s+([AP])M$/i);
+    if (!match) return null;
+    const toMinutes = (hour, minute, meridiem) => ((Number(hour) % 12) + (meridiem.toUpperCase() === 'P' ? 12 : 0)) * 60 + Number(minute);
+    const delimiter = time.search(/[-–]/);
+    return {
+      opens: toMinutes(match[1], match[2], match[3]),
+      closes: toMinutes(match[4], match[5], match[6]),
+      opensLabel: time.slice(0, delimiter).trim()
+    };
+  };
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -264,6 +282,8 @@
   function hide(key, { animate = true } = {}) {
     if (!toast || (key != null && key !== currentKey)) return;
     clearTimeout(hideTimer);
+    clearInterval(liveTimer);
+    liveTimer = null;
     const node = toast;
     toast = null;
     currentKey = null;
@@ -314,7 +334,10 @@
     const text = messages[document.documentElement.lang === 'fil' ? 'fil' : 'en'];
     hide(null, { animate: false });
     const days = openDays ? new Set(openDays.split(' ').map(Number)) : null;
-    const today = manilaWeekday();
+    const time = days && hours.includes(',') ? hours.slice(hours.indexOf(',') + 1).trim() : hours;
+    const range = days ? parseTimeRange(time) : null;
+    const dayItems = [];
+    let todayLabel = null;
 
     toast = element('section', 'ic-toast hours-toast is-entering');
     toast.setAttribute('role', 'status');
@@ -324,11 +347,10 @@
     const body = element('div', 'ic-toast-body');
     const eyebrow = element('p', 'ic-toast-eyebrow', text.eyebrow);
     if (days) {
-      const open = days.has(today);
-      eyebrow.append(' · ', element('span', open ? 'hours-today is-open' : 'hours-today is-closed', open ? text.openToday : text.closedToday));
+      todayLabel = element('span', 'hours-today');
+      eyebrow.append(' · ', todayLabel);
     }
     // With a parsed day list the strip shows the days, so the line keeps only the time range.
-    const time = days && hours.includes(',') ? hours.slice(hours.indexOf(',') + 1).trim() : hours;
     body.append(eyebrow, element('p', 'ic-toast-title', office), element('p', 'ic-toast-meta', time));
     const close = element('button', 'ic-toast-close');
     close.type = 'button';
@@ -347,12 +369,12 @@
       week.setAttribute('aria-label', text.week);
       for (const day of weekOrder) {
         const open = days.has(day);
-        const item = element('li', `hours-day ${open ? 'is-open' : 'is-closed'}${day === today ? ' is-today' : ''}`);
+        const item = element('li', `hours-day ${open ? 'is-open' : 'is-closed'}`);
         const label = element('span', null, text.days[day]);
         label.setAttribute('aria-hidden', 'true');
-        const spoken = `${text.dayNames[day]}: ${open ? text.open : text.closed}${day === today ? ` (${text.today})` : ''}`;
-        item.append(label, element('span', 'visually-hidden', spoken));
-        if (day === today) item.setAttribute('aria-current', 'date');
+        const spoken = element('span', 'visually-hidden');
+        item.append(label, spoken);
+        dayItems.push({ day, item, spoken });
         week.append(item);
       }
       toast.append(week);
@@ -376,6 +398,39 @@
     opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     document.body.append(toast);
     stackAboveSuspension();
+    const renderNow = () => {
+      const { day, minutes } = manilaNow();
+      if (todayLabel) {
+        const serving = days.has(day);
+        let label = serving ? text.openToday : text.closedToday;
+        let isOpen = serving;
+        if (serving && range) {
+          if (minutes < range.opens) {
+            label = text.opensAt.replace('{time}', range.opensLabel);
+            isOpen = false;
+          } else if (minutes >= range.closes) {
+            label = text.closedNow;
+            isOpen = false;
+          } else {
+            label = text.openNow;
+          }
+        }
+        todayLabel.className = `hours-today ${isOpen ? 'is-open' : 'is-closed'}`;
+        todayLabel.textContent = label;
+      }
+      for (const { day: itemDay, item, spoken } of dayItems) {
+        const isToday = itemDay === day;
+        item.classList.toggle('is-today', isToday);
+        if (isToday) item.setAttribute('aria-current', 'date');
+        else item.removeAttribute('aria-current');
+        const open = days.has(itemDay);
+        spoken.textContent = `${text.dayNames[itemDay]}: ${open ? text.open : text.closed}${isToday ? ` (${text.today})` : ''}`;
+      }
+    };
+    if (days) {
+      renderNow();
+      liveTimer = setInterval(renderNow, 15000);
+    }
     scheduleHide();
   }
 
