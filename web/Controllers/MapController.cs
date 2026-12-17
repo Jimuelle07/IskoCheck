@@ -17,7 +17,7 @@ public class MapController(
     TimeProvider time,
     DeviceHasher deviceHasher) : Controller
 {
-    //logs one MapViewed event per page load
+    // Log one MapViewed event per page load.
     [HttpGet]
     public async Task<IActionResult> Index([FromQuery(Name = "office")] int? officeId)
     {

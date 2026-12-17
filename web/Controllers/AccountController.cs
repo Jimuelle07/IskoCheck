@@ -88,7 +88,7 @@ public class AccountController : Controller
             return View(model);
         }
 
-        // A deactivated user must not keep acting with an old cookie (FR-003).
+        // Sign out deactivated users so an old cookie cannot keep them acting.
         var user = await _userManager.GetUserAsync(User);
         if (user is null || !user.IsActive)
         {

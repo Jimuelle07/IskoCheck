@@ -40,8 +40,8 @@ public static class DbSeeder
             await db.SaveChangesAsync();
         }
 
-        // Coordinates are UNVERIFIED until checked on campus (#59); an admin corrects them with the
-        // pin tool (FR-019). Registrar: Main Building South Wing, ground floor (pup.edu.ph registrar
+        // Coordinates are unverified until checked on campus (#59); an admin corrects them with the
+        // pin tool. Registrar: Main Building South Wing, ground floor (pup.edu.ph registrar
         // contact page), at the wing's OpenStreetMap centroid (relation 6752506). Cashier: no source
         // gives its location yet (data/pup-main-offices.json), so its value is still a placeholder.
         if (env.IsDevelopment() && !await db.Offices.AnyAsync())

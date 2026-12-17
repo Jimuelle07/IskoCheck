@@ -189,8 +189,16 @@ builder.Services.ConfigureApplicationCookie(options =>
         await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
     };
     // The Vercel rewrite forwards with the Render host; relative redirects keep users on the public host.
-    options.Events.OnRedirectToLogin = ctx => { ctx.Response.Redirect(RelativeUri(ctx.RedirectUri)); return Task.CompletedTask; };
-    options.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.Redirect(RelativeUri(ctx.RedirectUri)); return Task.CompletedTask; };
+    options.Events.OnRedirectToLogin = ctx =>
+    {
+        ctx.Response.Redirect(RelativeUri(ctx.RedirectUri));
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = ctx =>
+    {
+        ctx.Response.Redirect(RelativeUri(ctx.RedirectUri));
+        return Task.CompletedTask;
+    };
 });
 
 builder.Services.AddRateLimiter(options =>
@@ -198,7 +206,7 @@ builder.Services.AddRateLimiter(options =>
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     // ic_did is always set by DeviceIdMiddleware before this policy runs. The shared
     // fallback label is deliberate: it fails closed and must never be replaced with the
-    // client IP (D8: privacy, and campus NAT would block innocent students).
+    // client IP, which is unsafe for privacy and could block innocent students sharing campus NAT.
     options.AddPolicy("public-post", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: context.Items["ic_did"] as string ?? "temporary-shared-partition",

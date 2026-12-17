@@ -6,29 +6,23 @@ using System.Xml;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
 
-/// <summary>One neutral item from an official source, ready for <see cref="SuspensionClassifier"/>.</summary>
 public sealed record SuspensionFeedItem(string Title, string Link, DateTime PublishedAtUtc);
 
-/// <summary>A source response that could not be turned into items (empty, malformed, or no usable items).</summary>
 public sealed class SuspensionSourceException(
     string sourceName, string message, Exception? inner = null, System.Net.HttpStatusCode? statusCode = null)
     : Exception($"Suspension source '{sourceName}': {message}", inner)
 {
     public string SourceName { get; } = sourceName;
 
-    /// <summary>The HTTP status when the source answered with an error; null for parse failures.</summary>
+    // The HTTP status when a source answers with an error; null for parse failures.
     public System.Net.HttpStatusCode? StatusCode { get; } = statusCode;
 }
 
-/// <summary>
-/// Turns a raw source response into <see cref="SuspensionFeedItem"/>s. The parser is chosen by the
-/// configured <see cref="SourceFormat"/>, never by the response content type (the PUP feed is RSS
-/// served as text/html with a UTF-8 BOM). It never decides whether an item is a suspension, never
-/// renders HTML and never runs script from a response.
-/// </summary>
+// Parse the configured format, not the response content type; the PUP RSS feed is served as text/html with a BOM.
+// This parser does not classify items, render HTML, or run scripts from a response.
 public static class SuspensionSourceParser
 {
-    /// <summary>Manila is UTC+8 with no DST (D7); used for HTML dates that carry no offset.</summary>
+    // HTML dates without an offset are interpreted as Manila time (UTC+8).
     private static readonly TimeSpan ManilaOffset = TimeSpan.FromHours(8);
 
     public static IReadOnlyList<SuspensionFeedItem> Parse(SuspensionSourceEntry source, byte[] body)

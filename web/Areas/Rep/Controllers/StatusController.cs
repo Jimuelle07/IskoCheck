@@ -38,8 +38,7 @@ public class StatusController : Controller
     {
         var user = await _userManager.GetUserAsync(User);
 
-        // An inactive rep is refused on the very next request (D4), even
-        // if their login cookie is still valid.
+        // An inactive rep is refused on the next request, even if their login cookie is still valid.
         if (user is null || !user.IsActive)
         {
             return Forbid();
@@ -104,7 +103,7 @@ public class StatusController : Controller
 
         var user = await _userManager.GetUserAsync(User);
 
-        // Re-check role and IsActive on every post (D4); the cookie alone is not trusted.
+        // A valid cookie is not enough; check the role and active flag on every post.
         if (user is null || !User.IsInRole(Roles.OfficeRep) || !user.IsActive)
         {
             return Forbid();
