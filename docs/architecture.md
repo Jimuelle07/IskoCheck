@@ -129,7 +129,7 @@ The references are the [EF Core MVC product catalog lab](guides/ef-core-mvc-sql-
 5. `UseHttpsRedirection`.
 6. Brotli/Gzip response compression, excluding `/hubs/status`; HTML compression is acceptable because antiforgery request tokens are re-randomized per response.
 7. `UseStaticFiles` for `wwwroot` — versioned assets cache immutably for one year; unversioned assets cache for one week.
-8. `TagalogUrls.Rewrite`: `/tl`, `/tl/Map`, `/tl/Privacy`, `/tl/Office/{id}` and `/tl/Window/{id}` drop the prefix, render in Tagalog with their own canonical URL and `hreflang` links, and set the culture cookie so live fragments and later pages stay in Tagalog. Any other `/tl` path is a 404.
+8. `TagalogUrls.Rewrite`: `/tl` (or `/tl/`), `/tl/Map`, `/tl/Privacy`, `/tl/Office/{id}` and `/tl/Window/{id}` drop the prefix, render in Tagalog with their own canonical URL and `hreflang` links, and set the culture cookie so live fragments and later pages stay in Tagalog. Any other `/tl` path is a 404.
 9. `UseRequestLocalization`: a `/tl` URL first, then the culture cookie, then `Accept-Language`; UI cultures are `en` (default) and `fil`.
 10. `UseRouting`.
 11. Conditional-GET middleware scoped to `/Board/Cards` and `/Board/Office/{id}`, then `UseOutputCache`. On a conditional cache miss, the middleware lets output caching store the full response before converting a matching ETag to 304; cache hits handle validators directly.
