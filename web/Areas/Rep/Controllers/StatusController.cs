@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
@@ -20,17 +21,20 @@ public class StatusController : Controller
     private readonly AppDbContext _db;
     private readonly StatusPostingService _posting;
     private readonly ClockService _clock;
+    private readonly IStringLocalizer<StatusController> _localizer;
 
     public StatusController(
         UserManager<ApplicationUser> userManager,
         AppDbContext db,
         StatusPostingService posting,
-        ClockService clock)
+        ClockService clock,
+        IStringLocalizer<StatusController> localizer)
     {
         _userManager = userManager;
         _db = db;
         _posting = posting;
         _clock = clock;
+        _localizer = localizer;
     }
 
     [HttpGet("")]
@@ -82,8 +86,8 @@ public class StatusController : Controller
                 Note = post?.Note,
                 CutoffReached = post?.CutoffReached ?? false,
                 CurrentStatusText = post is null
-                    ? "No post yet today"
-                    : $"Current: {post.State} · posted {_clock.ToManila(post.PostedAtUtc).ToString("h:mm tt", CultureInfo.InvariantCulture)}"
+                    ? _localizer["No post yet today"].Value
+                    : _localizer["Current: {0} · posted {1}", _localizer[post.State.ToString()].Value, _clock.ToManila(post.PostedAtUtc).ToString("h:mm tt", CultureInfo.InvariantCulture)].Value
             };
         }
 
@@ -97,7 +101,7 @@ public class StatusController : Controller
     {
         if (!ModelState.IsValid)
         {
-            TempData["StatusError"] = "Your post was not saved. Choose Open, Limited or Closed and keep the note to 140 characters.";
+            TempData["StatusError"] = _localizer["Your post was not saved. Choose Open, Limited or Closed and keep the note to 140 characters."].Value;
             return RedirectToAction(nameof(Index));
         }
 
@@ -131,7 +135,7 @@ public class StatusController : Controller
             window.RoleLabel,
             HttpContext.RequestAborted);
 
-        TempData["StatusMessage"] = $"Status posted for {window.Name}.";
+        TempData["StatusMessage"] = _localizer["Status posted for {0}.", window.Name].Value;
         return RedirectToAction(nameof(Index));
     }
 }

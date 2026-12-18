@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Models;
@@ -18,11 +19,13 @@ public class SettingsController : Controller
 
     private readonly AppDbContext _db;
     private readonly BroadcastCoalescer _broadcast;
+    private readonly IStringLocalizer<SettingsController> _localizer;
 
-    public SettingsController(AppDbContext db, BroadcastCoalescer broadcast)
+    public SettingsController(AppDbContext db, BroadcastCoalescer broadcast, IStringLocalizer<SettingsController> localizer)
     {
         _db = db;
         _broadcast = broadcast;
+        _localizer = localizer;
     }
 
     [HttpGet]
@@ -61,7 +64,7 @@ public class SettingsController : Controller
         await _db.SaveChangesAsync();
         await _broadcast.BoardChangedAsync();
 
-        TempData["StatusMessage"] = SavedMessage;
+        TempData["StatusMessage"] = _localizer[SavedMessage].Value;
         return RedirectToAction(nameof(Index));
     }
 }

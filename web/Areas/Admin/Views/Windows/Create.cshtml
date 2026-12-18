@@ -1,13 +1,13 @@
 @model WindowFormViewModel
 @{
-    ViewData["Title"] = "Create window";
+    ViewData["Title"] = L["Create window"];
 }
 
 <header class="admin-head">
     <div class="admin-head-text">
-        <p class="kicker">Admin · Windows</p>
-        <h1 class="admin-title">Create window</h1>
-        <p class="admin-lead">Add a service window to an office.</p>
+        <p class="kicker">@L["Admin · Windows"]</p>
+        <h1 class="admin-title">@L["Create window"]</h1>
+        <p class="admin-lead">@L["Add a service window to an office."]</p>
     </div>
 </header>
 
@@ -19,11 +19,11 @@
                 <div class="admin-form-actions">
                     <button type="submit" class="btn btn-brand">
                         <partial name="_Icon" model='"plus"' />
-                        Create window
+                        @L["Create window"]
                     </button>
                     <a class="btn btn-outline-brand" asp-action="Index">
                         <partial name="_Icon" model='"arrow-left"' />
-                        Back to windows
+                        @L["Back to windows"]
                     </a>
                 </div>
             </form>

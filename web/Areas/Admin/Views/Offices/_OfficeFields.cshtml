@@ -1,4 +1,8 @@
 @model OfficeFormViewModel
+@{
+    // Same option values as Html.GetEnumSelectList ("0", "1", …), with localized labels.
+    var kindItems = Enum.GetValues<OfficeKind>().Select(k => new SelectListItem(L[k.ToString()].Value, k.ToString("d")));
+}
 
 <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 
@@ -11,8 +15,8 @@
 
 <div class="col-12 col-sm-6">
     <label asp-for="Kind" class="form-label"></label>
-    <select asp-for="Kind" asp-items="Html.GetEnumSelectList<OfficeKind>()" class="form-select">
-        <option value="">Choose a kind</option>
+    <select asp-for="Kind" asp-items="kindItems" class="form-select">
+        <option value="">@L["Choose a kind"]</option>
     </select>
     <span asp-validation-for="Kind" class="text-danger"></span>
 </div>
@@ -26,14 +30,14 @@
 <div class="col-12 col-sm-6">
     <label asp-for="Hours" class="form-label"></label>
     <input asp-for="Hours" class="form-control" autocomplete="off" />
-    <div class="form-text">Leave empty to use the default hours from Settings.</div>
+    <div class="form-text">@L["Leave empty to use the default hours from Settings."]</div>
     <span asp-validation-for="Hours" class="text-danger"></span>
 </div>
 
 <div class="col-12 col-sm-6">
     <label asp-for="ContactNumber" class="form-label"></label>
     <input asp-for="ContactNumber" type="tel" class="form-control" autocomplete="off" />
-    <div class="form-text">An office line such as "(02) 5335-1787 · Local 6287". Leave empty if none.</div>
+    <div class="form-text">@L["An office line such as \"(02) 5335-1787 · Local 6287\". Leave empty if none."]</div>
     <span asp-validation-for="ContactNumber" class="text-danger"></span>
 </div>
 
@@ -48,13 +52,13 @@
         <span asp-validation-for="Longitude" class="text-danger"></span>
     </div>
 <div class="col-12">
-    <div class="form-text">Leave the location empty if unknown; set it later with the Pin tool. Coordinates use decimal degrees.</div>
+    <div class="form-text">@L["Leave the location empty if unknown; set it later with the Pin tool. Coordinates use decimal degrees."]</div>
 </div>
 
 <div class="col-12 col-sm-6">
     <label asp-for="SortOrder" class="form-label"></label>
     <input asp-for="SortOrder" type="number" min="0" class="form-control" />
-    <div class="form-text">Lower numbers appear first on the board.</div>
+    <div class="form-text">@L["Lower numbers appear first on the board."]</div>
     <span asp-validation-for="SortOrder" class="text-danger"></span>
 </div>
 </div>

@@ -6,7 +6,7 @@
 <div class="col-12">
     <label asp-for="OfficeId" class="form-label"></label>
     <select asp-for="OfficeId" asp-items="Model.Offices" class="form-select">
-        <option value="">-- Select office --</option>
+        <option value="">@L["-- Select office --"]</option>
     </select>
     <span asp-validation-for="OfficeId" class="text-danger"></span>
 </div>
@@ -15,14 +15,14 @@
     <label asp-for="Name" class="form-label"></label>
     <input asp-for="Name" class="form-control" autocomplete="off" />
     <span asp-validation-for="Name" class="text-danger"></span>
-    <div class="form-text">Required. Maximum 120 characters.</div>
+    <div class="form-text">@L["Required. Maximum 120 characters."]</div>
 </div>
 
 <div class="col-12">
     <label asp-for="Description" class="form-label"></label>
     <input asp-for="Description" class="form-control" />
     <span asp-validation-for="Description" class="text-danger"></span>
-    <div class="form-text">Optional description of the window.</div>
+    <div class="form-text">@L["Optional description of the window."]</div>
 </div>
 
 <div class="col-12">
@@ -30,7 +30,7 @@
     <input asp-for="RoleLabel" class="form-control" />
     <span asp-validation-for="RoleLabel" class="text-danger"></span>
     <div class="form-text">
-        Shown publicly as “Official office · {your label}”. Describe the role, never a person — for example Registrar window rep.
+        @L["Shown publicly as “Official office · {{your label}}”. Describe the role, never a person — for example Registrar window rep."]
     </div>
 </div>
 
@@ -44,7 +44,7 @@
 <div class="form-check">
     <input asp-for="IsActive" class="form-check-input" id="isActive" />
     <label class="form-check-label d-flex align-items-center py-2" for="isActive">
-        Active
+        @L["Active"]
     </label>
 </div>
 </div>

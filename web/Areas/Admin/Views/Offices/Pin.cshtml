@@ -2,15 +2,15 @@
 @using IskoCheck.Web.Services
 @model OfficePinViewModel
 @{
-    ViewData["Title"] = "Place pin";
+    ViewData["Title"] = L["Place pin"];
 }
 
 <link rel="stylesheet" href="~/lib/leaflet/dist/leaflet.css" asp-append-version="true" />
 
 <header class="admin-head">
     <div class="admin-head-text">
-        <p class="kicker">Admin · Offices</p>
-        <h1 class="admin-title">Place pin</h1>
+        <p class="kicker">@L["Admin · Offices"]</p>
+        <h1 class="admin-title">@L["Place pin"]</h1>
         <p class="admin-lead">@Model.OfficeName</p>
     </div>
 </header>
@@ -18,8 +18,12 @@
 <div class="row">
     <div class="col-12 col-lg-10 col-xl-8">
         <div class="admin-panel">
-            <p id="pin-instructions">Drag the marker or edit the coordinates, then save the pin. Offices without a pin start at the campus centre; confirm the office's location before saving.</p>
-            <div id="admin-pin-map" class="mb-3" aria-label="Office pin map" aria-describedby="pin-instructions"
+            <p id="pin-instructions">@L["Drag the marker or edit the coordinates, then save the pin. Offices without a pin start at the campus centre; confirm the office's location before saving."]</p>
+            <div id="admin-pin-map" class="mb-3" aria-label="@L["Office pin map"]" aria-describedby="pin-instructions"
+                 data-marker-title="@L["Office pin"]"
+                 data-zoom-in-title="@L["Zoom in"]"
+                 data-zoom-out-title="@L["Zoom out"]"
+                 data-attribution="@L["OpenStreetMap contributors"]"
                  data-bounds="@FormattableString.Invariant($"{CampusBounds.South},{CampusBounds.West},{CampusBounds.North},{CampusBounds.East}")"
                  data-lat="@Model.Latitude.ToString(CultureInfo.InvariantCulture)"
                  data-lng="@Model.Longitude.ToString(CultureInfo.InvariantCulture)"></div>
@@ -39,11 +43,11 @@
                 <div class="admin-form-actions">
                     <button type="submit" class="btn btn-brand">
                         <partial name="_Icon" model='"check"' />
-                        Save
+                        @L["Save"]
                     </button>
                     <a class="btn btn-outline-brand" asp-action="Index">
                         <partial name="_Icon" model='"arrow-left"' />
-                        Back to offices
+                        @L["Back to offices"]
                     </a>
                 </div>
             </form>

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Models;
@@ -19,19 +20,22 @@ public class WindowsController : Controller
     private readonly AppDbContext _db;
     private readonly WindowStatusLoader _statuses;
     private readonly BroadcastCoalescer _broadcast;
+    private readonly IStringLocalizer<WindowsController> _localizer;
 
-    public WindowsController(AppDbContext db, WindowStatusLoader statuses, BroadcastCoalescer broadcast)
+    public WindowsController(AppDbContext db, WindowStatusLoader statuses, BroadcastCoalescer broadcast,
+        IStringLocalizer<WindowsController> localizer)
     {
         _db = db;
         _statuses = statuses;
         _broadcast = broadcast;
+        _localizer = localizer;
     }
 
     [HttpGet]
     public async Task<IActionResult> Index(int? officeId)
     {
         var officeOptions = await LoadOfficeOptionsAsync();
-        officeOptions.Insert(0, new SelectListItem { Value = string.Empty, Text = "All offices" });
+        officeOptions.Insert(0, new SelectListItem { Value = string.Empty, Text = _localizer["All offices"].Value });
 
         var windows = await LoadWindowsAsync(officeId);
 
@@ -100,7 +104,7 @@ public class WindowsController : Controller
 
         if (await NameTakenAsync(model.Name, model.OfficeId, exceptId: 0))
         {
-            ModelState.AddModelError(nameof(model.Name), DuplicateNameMessage);
+            ModelState.AddModelError(nameof(model.Name), _localizer[DuplicateNameMessage].Value);
             return View(model);
         }
 
@@ -149,7 +153,7 @@ public class WindowsController : Controller
 
         if (await NameTakenAsync(model.Name, model.OfficeId, exceptId: id))
         {
-            ModelState.AddModelError(nameof(model.Name), DuplicateNameMessage);
+            ModelState.AddModelError(nameof(model.Name), _localizer[DuplicateNameMessage].Value);
             model.Offices = await LoadOfficeOptionsAsync();
             return View(model);
         }
@@ -209,7 +213,7 @@ public class WindowsController : Controller
         }
         catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
         {
-            ModelState.AddModelError(nameof(WindowFormViewModel.Name), DuplicateNameMessage);
+            ModelState.AddModelError(nameof(WindowFormViewModel.Name), _localizer[DuplicateNameMessage].Value);
             return false;
         }
     }

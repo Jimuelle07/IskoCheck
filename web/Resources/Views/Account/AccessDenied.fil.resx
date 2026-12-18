@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Access denied"><value>Walang pahintulot</value></data>
+  <data name="Your account does not have permission to open that page."><value>Walang pahintulot ang account mo na buksan ang page na iyon.</value></data>
+  <data name="If you think this is a mistake, ask an IskoCheck admin to check your role."><value>Kung sa tingin mo ay mali ito, hilingin sa isang admin ng IskoCheck na tingnan ang role mo.</value></data>
+  <data name="Back to the home page"><value>Bumalik sa home page</value></data>
+</root>

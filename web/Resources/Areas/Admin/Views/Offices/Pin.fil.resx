@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Place pin" xml:space="preserve"><value>Ilagay ang pin</value></data>
+  <data name="Admin · Offices" xml:space="preserve"><value>Admin · Mga opisina</value></data>
+  <data name="Drag the marker or edit the coordinates, then save the pin. Offices without a pin start at the campus centre; confirm the office's location before saving." xml:space="preserve"><value>I-drag ang marker o i-edit ang coordinates, saka i-save ang pin. Nagsisimula sa gitna ng campus ang mga opisinang wala pang pin; tiyakin muna ang lokasyon ng opisina bago mag-save.</value></data>
+  <data name="Office pin map" xml:space="preserve"><value>Mapa ng pin ng opisina</value></data>
+  <data name="Office pin" xml:space="preserve"><value>Pin ng opisina</value></data>
+  <data name="Zoom in" xml:space="preserve"><value>Mag-zoom in</value></data>
+  <data name="Zoom out" xml:space="preserve"><value>Mag-zoom out</value></data>
+  <data name="OpenStreetMap contributors" xml:space="preserve"><value>mga contributor ng OpenStreetMap</value></data>
+  <data name="Save" xml:space="preserve"><value>I-save</value></data>
+  <data name="Back to offices" xml:space="preserve"><value>Bumalik sa mga opisina</value></data>
+</root>

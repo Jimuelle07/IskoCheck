@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Edit window" xml:space="preserve"><value>I-edit ang window</value></data>
+  <data name="Admin · Windows" xml:space="preserve"><value>Admin · Mga window</value></data>
+  <data name="Update this service window’s details and board settings." xml:space="preserve"><value>I-update ang mga detalye at board setting ng service window na ito.</value></data>
+  <data name="Save changes" xml:space="preserve"><value>I-save ang mga pagbabago</value></data>
+  <data name="Back to windows" xml:space="preserve"><value>Bumalik sa mga window</value></data>
+</root>

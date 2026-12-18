@@ -1,6 +1,6 @@
 # Testing
 
-IskoCheck has **272 automated tests**: unit tests for time and rule logic, and integration tests over the real HTTP pipeline and a real PostgreSQL database. Manual checks cover layout, privacy wording and live browser behaviour. The named requirement checks below map to [FSD v0.2 (approved)](idea/IskoCheck_FSD_v0.2.pdf); the full suite also covers regression cases.
+IskoCheck has **364 automated tests**: unit tests for time and rule logic, and integration tests over the real HTTP pipeline and a real PostgreSQL database. Manual checks cover layout, privacy wording and live browser behaviour. The named requirement checks below map to [FSD v0.2 (approved)](idea/IskoCheck_FSD_v0.2.pdf); the full suite also covers regression cases.
 
 ## Test levels
 
@@ -42,7 +42,7 @@ The web project exposes its entry point to the test project by ending `Program.c
 
 ## Test host configuration
 
-`IskoCheckWebApplicationFactory` builds the real app with these overrides, applied through `ConfigureAppConfiguration` and `ConfigureTestServices`:
+`IskoCheckWebApplicationFactory` builds the real app with these overrides, applied through `UseSetting` and `ConfigureServices`:
 
 |Setting|Test value|Why|
 |---|---|---|
@@ -51,17 +51,17 @@ The web project exposes its entry point to the test project by ending `Program.c
 |`Device:Salt`|`test-salt`|Deterministic `DeviceHash` values without requiring the developer secret.|
 |`Suspensions:PollMinutes`|`10`|Same as production; the hosted timer is not what the tests rely on.|
 |`TimeProvider`|a shared `FakeTimeProvider` fixed at a known UTC instant|Tests advance the clock explicitly instead of sleeping.|
-|`SuspensionPollingService`|hosted-service registration removed|No background HTTP traffic during ordinary tests. Poller tests invoke its single pass explicitly (below).|
+|`SuspensionPollingService`, `DataRetentionService`|hosted-service registrations removed|No background polling or retention work during ordinary tests. Poller and retention tests invoke their one-shot methods explicitly.|
 
-The factory runs the app in the `Testing` environment. It does not run migrations or `DbSeeder` at startup; the database fixture owns both so the lifecycle is visible in one place. Tests create their own roles, users, offices and windows through the fixture helpers; nothing depends on order between tests.
+The factory runs the app in the `Testing` environment. Startup skips migrations and `DbSeeder`; `DatabaseFixture.InitializeAsync` owns database creation, migration and role seeding. Test classes create their own users, offices and windows and do not depend on order.
 
 ## Test database lifecycle
 
-`DatabaseFixture` is created lazily once per run by the `[SetUpFixture]` class `IntegrationSetup` (`tests/Fixtures/IntegrationSetup.cs`, `IntegrationSetup.GetAsync()`). Each integration class stores it in a `db` field in `[OneTimeSetUp]`, and it is disposed in the set-up fixture's `[OneTimeTearDown]`.
+`DatabaseFixture` is created lazily once per run by the NUnit `[SetUpFixture]` class `IntegrationSetup` (`tests/Fixtures/IntegrationSetup.cs`, `IntegrationSetup.GetAsync()`). Each integration class gets it in `[OneTimeSetUp]`; `IntegrationSetup` disposes it in `[OneTimeTearDown]`.
 
 1. On first use, open the test host once and call `Database.EnsureDeletedAsync()` then `Database.MigrateAsync()`.
 2. Seed the `Admin` and `OfficeRep` roles.
-3. Expose helpers: `CreateOffice`, `CreateWindow`, `CreateUserAsync` (with role), `AssignWindowAsync`, `Advance(TimeSpan)`, `NewClient()`.
+3. Expose test-host helpers for creating clients, advancing the fake clock and evicting the board cache; individual test classes create and seed their own entities as needed.
 
 NUnit runs tests serially by default (no `[Parallelizable]`), so integration tests stay serial. Each test makes its own offices, windows and users with a unique suffix, so serial execution needs no truncation between tests. Unit tests never touch the database. The whole run is therefore reproducible from `dotnet test` with no manual database step beyond having the PostgreSQL container running.
 
@@ -75,9 +75,9 @@ Reps and admins are authenticated the way a person is: by posting the login form
 - Every subsequent POST in a test (rep status, admin create, window queue report) first GETs the page that renders that form and extracts the same hidden field. The antiforgery cookie and the auth cookie stay in the `HttpClient`'s cookie container.
 - Tests keep the default `HttpClient` redirect behaviour (`AllowAutoRedirect = false` where the status code matters) so a `403` is observable and a successful post's `302` can be asserted.
 
-This is deliberate. Forging an authentication cookie or replacing the authorization filter with a test stub would skip exactly the code FR-003 depends on: role membership, `IsActive`, the assignment check, lockout and antiforgery. Logging in through `/Account/Login` also proves the custom account views and their forms keep working after refactors. The only test-side shortcut is user creation through `UserManager` in the fixture, which uses the same hasher and stores the same rows the admin screen writes.
+This is deliberate. Forging an authentication cookie or replacing the authorization filter with a test stub would skip exactly the code FR-003 depends on: role membership, `IsActive`, the assignment check, lockout and antiforgery. Logging in through `/Account/Login` also proves the custom account views and their forms keep working after refactors. The test-side shortcut is direct entity setup through each integration test's scoped `AppDbContext` and user creation through `UserManager`; the latter uses the same hasher and stores the same rows the admin screen writes.
 
-`PostStatus_InactiveRep_Returns403` logs in while the rep is active, then sets `IsActive = false` on the user through the fixture. The login refusal is a separate expected behaviour; this test targets the rep POST guard, which must still return 403 for a session that was valid a moment ago.
+`PostStatus_InactiveRep_IsSignedOut` logs in while the rep is active, then sets `IsActive = false` on the user through the fixture. When the rep posts status, the response signs out the inactive rep and redirects to login; `GET /Rep` is also refused.
 
 ## Unit test conventions
 
@@ -153,15 +153,15 @@ Every test below is the canonical name used in the [features](features.md) trace
 |`PostStatus_AssignedRep_AppearsOnBoard`|Integration|FR-001|Given a verified rep assigned to a window and no post today. When one POST to `/Rep/Status/Post` sends `State=Open`. Then one `OfficeStatus` row records `Open`, today's service date, UTC post time and rep id; the office fragment shows the state and role label without exposing the rep id.|
 |`PostStatus_NoteAndCutoff_ShownOnBoard`|Integration|FR-002|Given the same rep. When posting `Open` with a note and `CutoffReached=true`. Then the office fragment and window details contain the note and `Queue cut-off reached` badge.|
 |`PostStatus_UnassignedWindow_Returns403AndSavesNothing`|Integration|FR-003|Given a rep assigned to window A only. When POSTing `State=Open` for window B. Then the response is 403, `OfficeStatus` count is unchanged, and `/Rep` does not list window B.|
-|`PostStatus_InactiveRep_Returns403`|Integration|FR-003|Given a rep logged in while active, then deactivated through the fixture. When POSTing a valid status. Then 403, no `OfficeStatus` row, and `GET /Rep` is also refused.|
+|`PostStatus_InactiveRep_IsSignedOut`|Integration|FR-003|Given a rep logged in while active, then deactivated through the fixture. When POSTing a valid status. Then the inactive rep is signed out and redirected to login, no `OfficeStatus` row is saved, and `GET /Rep` is also refused.|
 |`Board_Anonymous_ShowsAllActiveWindows`|Integration|FR-004|Given active and inactive offices/windows. When an anonymous client GETs `/`. Then active window names are searchable in office-header metadata, inactive items are absent and no login is required; window cards load separately on expansion.|
 |`Board_EveryEntryHasSourceAndAge`|Integration|FR-005|Given fresh, stale, no-post and student-report cases. When GETting `/Board/Office/{id}`. Then cards show the appropriate source, age or no-post label; an active suspension overrides cards and its sourced banner precedes office headers on `/`.|
 |`Board_ActiveSuspension_ShowsBannerAboveCards`|Integration|FR-008|Given an active suspension and fresh Open posts. When rendering board headers and office fragments. Then the sourced suspension banner precedes office headers and window cards never show Open or Limited.|
 |`Suspensions_NoEditOrDeleteRoutes`|Integration|FR-008|Given an ingested suspension and an admin session. When requesting `/Admin/Suspensions/Edit/{id}` and `/Admin/Suspensions/Delete/{id}` by GET and POST. Then each is 404 or 405, the row is unchanged, and the suspensions index contains no edit or delete links.|
 |`QueueReport_Submitted_ShowsOnWindowWithAge`|Integration|FR-009|Given an anonymous client on `/Window/{id}`. When POSTing `Level=Long` with the form token. Then one `QueueReport` exists with today's service date and a 64-character `DeviceHash`; the refreshed page shows `Student-reported`, `Long`, `just now` and `1 report today`.|
-|`QueueReport_FirstReportAnonymous_RepeatRequiresSignIn`|Integration|FR-009|Given a device with no report today. When it submits its first report anonymously, then attempts any further report that service day. Then the first saves and the later anonymous submission is refused with `You already reported today. Sign in with Google to report again.`|
-|`QueueReport_SignedInSameWindowWithinFiveMinutes_Rejected`|Integration|FR-009|Given a signed-in student account that reported a window at 09:00. When the same account reports that window again before five minutes have elapsed. Then the second report is refused, the row count is unchanged, and the message is `You reported this window in the last 5 minutes.`|
-|`QueueReport_TurnstileFailure_Rejected`|Integration|FR-009|Given a queue report with a missing, rejected or failed Turnstile verification. When submitted. Then the report is refused, no row is saved, and the message is `Please complete the human check and try again.`|
+|`QueueReport_SecondReportSameDay_RequiresSignIn`|Integration|FR-009|Given a device with no report today. When it submits its first report anonymously, then attempts another report that service day on a different window. Then the first saves and the later anonymous submission is refused with `You already reported today. Sign in with Google to report again.`|
+|`SignedIn_SameWindowWithin5Min_Rejected`|Integration|FR-009|Given a signed-in student who reported a window at 09:00. When the same account reports that window again four minutes later. Then the second report is refused, only the first row exists, and the message is `You reported this window in the last 5 minutes.`|
+|`QueueReport_FailedHumanCheck_SavesNothing`|Integration|FR-009|Given a queue report with a failed Turnstile verification. When submitted. Then the report is refused, no row is saved, and the page says `Your report was not sent. Reload the page and try again.`|
 |`QueueReport_NoLevelChosen_ShowsHintAndSavesNothing`|Integration|FR-009|Given a report form with no queue level chosen. When submitted. Then no report is saved, the redirect returns to `#report`, and that card shows `Choose how long the queue is, then submit.`|
 |`Confirmation_Stored_AgainstWindowAndServiceDay`|Integration|FR-011|Given an anonymous client. When POSTing `Matched=true` to `/Window/{id}/Confirmation`. Then one `Confirmation` row exists for that window and today's `ServiceDate` with the device hash.|
 |`Confirmation_SecondSameDay_Rejected`|Integration|FR-011|Given one confirmation today. When the same device posts again. Then the count stays one and TempData says `You already confirmed this window today.`; a second client (new device) succeeds, and the first device succeeds again after the clock advances to the next service day.|

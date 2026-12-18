@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.Extensions.Localization;
 using IskoCheck.Web.Services;
 
 namespace IskoCheck.Web.ViewModels.Admin;
@@ -25,6 +26,11 @@ public class OfficePinViewModel : IValidatableObject
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (!CampusBounds.Contains(Latitude, Longitude))
-            yield return new ValidationResult("Pick a location inside the PUP Main Campus.", [nameof(Latitude)]);
+        {
+            // MVC supplies request services; a bare ValidationContext falls back to English.
+            var localizer = validationContext.GetService(typeof(IStringLocalizer<OfficePinViewModel>)) as IStringLocalizer;
+            const string message = "Pick a location inside the PUP Main Campus.";
+            yield return new ValidationResult(localizer?[message].Value ?? message, [nameof(Latitude)]);
+        }
     }
 }

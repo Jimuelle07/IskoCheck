@@ -1,19 +1,19 @@
 @model List<Office>
 @{
-    ViewData["Title"] = "Offices";
+    ViewData["Title"] = L["Offices"];
     var windowCounts = (Dictionary<int, int>)ViewData["WindowCounts"]!;
 }
 
 <header class="admin-head">
     <div class="admin-head-text">
-        <p class="kicker">Admin · Offices</p>
-        <h1 class="admin-title">Offices</h1>
-        <p class="admin-lead">Manage campus offices, their public status, and map locations.</p>
+        <p class="kicker">@L["Admin · Offices"]</p>
+        <h1 class="admin-title">@L["Offices"]</h1>
+        <p class="admin-lead">@L["Manage campus offices, their public status, and map locations."]</p>
     </div>
     <div class="admin-head-actions">
         <a class="btn btn-brand" asp-action="Create">
         <partial name="_Icon" model='"plus"' />
-        Create office
+        @L["Create office"]
         </a>
     </div>
 </header>
@@ -23,44 +23,52 @@
     <div class="alert alert-success" role="status">@msg</div>
 }
 
+@if (Model.Count != 0)
+{
+    <section class="admin-panel mb-3">
+        <label for="office-search" class="form-label">@L["Search offices"]</label>
+        <input id="office-search" type="search" class="form-control" placeholder="@L["Office name, kind or building"]" autocomplete="off" />
+    </section>
+}
+
 <div class="admin-panel admin-panel-flush">
 <div class="table-responsive">
     <table class="table table-hover align-middle mb-0 table-stack">
         <thead>
             <tr>
-                <th scope="col">Office</th>
-                <th scope="col">Order</th>
-                <th scope="col">Status</th>
-                <th scope="col">Actions</th>
+                <th scope="col">@L["Office"]</th>
+                <th scope="col">@L["Order"]</th>
+                <th scope="col">@L["Status"]</th>
+                <th scope="col">@L["Actions"]</th>
             </tr>
         </thead>
         <tbody>
             @if (Model.Count == 0)
             {
                 <tr>
-                    <td colspan="4"><p class="admin-empty">No offices yet.</p></td>
+                    <td colspan="4"><p class="admin-empty">@L["No offices yet."]</p></td>
                 </tr>
             }
             @foreach (var o in Model)
             {
-                <tr>
+                <tr data-office-search="@o.Name @L[o.Kind.ToString()] @o.Kind @o.Building">
                     <td data-label="">
                         <div class="text-break">@o.Name</div>
-                        <div class="small text-body-secondary">@o.Kind · @(o.Building ?? "Location not yet confirmed")</div>
+                        <div class="small text-body-secondary">@L[o.Kind.ToString()] · @(o.Building ?? L["Location not yet confirmed"].Value)</div>
                         @if (o.Latitude is null || o.Longitude is null)
                         {
-                            <span class="admin-tag">Not on map</span>
+                            <span class="admin-tag">@L["Not on map"]</span>
                         }
                     </td>
-                    <td data-label="Order">@o.SortOrder</td>
-                    <td data-label="Status">
+                    <td data-label="@L["Order"]">@o.SortOrder</td>
+                    <td data-label="@L["Status"]">
                         @if (o.IsActive)
                         {
-                            <span class="admin-tag admin-tag-good">Active</span>
+                            <span class="admin-tag admin-tag-good">@L["Active"]</span>
                         }
                         else
                         {
-                            <span class="admin-tag admin-tag-off">Inactive</span>
+                            <span class="admin-tag admin-tag-off">@L["Inactive"]</span>
                         }
                     </td>
                     <td data-label="">
@@ -68,22 +76,22 @@
                             <div class="admin-action-group">
                                 <a class="btn btn-sm btn-outline-brand admin-action" asp-controller="Status" asp-action="Office" asp-route-officeId="@o.Id">
                                     <partial name="_Icon" model='"pencil"' />
-                                    Update status
+                                    @L["Update status"]
                                 </a>
                                 <a class="btn btn-sm btn-outline-brand admin-action" asp-action="Edit" asp-route-id="@o.Id">
                                     <partial name="_Icon" model='"settings"' />
-                                    Edit
+                                    @L["Edit"]
                                 </a>
                                 <a class="btn btn-sm btn-outline-brand admin-action" asp-action="Pin" asp-route-id="@o.Id">
                                     <partial name="_Icon" model='"map-pin"' />
-                                    Pin
+                                    @L["Pin"]
                                 </a>
                                 @if (!o.IsActive)
                                 {
                                     <form method="post" asp-action="Reactivate" asp-route-id="@o.Id">
                                         <button type="submit" class="btn btn-sm btn-outline-brand admin-action">
                                             <partial name="_Icon" model='"power"' />
-                                            Reactivate
+                                            @L["Reactivate"]
                                         </button>
                                     </form>
                                 }
@@ -91,17 +99,19 @@
                             <div class="admin-action-group admin-action-group--destructive">
                                 @if (o.IsActive)
                                 {
-                                    <form method="post" asp-action="Deactivate" asp-route-id="@o.Id" data-confirm="Deactivate @o.Name? Its windows disappear from the public board.">
+                                    <form method="post" asp-action="Deactivate" asp-route-id="@o.Id" data-confirm="@L["Deactivate {0}? Its windows disappear from the public board.", o.Name]">
                                         <button type="submit" class="btn btn-sm btn-outline-danger admin-action">
                                             <partial name="_Icon" model='"power"' />
-                                            Deactivate
+                                            @L["Deactivate"]
                                         </button>
                                     </form>
                                 }
-                                <form method="post" asp-action="Delete" asp-route-id="@o.Id" data-confirm="Delete @o.Name permanently? Its @(windowCounts[o.Id]) @(windowCounts[o.Id] == 1 ? "window" : "windows") and their status history are removed. This cannot be undone.">
+                                <form method="post" asp-action="Delete" asp-route-id="@o.Id" data-confirm="@(windowCounts[o.Id] == 1
+                                    ? L["Delete {0} permanently? Its {1} window and their status history are removed. This cannot be undone.", o.Name, windowCounts[o.Id]]
+                                    : L["Delete {0} permanently? Its {1} windows and their status history are removed. This cannot be undone.", o.Name, windowCounts[o.Id]])">
                                     <button type="submit" class="btn btn-sm btn-outline-danger admin-action">
                                         <partial name="_Icon" model='"trash"' />
-                                        Delete
+                                        @L["Delete"]
                                     </button>
                                 </form>
                             </div>
@@ -114,3 +124,11 @@
     </table>
 </div>
 </div>
+@if (Model.Count != 0)
+{
+    <p id="office-empty" class="text-body-secondary mt-3" role="status" hidden>@L["No matching offices."]</p>
+}
+
+@section Scripts {
+    <script src="~/js/admin-office-search.js" asp-append-version="true" defer></script>
+}

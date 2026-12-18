@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Edit office" xml:space="preserve"><value>I-edit ang opisina</value></data>
+  <data name="Admin · Offices" xml:space="preserve"><value>Admin · Mga opisina</value></data>
+  <data name="Update this office’s directory details and map coordinates." xml:space="preserve"><value>I-update ang mga detalye ng opisinang ito sa directory at ang coordinates nito sa mapa.</value></data>
+  <data name="Save changes" xml:space="preserve"><value>I-save ang mga pagbabago</value></data>
+  <data name="Back to offices" xml:space="preserve"><value>Bumalik sa mga opisina</value></data>
+</root>

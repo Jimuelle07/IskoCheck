@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Log out"><value>Mag-sign out</value></data>
+  <data name="Signed out"><value>Naka-sign out</value></data>
+  <data name="Log out?"><value>Mag-sign out?</value></data>
+  <data name="You are signed in as &lt;strong&gt;{0}&lt;/strong&gt;."><value>Naka-sign in ka bilang &lt;strong&gt;{0}&lt;/strong&gt;.</value></data>
+  <data name="Stay signed in"><value>Manatiling naka-sign in</value></data>
+  <data name="You are signed out"><value>Naka-sign out ka na</value></data>
+  <data name="Students never need to sign in. Staff can sign in again any time."><value>Hindi kailangang mag-sign in ng mga estudyante. Puwedeng mag-sign in ulit ang staff anumang oras.</value></data>
+  <data name="Go to the status board"><value>Pumunta sa status board</value></data>
+  <data name="Staff sign in"><value>Mag-sign in bilang staff</value></data>
+</root>

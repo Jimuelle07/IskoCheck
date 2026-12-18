@@ -1,20 +1,20 @@
 @model CreateRepViewModel
 @{
-    ViewData["Title"] = "Create rep";
+    ViewData["Title"] = L["Create rep"];
 }
 
 <header class="admin-head">
     <div class="admin-head-text">
-        <p class="kicker">Admin · Users</p>
-        <h1 class="admin-title">Create rep</h1>
-        <p class="admin-lead">Create a representative account and assign its service windows.</p>
+        <p class="kicker">@L["Admin · Users"]</p>
+        <h1 class="admin-title">@L["Create rep"]</h1>
+        <p class="admin-lead">@L["Create a representative account and assign its service windows."]</p>
     </div>
 </header>
 
 <div class="admin-panel">
     <form method="post" asp-action="Create" class="admin-form">
         <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
-        <h2 class="admin-panel-title">Account fields</h2>
+        <h2 class="admin-panel-title">@L["Account fields"]</h2>
         <div class="row g-3">
             <div class="col-12">
                 <label asp-for="Email" class="form-label"></label>
@@ -32,18 +32,18 @@
                 <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
             </div>
         </div>
-        <h2 class="admin-panel-title mt-4">Assigned windows</h2>
+        <h2 class="admin-panel-title mt-4">@L["Assigned windows"]</h2>
         <partial name="_WindowPicker" model="Model.AvailableWindows" />
         <span asp-validation-for="WindowIds" class="text-danger d-block mb-3"></span>
-        <p class="form-text">The rep signs in with this email and initial password, then changes it at Account → Change password.</p>
+        <p class="form-text">@L["The rep signs in with this email and initial password, then changes it at Account → Change password."]</p>
         <div class="admin-form-actions">
             <button type="submit" class="btn btn-brand">
                 <partial name="_Icon" model='"plus"' />
-                Create rep
+                @L["Create rep"]
             </button>
             <a class="btn btn-outline-brand" asp-action="Index">
                 <partial name="_Icon" model='"arrow-left"' />
-                Back to users
+                @L["Back to users"]
             </a>
         </div>
     </form>

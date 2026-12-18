@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Create window" xml:space="preserve"><value>Gumawa ng window</value></data>
+  <data name="Admin · Windows" xml:space="preserve"><value>Admin · Mga window</value></data>
+  <data name="Add a service window to an office." xml:space="preserve"><value>Magdagdag ng service window sa isang opisina.</value></data>
+  <data name="Back to windows" xml:space="preserve"><value>Bumalik sa mga window</value></data>
+</root>

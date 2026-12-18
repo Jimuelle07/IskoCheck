@@ -118,7 +118,7 @@ Times are stored in UTC (`datetime2`); the site shows them in Manila time.
 |---|---|
 | Run the tests | `dotnet test`, or **Test → Test Explorer → Run All** in Visual Studio (NUnit) |
 
-For SQL Server EF commands, pass the provider and connection string after `--`. These arguments tell the design-time host to use SQL Server and which database to target.
+For SQL Server EF commands, specify `SqlServerAppDbContext` and pass the provider and connection string after `--`. The repository-pinned `dotnet-ef` tool is version 10.0.16.
 
 ```powershell
 $conn = "Server=(localdb)\MSSQLLocalDB;Database=IskoCheck_SqlServer;Trusted_Connection=True;TrustServerCertificate=True"

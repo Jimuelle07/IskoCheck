@@ -58,7 +58,10 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 
 // Add services to the container.
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
-builder.Services.AddControllersWithViews().AddViewLocalization();
+builder.Services.AddControllersWithViews(options => options.ModelMetadataDetailsProviders.Add(new DefaultValidationMessages()))
+    .AddViewLocalization()
+    .AddDataAnnotationsLocalization(options => options.DataAnnotationLocalizerProvider = (type, factory) =>
+        new FallbackStringLocalizer(factory.Create(type), factory.Create(typeof(IskoCheck.Web.SharedResource))));
 builder.Services.AddSignalR();
 // Fragments render in the visitor's language: one cache entry per UI culture.
 builder.Services.AddOutputCache(options => options.AddPolicy(BroadcastCoalescer.BoardPolicy,

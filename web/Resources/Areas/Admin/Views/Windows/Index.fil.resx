@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Windows" xml:space="preserve"><value>Mga window</value></data>
+  <data name="Admin · Windows" xml:space="preserve"><value>Admin · Mga window</value></data>
+  <data name="Manage service windows and monitor their public board status." xml:space="preserve"><value>Pamahalaan ang mga service window at bantayan ang kanilang status sa public board.</value></data>
+  <data name="Create window" xml:space="preserve"><value>Gumawa ng window</value></data>
+  <data name="Filter" xml:space="preserve"><value>I-filter</value></data>
+  <data name="Office status" xml:space="preserve"><value>Lagay ng opisina</value></data>
+  <data name="Student queue" xml:space="preserve"><value>Pila ayon sa estudyante</value></data>
+  <data name="Not on public board" xml:space="preserve"><value>Wala sa public board</value></data>
+  <data name="Sort: {0}" xml:space="preserve"><value>Pagkakasunod: {0}</value></data>
+  <data name="Active" xml:space="preserve"><value>Aktibo</value></data>
+  <data name="Inactive" xml:space="preserve"><value>Hindi aktibo</value></data>
+  <data name="Edit" xml:space="preserve"><value>I-edit</value></data>
+  <data name="Reactivate" xml:space="preserve"><value>I-activate muli</value></data>
+  <data name="Deactivate {0}? It disappears from the public board." xml:space="preserve"><value>I-deactivate ang {0}? Mawawala ito sa public board.</value></data>
+  <data name="Deactivate" xml:space="preserve"><value>I-deactivate</value></data>
+  <data name="No windows found." xml:space="preserve"><value>Walang nahanap na window.</value></data>
+</root>

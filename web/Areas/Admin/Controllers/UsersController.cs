@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.ViewModels;
@@ -23,11 +24,13 @@ public class UsersController : Controller
 
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _db;
+    private readonly IStringLocalizer<UsersController> _localizer;
 
-    public UsersController(UserManager<ApplicationUser> userManager, AppDbContext db)
+    public UsersController(UserManager<ApplicationUser> userManager, AppDbContext db, IStringLocalizer<UsersController> localizer)
     {
         _userManager = userManager;
         _db = db;
+        _localizer = localizer;
     }
 
     [HttpGet]
@@ -95,7 +98,7 @@ public class UsersController : Controller
         model.AvailableWindows = await LoadWindowGroupsAsync(heldIds: [], selectedIds: windowIds);
         if (!AllOffered(model.AvailableWindows, windowIds))
         {
-            ModelState.AddModelError(nameof(model.WindowIds), UnavailableWindowMessage);
+            ModelState.AddModelError(nameof(model.WindowIds), _localizer[UnavailableWindowMessage].Value);
         }
 
         if (!ModelState.IsValid)
@@ -106,7 +109,7 @@ public class UsersController : Controller
         // Identity's RequireUniqueEmail defaults to false, so this check is the duplicate rule.
         if (await _userManager.FindByEmailAsync(model.Email) is not null)
         {
-            ModelState.AddModelError(nameof(model.Email), DuplicateEmailMessage);
+            ModelState.AddModelError(nameof(model.Email), _localizer[DuplicateEmailMessage].Value);
             return View(model);
         }
 
@@ -142,7 +145,7 @@ public class UsersController : Controller
         await _db.SaveChangesAsync();
 
         await tx.CommitAsync();
-        TempData["StatusMessage"] = string.Format(CreatedMessage, user.Email);
+        TempData["StatusMessage"] = _localizer[CreatedMessage, user.Email!].Value;
         return RedirectToAction(nameof(Index));
     }
 
@@ -186,7 +189,7 @@ public class UsersController : Controller
         model.AvailableWindows = await LoadWindowGroupsAsync(heldIds, windowIds);
         if (!AllOffered(model.AvailableWindows, windowIds))
         {
-            ModelState.AddModelError(nameof(model.WindowIds), UnavailableWindowMessage);
+            ModelState.AddModelError(nameof(model.WindowIds), _localizer[UnavailableWindowMessage].Value);
         }
 
         if (!ModelState.IsValid)
@@ -201,7 +204,7 @@ public class UsersController : Controller
             .Select(wid => new RepWindowAssignment { UserId = user.Id, ServiceWindowId = wid }));
         await _db.SaveChangesAsync();
 
-        TempData["StatusMessage"] = string.Format(WindowsUpdatedMessage, user.Email);
+        TempData["StatusMessage"] = _localizer[WindowsUpdatedMessage, user.Email!].Value;
         return RedirectToAction(nameof(Index));
     }
 
@@ -216,14 +219,14 @@ public class UsersController : Controller
 
         if (user.Id == _userManager.GetUserId(User))
         {
-            TempData["ErrorMessage"] = SelfDeactivateMessage;
+            TempData["ErrorMessage"] = _localizer[SelfDeactivateMessage].Value;
             return RedirectToAction(nameof(Index));
         }
 
         user.IsActive = false;
         // Saves the user and invalidates their existing sign-in cookies at the next stamp validation.
         var result = await _userManager.UpdateSecurityStampAsync(user);
-        SetResultMessage(result, DeactivatedMessage, user.Email);
+        SetResultMessage(result, _localizer[DeactivatedMessage, user.Email!].Value);
         return RedirectToAction(nameof(Index));
     }
 
@@ -238,7 +241,7 @@ public class UsersController : Controller
 
         user.IsActive = true;
         var result = await _userManager.UpdateAsync(user);
-        SetResultMessage(result, ReactivatedMessage, user.Email);
+        SetResultMessage(result, _localizer[ReactivatedMessage, user.Email!].Value);
         return RedirectToAction(nameof(Index));
     }
 
@@ -292,11 +295,11 @@ public class UsersController : Controller
         return windowIds.All(offered.Contains);
     }
 
-    private void SetResultMessage(IdentityResult result, string successFormat, string? email)
+    private void SetResultMessage(IdentityResult result, string successMessage)
     {
         if (result.Succeeded)
         {
-            TempData["StatusMessage"] = string.Format(successFormat, email);
+            TempData["StatusMessage"] = successMessage;
         }
         else
         {

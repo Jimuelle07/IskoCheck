@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="No post yet today"><value>Wala pang post ngayong araw</value></data>
+  <data name="Current: {0} · posted {1}"><value>Kasalukuyan: {0} · na-post nang {1}</value></data>
+  <data name="Open"><value>Bukas</value></data>
+  <data name="Limited"><value>Limitado</value></data>
+  <data name="Closed"><value>Sarado</value></data>
+  <data name="Your post was not saved. Choose Open, Limited or Closed and keep the note to 140 characters."><value>Hindi na-save ang post mo. Pumili ng Bukas, Limitado o Sarado at panatilihing hanggang 140 character lang ang note.</value></data>
+  <data name="Status posted for {0}."><value>Na-post ang status para sa {0}.</value></data>
+</root>

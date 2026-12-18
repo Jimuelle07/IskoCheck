@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Update status"><value>I-update ang status</value></data>
+  <data name="Admin · Status"><value>Admin · Status</value></data>
+  <data name="Select an office to update all its windows or set an individual window’s status."><value>Pumili ng opisina para i-update ang lahat ng window nito, o itakda ang status ng isang window.</value></data>
+  <data name="Search offices"><value>Maghanap ng opisina</value></data>
+  <data name="Office name or building"><value>Pangalan ng opisina o gusali</value></data>
+  <data name="Office"><value>Opisina</value></data>
+  <data name="Active windows"><value>Mga aktibong window</value></data>
+  <data name="Current status"><value>Kasalukuyang status</value></data>
+  <data name="No active windows"><value>Walang aktibong window</value></data>
+  <data name="Open"><value>Bukas</value></data>
+  <data name="Limited"><value>Limitado</value></data>
+  <data name="Closed"><value>Sarado</value></data>
+  <data name="Unconfirmed"><value>Hindi pa kumpirmado</value></data>
+  <data name="Suspended"><value>Suspendido</value></data>
+  <data name="No matching active offices."><value>Walang tugmang aktibong opisina.</value></data>
+</root>

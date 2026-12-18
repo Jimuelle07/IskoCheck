@@ -4,6 +4,7 @@ using IskoCheck.Web.Data;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
 public class LanguageTests
@@ -80,6 +81,111 @@ public class LanguageTests
         }));
         Assert.That(switched.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         Assert.That(await tagalog.GetStringAsync("/Board/Cards"), Does.Contain("1 na window"));
+    }
+
+    [TestCase("Admin", "/Admin/Offices", "Pamahalaan ang mga opisina sa campus")]
+    [TestCase("OfficeRep", "/Rep", "I-post kung kumusta ang bawat window mo ngayon.")]
+    public async Task StaffPages_followTheTagalogToggle(string role, string page, string tagalogText)
+    {
+        using var client = (await StaffClientAsync(role)).Client;
+        await SelectCultureAsync(client, page, "fil");
+
+        var html = await client.GetStringAsync(page);
+        Assert.That(html, Does.Contain("<html lang=\"fil\">"));
+        Assert.That(html, Does.Contain(tagalogText));
+    }
+
+    [Test]
+    public async Task ImplicitValidationMessages_followTheTagalogToggle()
+    {
+        using var client = (await StaffClientAsync("Admin")).Client;
+        await SelectCultureAsync(client, "/Admin/Offices/Create", "fil");
+
+        var form = await client.GetStringAsync("/Admin/Offices/Create");
+        var response = await client.PostAsync("/Admin/Offices/Create", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            [AntiforgeryHelper.FieldName] = AntiforgeryHelper.ExtractToken(form, "/Admin/Offices/Create"),
+            ["Name"] = "",
+            ["Kind"] = ((int)OfficeKind.Registrar).ToString(),
+            ["SortOrder"] = "1"
+        }));
+
+        Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("Kailangan ang Pangalan."));
+    }
+
+    [TestCase("en")]
+    [TestCase("fil")]
+    public async Task EveryStaffPage_rendersInEachLanguage(string culture)
+    {
+        using var admin = (await StaffClientAsync("Admin")).Client;
+        var (rep, repId) = await StaffClientAsync("OfficeRep");
+        using var repClient = rep;
+        var office = new Office
+        {
+            Name = $"Staff pages office {Guid.NewGuid():N}", Kind = OfficeKind.Registrar, Building = "Main",
+            Latitude = CampusBounds.CenterLat, Longitude = CampusBounds.CenterLng, IsActive = true
+        };
+        var window = new ServiceWindow { Office = office, Name = "Staff pages window", IsActive = true, RoleLabel = "Office rep" };
+        using (var scope = db.Factory.Services.CreateScope())
+        {
+            var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            ctx.ServiceWindows.Add(window);
+            await ctx.SaveChangesAsync();
+            ctx.RepWindowAssignments.Add(new RepWindowAssignment { UserId = repId, ServiceWindowId = window.Id });
+            await ctx.SaveChangesAsync();
+        }
+        await SelectCultureAsync(admin, "/Admin/Offices", culture);
+        await SelectCultureAsync(rep, "/Rep", culture);
+
+        string[] adminPages =
+        [
+            "/Admin/Offices", "/Admin/Offices/Create", $"/Admin/Offices/Edit/{office.Id}", $"/Admin/Offices/{office.Id}/Pin",
+            "/Admin/Windows", "/Admin/Windows/Create", $"/Admin/Windows/Edit/{window.Id}",
+            "/Admin/Users", "/Admin/Users/Create", $"/Admin/Users/Windows/{repId}",
+            "/Admin/Status", $"/Admin/Status/{office.Id}",
+            "/Admin/Suspensions", "/Admin/Suspensions/Create", "/Admin/Settings", "/Admin/Metrics"
+        ];
+        foreach (var page in adminPages)
+            Assert.That((await admin.GetAsync(page)).StatusCode, Is.EqualTo(HttpStatusCode.OK), page);
+        Assert.That(await rep.GetStringAsync("/Rep"), Does.Contain($"<html lang=\"{culture}\">"));
+    }
+
+    private async Task<(HttpClient Client, string UserId)> StaffClientAsync(string role)
+    {
+        string userId;
+        const string password = "Test-Pass1!";
+        var email = $"lang-{role.ToLowerInvariant()}-{Guid.NewGuid():N}@test.local";
+        using (var scope = db.Factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, IsActive = true };
+            Assert.That((await users.CreateAsync(user, password)).Succeeded, Is.True);
+            Assert.That((await users.AddToRoleAsync(user, role)).Succeeded, Is.True);
+            userId = user.Id;
+        }
+
+        var client = db.NewClient();
+        var loginPage = await client.GetStringAsync("/Account/Login");
+        var login = await client.PostAsync("/Account/Login", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            [AntiforgeryHelper.FieldName] = AntiforgeryHelper.ExtractToken(loginPage, "/Account/Login"),
+            ["Email"] = email,
+            ["Password"] = password
+        }));
+        Assert.That(login.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        return (client, userId);
+    }
+
+    private static async Task SelectCultureAsync(HttpClient client, string page, string culture)
+    {
+        var html = await client.GetStringAsync(page);
+        var response = await client.PostAsync("/Language/Set", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            [AntiforgeryHelper.FieldName] = AntiforgeryHelper.ExtractToken(html, page),
+            ["culture"] = culture,
+            ["returnUrl"] = page
+        }));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
     }
 
     [Test]

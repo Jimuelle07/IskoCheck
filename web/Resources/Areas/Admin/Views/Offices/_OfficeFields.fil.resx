@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Registrar" xml:space="preserve"><value>Registrar</value></data>
+  <data name="Cashier" xml:space="preserve"><value>Cashier</value></data>
+  <data name="Other" xml:space="preserve"><value>Iba pa</value></data>
+  <data name="Choose a kind" xml:space="preserve"><value>Pumili ng uri</value></data>
+  <data name="Leave empty to use the default hours from Settings." xml:space="preserve"><value>Iwanang blangko para gamitin ang default na oras mula sa Mga setting.</value></data>
+  <data name='An office line such as "(02) 5335-1787 · Local 6287". Leave empty if none.' xml:space="preserve"><value>Linya ng opisina gaya ng "(02) 5335-1787 · Local 6287". Iwanang blangko kung wala.</value></data>
+  <data name="Leave the location empty if unknown; set it later with the Pin tool. Coordinates use decimal degrees." xml:space="preserve"><value>Iwanang blangko ang lokasyon kung hindi pa alam; itakda ito mamaya gamit ang Pin tool. Decimal degrees ang gamit ng coordinates.</value></data>
+  <data name="Lower numbers appear first on the board." xml:space="preserve"><value>Mas unang lumalabas sa status board ang mas maliit na numero.</value></data>
+</root>

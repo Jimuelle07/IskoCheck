@@ -2,42 +2,45 @@
 @{
     var bulk = Model.ServiceWindowId == 0;
     var prefix = bulk ? "all" : $"window-{Model.ServiceWindowId}";
+    var windowCount = (int?)ViewData["WindowCount"] ?? 0;
+    var officeName = (string?)ViewData["OfficeName"];
 }
 <form method="post" asp-action="@(bulk ? "All" : "Window")" asp-route-officeId="@ViewContext.RouteData.Values["officeId"]" class="d-flex flex-wrap gap-3 align-items-end"
       data-bulk-status-form="@(bulk ? "true" : null)"
-      data-confirm-office="@(bulk ? (string)ViewData["OfficeName"]! : null)"
-      data-confirm-window-count="@(bulk ? ViewData["WindowCount"] : null)">
+      data-confirm-message="@(bulk ? (windowCount == 1
+          ? L.GetString("Post the same status to all {0} window in {1}?", windowCount, officeName!).Value
+          : L.GetString("Post the same status to all {0} windows in {1}?", windowCount, officeName!).Value) : null)">
     <input asp-for="ServiceWindowId" type="hidden" id="@prefix-window-id" />
     @if (!bulk)
     {
         <p class="small text-body-secondary w-100 mb-0">@Model.CurrentStatusText</p>
     }
     <div>
-        <label for="@prefix-state" class="form-label">Status</label>
+        <label for="@prefix-state" class="form-label">@L["Status"]</label>
         <select asp-for="State" id="@prefix-state" class="form-select" required>
-            <option value="">Choose status</option>
+            <option value="">@L["Choose status"]</option>
             @foreach (var state in Enum.GetValues<WindowState>())
             {
-                <option value="@state">@state</option>
+                <option value="@state">@L[state.ToString()]</option>
             }
         </select>
     </div>
     <div class="flex-grow-1">
-        <label for="@prefix-note" class="form-label">Note (optional)</label>
+        <label for="@prefix-note" class="form-label">@L["Note (optional)"]</label>
         <input asp-for="Note" id="@prefix-note" class="form-control" maxlength="140" autocomplete="off"
                aria-describedby="@prefix-note-help @prefix-note-count @prefix-note-warning" />
-        <div id="@prefix-note-help" class="form-text">Optional. Plain text, up to 140 characters.</div>
+        <div id="@prefix-note-help" class="form-text">@L["Optional. Plain text, up to 140 characters."]</div>
         <div class="d-flex justify-content-between form-text">
             <span id="@prefix-note-count" data-character-count-for="@prefix-note">0/140</span>
-            <span id="@prefix-note-warning" data-character-warning-for="@prefix-note" aria-live="polite"></span>
+            <span id="@prefix-note-warning" data-character-warning-for="@prefix-note" data-warning-text="@L["You are near the 140-character limit."]" aria-live="polite"></span>
         </div>
     </div>
     <div class="form-check form-check-touch mb-2">
         <input asp-for="CutoffReached" id="@prefix-cutoff" class="form-check-input" />
-        <label for="@prefix-cutoff" class="form-check-label">Queue cut-off reached</label>
+        <label for="@prefix-cutoff" class="form-check-label">@L["Queue cut-off reached"]</label>
     </div>
     <button class="btn btn-brand mb-1" type="submit">
         <partial name="_Icon" model='"pencil"' />
-        @(bulk ? $"Post to all {(int?)ViewData["WindowCount"] ?? 0} windows" : "Post status")
+        @(bulk ? L["Post to all {0} windows", windowCount] : L["Post status"])
     </button>
 </form>

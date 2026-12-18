@@ -1,19 +1,19 @@
 @model List<UserListItemViewModel>
 @{
-    ViewData["Title"] = "Users";
+    ViewData["Title"] = L["Users"];
     var currentUserId = ViewData["CurrentUserId"] as string;
 }
 
 <header class="admin-head">
     <div class="admin-head-text">
-        <p class="kicker">Admin · Users</p>
-        <h1 class="admin-title">Users</h1>
-        <p class="admin-lead">Manage representative accounts, assigned windows, and access.</p>
+        <p class="kicker">@L["Admin · Users"]</p>
+        <h1 class="admin-title">@L["Users"]</h1>
+        <p class="admin-lead">@L["Manage representative accounts, assigned windows, and access."]</p>
     </div>
     <div class="admin-head-actions">
     <a class="btn btn-brand" asp-action="Create">
         <partial name="_Icon" model='"plus"' />
-        Create rep
+        @L["Create rep"]
     </a>
     </div>
 </header>
@@ -33,27 +33,27 @@
     <table class="table table-hover align-middle mb-0 table-stack">
         <thead>
             <tr>
-                <th scope="col">User</th>
-                <th scope="col">Windows</th>
-                <th scope="col">Role</th>
-                <th scope="col">Status</th>
-                <th scope="col">Actions</th>
+                <th scope="col">@L["User"]</th>
+                <th scope="col">@L["Windows"]</th>
+                <th scope="col">@L["Role"]</th>
+                <th scope="col">@L["Status"]</th>
+                <th scope="col">@L["Actions"]</th>
             </tr>
         </thead>
         <tbody>
             @if (Model.Count == 0)
             {
                 <tr>
-                    <td colspan="5" data-label="">No users yet.</td>
+                    <td colspan="5" data-label="">@L["No users yet."]</td>
                 </tr>
             }
             @foreach (var u in Model)
             {
                 <tr>
-                    <td data-label="User">
+                    <td data-label="@L["User"]">
                         <div class="text-break">@u.Email</div>
                     </td>
-                    <td data-label="Windows">
+                    <td data-label="@L["Windows"]">
                         @if (u.IsOfficeRep && u.Windows.Count > 0)
                         {
                             <ul class="list-unstyled small text-body-secondary mb-0">
@@ -65,22 +65,22 @@
                         }
                         else if (u.IsOfficeRep)
                         {
-                            <div class="small text-body-secondary">No windows assigned</div>
+                            <div class="small text-body-secondary">@L["No windows assigned"]</div>
                         }
                         else
                         {
                             <span>—</span>
                         }
                     </td>
-                    <td data-label="Role"><span class="admin-tag admin-tag-brand">@u.Roles</span></td>
-                    <td data-label="Status">
+                    <td data-label="@L["Role"]"><span class="admin-tag admin-tag-brand">@u.Roles</span></td>
+                    <td data-label="@L["Status"]">
                         @if (u.IsActive)
                         {
-                            <span class="admin-tag admin-tag-good">Active</span>
+                            <span class="admin-tag admin-tag-good">@L["Active"]</span>
                         }
                         else
                         {
-                            <span class="admin-tag admin-tag-off">Inactive</span>
+                            <span class="admin-tag admin-tag-off">@L["Inactive"]</span>
                         }
                     </td>
                     <td data-label="">
@@ -90,19 +90,19 @@
                                 {
                                     <a class="btn btn-sm btn-outline-brand admin-action" asp-action="Windows" asp-route-id="@u.Id">
                                         <partial name="_Icon" model='"window"' />
-                                        Windows
+                                        @L["Windows"]
                                     </a>
                                 }
                                 @if (u.Id == currentUserId)
                                 {
-                                    <span>You</span>
+                                    <span>@L["You"]</span>
                                 }
                                 else if (!u.IsActive)
                                 {
                                     <form method="post" asp-action="Reactivate" asp-route-id="@u.Id">
                                         <button type="submit" class="btn btn-sm btn-outline-brand admin-action">
                                             <partial name="_Icon" model='"power"' />
-                                            Reactivate
+                                            @L["Reactivate"]
                                         </button>
                                     </form>
                                 }
@@ -110,10 +110,10 @@
                             @if (u.Id != currentUserId && u.IsActive)
                             {
                                 <div class="admin-action-group admin-action-group--destructive">
-                                    <form method="post" asp-action="Deactivate" asp-route-id="@u.Id" data-confirm="Deactivate @u.Email? They can no longer sign in.">
+                                    <form method="post" asp-action="Deactivate" asp-route-id="@u.Id" data-confirm="@L["Deactivate {0}? They can no longer sign in.", u.Email]">
                                         <button type="submit" class="btn btn-sm btn-outline-danger admin-action">
                                             <partial name="_Icon" model='"power"' />
-                                            Deactivate
+                                            @L["Deactivate"]
                                         </button>
                                     </form>
                                 </div>
