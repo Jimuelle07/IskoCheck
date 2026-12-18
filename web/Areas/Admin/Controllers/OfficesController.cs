@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Hubs;
 using IskoCheck.Web.Models;
@@ -23,11 +24,13 @@ public class OfficesController : Controller
 
     private readonly AppDbContext _db;
     private readonly BroadcastCoalescer _broadcast;
+    private readonly IStringLocalizer<OfficesController> _localizer;
 
-    public OfficesController(AppDbContext db, BroadcastCoalescer broadcast)
+    public OfficesController(AppDbContext db, BroadcastCoalescer broadcast, IStringLocalizer<OfficesController> localizer)
     {
         _db = db;
         _broadcast = broadcast;
+        _localizer = localizer;
     }
 
     [HttpGet]
@@ -51,7 +54,7 @@ public class OfficesController : Controller
     {
         if (ModelState.IsValid && await NameTakenAsync(model.Name, exceptId: 0))
         {
-            ModelState.AddModelError(nameof(model.Name), DuplicateNameMessage);
+            ModelState.AddModelError(nameof(model.Name), _localizer[DuplicateNameMessage].Value);
         }
 
         if (!ModelState.IsValid)
@@ -68,7 +71,7 @@ public class OfficesController : Controller
             return View(model);
         }
 
-        TempData["StatusMessage"] = string.Format(CreatedMessage, office.Name);
+        TempData["StatusMessage"] = _localizer[CreatedMessage, office.Name].Value;
         return RedirectToAction(nameof(Index));
     }
 
@@ -95,7 +98,7 @@ public class OfficesController : Controller
 
         if (ModelState.IsValid && await NameTakenAsync(model.Name, exceptId: id))
         {
-            ModelState.AddModelError(nameof(model.Name), DuplicateNameMessage);
+            ModelState.AddModelError(nameof(model.Name), _localizer[DuplicateNameMessage].Value);
         }
 
         if (!ModelState.IsValid)
@@ -110,7 +113,7 @@ public class OfficesController : Controller
             return View(model);
         }
 
-        TempData["StatusMessage"] = string.Format(UpdatedMessage, office.Name);
+        TempData["StatusMessage"] = _localizer[UpdatedMessage, office.Name].Value;
         return RedirectToAction(nameof(Index));
     }
 
@@ -156,7 +159,7 @@ public class OfficesController : Controller
         await _db.SaveChangesAsync();
         await _broadcast.BoardChangedAsync();
 
-        TempData["StatusMessage"] = string.Format(UpdatedMessage, office.Name);
+        TempData["StatusMessage"] = _localizer[UpdatedMessage, office.Name].Value;
         return RedirectToAction(nameof(Index));
     }
 
@@ -187,7 +190,7 @@ public class OfficesController : Controller
         await tx.CommitAsync();
 
         await _broadcast.BoardChangedAsync();
-        TempData["StatusMessage"] = string.Format(DeletedMessage, office.Name);
+        TempData["StatusMessage"] = _localizer[DeletedMessage, office.Name].Value;
         return RedirectToAction(nameof(Index));
     }
 
@@ -203,7 +206,7 @@ public class OfficesController : Controller
         await _db.SaveChangesAsync();
         await _broadcast.BoardChangedAsync();
 
-        TempData["StatusMessage"] = string.Format(messageFormat, office.Name);
+        TempData["StatusMessage"] = _localizer[messageFormat, office.Name].Value;
         return RedirectToAction(nameof(Index));
     }
 
@@ -224,7 +227,7 @@ public class OfficesController : Controller
         }
         catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
         {
-            ModelState.AddModelError(nameof(OfficeFormViewModel.Name), DuplicateNameMessage);
+            ModelState.AddModelError(nameof(OfficeFormViewModel.Name), _localizer[DuplicateNameMessage].Value);
             return false;
         }
     }

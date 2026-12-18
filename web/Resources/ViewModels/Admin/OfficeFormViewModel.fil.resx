@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Name" xml:space="preserve"><value>Pangalan</value></data>
+  <data name="Kind" xml:space="preserve"><value>Uri</value></data>
+  <data name="Building" xml:space="preserve"><value>Gusali</value></data>
+  <data name="Office hours" xml:space="preserve"><value>Oras ng opisina</value></data>
+  <data name="Contact number" xml:space="preserve"><value>Numero ng telepono</value></data>
+  <data name="Latitude" xml:space="preserve"><value>Latitude</value></data>
+  <data name="Longitude" xml:space="preserve"><value>Longitude</value></data>
+  <data name="Sort order" xml:space="preserve"><value>Pagkakasunod</value></data>
+  <data name="Latitude must be between -90 and 90." xml:space="preserve"><value>Dapat nasa pagitan ng -90 at 90 ang latitude.</value></data>
+  <data name="Longitude must be between -180 and 180." xml:space="preserve"><value>Dapat nasa pagitan ng -180 at 180 ang longitude.</value></data>
+  <data name="Sort order cannot be negative." xml:space="preserve"><value>Hindi puwedeng negatibo ang pagkakasunod.</value></data>
+  <data name="Enter both latitude and longitude, or leave both empty." xml:space="preserve"><value>Ilagay ang latitude at longitude, o iwanang blangko ang dalawa.</value></data>
+  <data name="Pick a location inside the PUP Main Campus." xml:space="preserve"><value>Pumili ng lokasyon sa loob ng PUP Main Campus.</value></data>
+</root>

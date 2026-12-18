@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 
 namespace IskoCheck.Web.Areas.Admin.Controllers;
 
@@ -19,7 +20,8 @@ public class StatusController(
     UserManager<ApplicationUser> users,
     WindowStatusLoader statuses,
     StatusPostingService posting,
-    ClockService clock) : Controller
+    ClockService clock,
+    IStringLocalizer<StatusController> localizer) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index()
@@ -71,8 +73,8 @@ public class StatusController(
                 Note = post?.Note,
                 CutoffReached = post?.CutoffReached ?? false,
                 CurrentStatusText = post is null
-                    ? "No post yet today"
-                    : $"Current: {post.State} · posted {clock.ToManila(post.PostedAtUtc).ToString("h:mm tt", CultureInfo.InvariantCulture)}"
+                    ? localizer["No post yet today"].Value
+                    : localizer["Current: {0} · posted {1}", localizer[post.State.ToString()].Value, clock.ToManila(post.PostedAtUtc).ToString("h:mm tt", CultureInfo.InvariantCulture)].Value
             };
         });
 
@@ -105,12 +107,12 @@ public class StatusController(
 
         if (!ModelState.IsValid)
         {
-            TempData["StatusError"] = "Your post was not saved. Choose Open, Limited or Closed and keep the note to 140 characters.";
+            TempData["StatusError"] = localizer["Your post was not saved. Choose Open, Limited or Closed and keep the note to 140 characters."].Value;
             return RedirectToAction(nameof(Office), new { officeId });
         }
         if (windows.Count == 0)
         {
-            TempData["StatusError"] = "This office has no active windows to update.";
+            TempData["StatusError"] = localizer["This office has no active windows to update."].Value;
             return RedirectToAction(nameof(Office), new { officeId });
         }
 
@@ -121,9 +123,10 @@ public class StatusController(
             "Admin",
             HttpContext.RequestAborted);
 
+        var state = localizer[input.State!.Value.ToString()].Value;
         TempData["StatusMessage"] = bulk
-            ? $"{office.Name}: {windows.Count} {(windows.Count == 1 ? "window" : "windows")} set to {input.State}."
-            : $"{windows[0].Name} set to {input.State}.";
+            ? localizer[windows.Count == 1 ? "{0}: {1} window set to {2}." : "{0}: {1} windows set to {2}.", office.Name, windows.Count, state].Value
+            : localizer["{0} set to {1}.", windows[0].Name, state].Value;
         return RedirectToAction(nameof(Office), new { officeId });
     }
 }

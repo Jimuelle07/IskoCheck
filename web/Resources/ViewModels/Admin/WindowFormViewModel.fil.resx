@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Choose an office." xml:space="preserve"><value>Pumili ng opisina.</value></data>
+  <data name="Office" xml:space="preserve"><value>Opisina</value></data>
+  <data name="Window name" xml:space="preserve"><value>Pangalan ng window</value></data>
+  <data name="Description (optional)" xml:space="preserve"><value>Paglalarawan (opsyonal)</value></data>
+  <data name="Role label" xml:space="preserve"><value>Label ng tungkulin</value></data>
+  <data name="Sort order" xml:space="preserve"><value>Pagkakasunod-sunod</value></data>
+  <data name="Active" xml:space="preserve"><value>Aktibo</value></data>
+</root>

@@ -21,7 +21,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const map = L.map(mapContainer, { maxBounds: bounds.pad(0.1), maxBoundsViscosity: 1.0, maxZoom: 19, zoomControl: false });
     L.control.zoom({
         zoomInText: document.getElementById("map-zoom-in").innerHTML,
-        zoomOutText: document.getElementById("map-zoom-out").innerHTML
+        zoomOutText: document.getElementById("map-zoom-out").innerHTML,
+        zoomInTitle: mapContainer.dataset.zoomInTitle,
+        zoomOutTitle: mapContainer.dataset.zoomOutTitle
     }).addTo(map);
     map.fitBounds(bounds);
     map.setMinZoom(map.getBoundsZoom(bounds));
@@ -29,7 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
     map.panTo(position);
 
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+        attribution: `© <a href="https://www.openstreetmap.org/copyright">${mapContainer.dataset.attribution}</a>`,
         maxZoom: 19,
     }).addTo(map);
 
@@ -39,7 +41,7 @@ document.addEventListener("DOMContentLoaded", () => {
         iconSize: [44, 48],
         iconAnchor: [22, 43]
     });
-    const marker = L.marker(position, { draggable: true, icon: markerIcon, title: "Office pin" }).addTo(map);
+    const marker = L.marker(position, { draggable: true, icon: markerIcon, title: mapContainer.dataset.markerTitle }).addTo(map);
     function syncInputs() {
         latitude.value = position.lat.toFixed(6);
         longitude.value = position.lng.toFixed(6);

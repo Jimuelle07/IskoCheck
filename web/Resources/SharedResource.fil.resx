@@ -57,4 +57,9 @@
   <data name="View official announcement"><value>Tingnan ang opisyal na anunsyo</value></data>
   <data name="No new people are being added to the line today."><value>Wala nang idinadagdag sa pila ngayong araw.</value></data>
   <data name="Queue reports are paused during an official suspension."><value>Sarado ang pag-report ng pila habang may opisyal na suspensyon.</value></data>
+  <data name="The {0} field is required."><value>Kailangan ang {0}.</value></data>
+  <data name="The field {0} must be a string with a minimum length of {2} and a maximum length of {1}."><value>Dapat {2} hanggang {1} na character ang {0}.</value></data>
+  <data name="The field {0} must be a string with a maximum length of {1}."><value>Hanggang {1} na character lang ang {0}.</value></data>
+  <data name="The {0} field is not a valid e-mail address."><value>Hindi wastong email address ang {0}.</value></data>
+  <data name="The field {0} must be between {1} and {2}."><value>Dapat nasa pagitan ng {1} at {2} ang {0}.</value></data>
 </root>

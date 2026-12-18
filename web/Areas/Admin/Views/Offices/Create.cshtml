@@ -1,13 +1,13 @@
 @model OfficeFormViewModel
 @{
-    ViewData["Title"] = "Create office";
+    ViewData["Title"] = L["Create office"];
 }
 
 <header class="admin-head">
     <div class="admin-head-text">
-        <p class="kicker">Admin · Offices</p>
-        <h1 class="admin-title">Create office</h1>
-        <p class="admin-lead">Add an office to the campus directory and public board.</p>
+        <p class="kicker">@L["Admin · Offices"]</p>
+        <h1 class="admin-title">@L["Create office"]</h1>
+        <p class="admin-lead">@L["Add an office to the campus directory and public board."]</p>
     </div>
 </header>
 
@@ -19,11 +19,11 @@
                 <div class="admin-form-actions">
                     <button type="submit" class="btn btn-brand">
                         <partial name="_Icon" model='"plus"' />
-                        Create office
+                        @L["Create office"]
                     </button>
                     <a class="btn btn-outline-brand" asp-action="Index">
                         <partial name="_Icon" model='"arrow-left"' />
-                        Back to offices
+                        @L["Back to offices"]
                     </a>
                 </div>
             </form>

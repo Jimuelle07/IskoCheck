@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Office"><value>Opisina</value></data>
+  <data name="{0} ({1} selected)"><value>{0} ({1} napili)</value></data>
+  <data name="Selected windows ({0})"><value>Mga napiling window ({0})</value></data>
+  <data name="None selected yet"><value>Wala pang napili</value></data>
+  <data name="Remove {0} ({1})"><value>Alisin ang {0} ({1})</value></data>
+  <data name="Assigned windows"><value>Mga naka-assign na window</value></data>
+  <data name="No active windows yet. Add windows first, then assign them here."><value>Wala pang aktibong window. Magdagdag muna ng mga window, saka i-assign dito.</value></data>
+  <data name="Inactive"><value>Hindi aktibo</value></data>
+</root>

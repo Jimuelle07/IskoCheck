@@ -1,18 +1,18 @@
 ﻿@model List<IskoCheck.Web.ViewModels.Admin.SuspensionRowViewModel>
 @{
-    ViewData["Title"] = "Suspensions";
+    ViewData["Title"] = L["Suspensions"];
 }
 
 <header class="admin-head">
     <div class="admin-head-text">
-        <p class="kicker">Admin · Suspensions</p>
-        <h1 class="admin-title">Suspensions</h1>
-        <p class="admin-lead">Review official suspension notices and their validity periods.</p>
+        <p class="kicker">@L["Admin · Suspensions"]</p>
+        <h1 class="admin-title">@L["Suspensions"]</h1>
+        <p class="admin-lead">@L["Review official suspension notices and their validity periods."]</p>
     </div>
     <div class="admin-head-actions">
     <a class="btn btn-brand" asp-action="Create">
         <partial name="_Icon" model='"plus"' />
-        Add manual suspension
+        @L["Add manual suspension"]
     </a>
     </div>
 </header>
@@ -27,35 +27,35 @@
     <table class="table table-hover align-middle mb-0 table-stack">
         <thead>
             <tr>
-                <th scope="col">Title</th>
-                <th scope="col">Source</th>
-                <th scope="col">Type</th>
-                <th scope="col">Starts (Manila)</th>
-                <th scope="col">Ends (Manila)</th>
-                <th scope="col">Origin</th>
-                <th scope="col">Link</th>
+                <th scope="col">@L["Title"]</th>
+                <th scope="col">@L["Source"]</th>
+                <th scope="col">@L["Type"]</th>
+                <th scope="col">@L["Starts (Manila)"]</th>
+                <th scope="col">@L["Ends (Manila)"]</th>
+                <th scope="col">@L["Origin"]</th>
+                <th scope="col">@L["Link"]</th>
             </tr>
         </thead>
         <tbody>
             @if (Model.Count == 0)
             {
                 <tr>
-                    <td colspan="7" data-label="">No suspensions yet.</td>
+                    <td colspan="7" data-label="">@L["No suspensions yet."]</td>
                 </tr>
             }
             @foreach (var s in Model)
             {
                 <tr>
-                    <td class="text-break" data-label="Title">@s.Title</td>
-                    <td data-label="Source">@SuspensionSourceNames.Display(s.SourceKind)</td>
-                    <td data-label="Type">@SuspensionTypeNames.Display(s.Type)</td>
-                    <td data-label="Starts (Manila)">@s.StartsAtManila.ToString("yyyy-MM-dd HH:mm")</td>
-                    <td data-label="Ends (Manila)">@s.EndsAtManila.ToString("yyyy-MM-dd HH:mm")</td>
-                    <td data-label="Origin"><span class="admin-tag admin-tag-brand">@SuspensionOriginNames.Display(s.Origin)</span></td>
+                    <td class="text-break" data-label="@L["Title"]">@s.Title</td>
+                    <td data-label="@L["Source"]">@SuspensionSourceNames.Display(s.SourceKind)</td>
+                    <td data-label="@L["Type"]">@L[SuspensionTypeNames.Display(s.Type)]</td>
+                    <td data-label="@L["Starts (Manila)"]">@s.StartsAtManila.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td data-label="@L["Ends (Manila)"]">@s.EndsAtManila.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td data-label="@L["Origin"]"><span class="admin-tag admin-tag-brand">@L[SuspensionOriginNames.Display(s.Origin)]</span></td>
                     <td data-label="">
                         <a class="btn btn-sm btn-outline-brand" href="@s.SourceUrl" target="_blank" rel="noopener noreferrer">
                             <partial name="_Icon" model='"external"' />
-                            View source
+                            @L["View source"]
                         </a>
                     </td>
                 </tr>

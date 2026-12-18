@@ -6,11 +6,12 @@
   function renderUnavailableStatus(region) {
     // Deleted or no-longer-returned rows must not retain a public active status.
     region.replaceChildren();
+    const { textOfficeStatus, textStudentQueue, textNotOnBoard } = container.dataset;
     for (const [text, className] of [
-      ['Office status', 'small fw-bold mb-1'],
-      ['Not on public board', 'small text-muted mb-2'],
-      ['Student queue', 'small fw-bold mb-1'],
-      ['Not on public board', 'small text-muted mb-0']
+      [textOfficeStatus, 'small fw-bold mb-1'],
+      [textNotOnBoard, 'small text-muted mb-2'],
+      [textStudentQueue, 'small fw-bold mb-1'],
+      [textNotOnBoard, 'small text-muted mb-0']
     ]) {
       const message = document.createElement('p');
       message.className = className;

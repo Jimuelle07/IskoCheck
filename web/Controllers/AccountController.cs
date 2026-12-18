@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.ViewModels;
 using IskoCheck.Web.ViewModels.Account;
@@ -15,11 +16,13 @@ public class AccountController : Controller
 
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IStringLocalizer<AccountController> _localizer;
 
-    public AccountController(SignInManager<ApplicationUser> signInManager, UserManager<ApplicationUser> userManager)
+    public AccountController(SignInManager<ApplicationUser> signInManager, UserManager<ApplicationUser> userManager, IStringLocalizer<AccountController> localizer)
     {
         _signInManager = signInManager;
         _userManager = userManager;
+        _localizer = localizer;
     }
 
     [HttpGet]
@@ -42,7 +45,7 @@ public class AccountController : Controller
         // or a failed-attempt increment. The generic message hides whether the email exists.
         if (user is null || !user.IsActive)
         {
-            ModelState.AddModelError(string.Empty, InvalidLoginMessage);
+            ModelState.AddModelError(string.Empty, _localizer[InvalidLoginMessage].Value);
             return View(model);
         }
 
@@ -52,7 +55,7 @@ public class AccountController : Controller
             return await RedirectToLocal(model.ReturnUrl, user);
         }
 
-        ModelState.AddModelError(string.Empty, result.IsLockedOut ? LockedOutMessage : InvalidLoginMessage);
+        ModelState.AddModelError(string.Empty, _localizer[result.IsLockedOut ? LockedOutMessage : InvalidLoginMessage].Value);
         return View(model);
     }
 
@@ -108,7 +111,7 @@ public class AccountController : Controller
 
         // The security stamp changed, so reissue the cookie to keep this session valid.
         await _signInManager.RefreshSignInAsync(user);
-        TempData["StatusMessage"] = PasswordChangedMessage;
+        TempData["StatusMessage"] = _localizer[PasswordChangedMessage].Value;
         return RedirectToAction(nameof(ChangePassword));
     }
 

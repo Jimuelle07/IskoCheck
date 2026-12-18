@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="-- Select office --" xml:space="preserve"><value>-- Pumili ng opisina --</value></data>
+  <data name="Required. Maximum 120 characters." xml:space="preserve"><value>Kailangan. Hanggang 120 character lang.</value></data>
+  <data name="Optional description of the window." xml:space="preserve"><value>Opsyonal na paglalarawan ng window.</value></data>
+  <data name="Shown publicly as “Official office · {{your label}}”. Describe the role, never a person — for example Registrar window rep." xml:space="preserve"><value>Ipinapakita sa publiko bilang “Opisyal na update ng opisina · {{iyong label}}”. Ilarawan ang tungkulin, hindi ang tao — halimbawa, Registrar window rep.</value></data>
+  <data name="Active" xml:space="preserve"><value>Aktibo</value></data>
+</root>

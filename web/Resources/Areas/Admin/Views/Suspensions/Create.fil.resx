@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Add manual suspension"><value>Magdagdag ng manual na suspensyon</value></data>
+  <data name="Admin · Suspensions"><value>Admin · Pagsuspinde</value></data>
+  <data name="Record an official notice and when it takes effect."><value>Itala ang opisyal na abiso at kung kailan ito magkakabisa.</value></data>
+  <data name="Suspension details"><value>Mga detalye ng suspensyon</value></data>
+  <data name="Source"><value>Pinagmulan</value></data>
+  <data name="Type"><value>Uri</value></data>
+  <data name="Classes"><value>Klase</value></data>
+  <data name="Work"><value>Trabaho</value></data>
+  <data name="Classes and work"><value>Klase at trabaho</value></data>
+  <data name="Source URL"><value>URL ng pinagmulan</value></data>
+  <data name="Title"><value>Pamagat</value></data>
+  <data name="Starts (Manila time)"><value>Simula (oras sa Manila)</value></data>
+  <data name="Ends (Manila time)"><value>Katapusan (oras sa Manila)</value></data>
+  <data name="Add suspension"><value>Idagdag ang suspensyon</value></data>
+  <data name="Back to suspensions"><value>Bumalik sa mga suspensyon</value></data>
+</root>

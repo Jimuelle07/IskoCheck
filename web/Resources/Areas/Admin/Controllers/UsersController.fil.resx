@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="An account with this email already exists."><value>Mayroon nang account na gumagamit ng email na ito.</value></data>
+  <data name="Rep account created for {0}."><value>Nagawa na ang account ng kinatawan para sa {0}.</value></data>
+  <data name="{0} has been deactivated."><value>Na-deactivate na ang {0}.</value></data>
+  <data name="{0} has been reactivated."><value>Na-activate muli ang {0}.</value></data>
+  <data name="You cannot deactivate your own account."><value>Hindi mo maaaring i-deactivate ang sarili mong account.</value></data>
+  <data name="Windows updated for {0}."><value>Na-update na ang mga window ng {0}.</value></data>
+  <data name="One or more selected windows are no longer available. Review the list and try again."><value>Hindi na available ang isa o higit pang napiling window. Suriin ang listahan at subukang muli.</value></data>
+</root>

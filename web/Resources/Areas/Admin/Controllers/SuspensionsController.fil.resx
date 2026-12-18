@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Enter an absolute URL that starts with https://."><value>Maglagay ng buong URL na nagsisimula sa https://.</value></data>
+  <data name="The end time must be later than the start time."><value>Dapat mas huli ang oras ng pagtatapos kaysa sa oras ng pagsisimula.</value></data>
+  <data name="A suspension with this source URL already exists."><value>Mayroon nang suspensyon na may ganitong source URL.</value></data>
+  <data name="Suspension {0} has been added."><value>Naidagdag na ang suspensyon na {0}.</value></data>
+</root>

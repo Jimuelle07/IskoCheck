@@ -3,6 +3,7 @@ using IskoCheck.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 
 namespace IskoCheck.Web.Areas.Admin.Controllers;
@@ -14,7 +15,8 @@ public class DemoController(
     DemoDataService demo,
     UserManager<ApplicationUser> users,
     IOptions<DemoOptions> options,
-    ClockService clock) : Controller
+    ClockService clock,
+    IStringLocalizer<DemoController> localizer) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index()
@@ -32,11 +34,12 @@ public class DemoController(
         if (await ActiveAdminAsync() is not { } user) return Forbid();
 
         var r = await demo.RandomizeAsync(user.Id, HttpContext.RequestAborted);
-        TempData["StatusMessage"] =
-            $"Demo data created: {r.Windows} windows ({r.Open} open, {r.Limited} limited, {r.Closed} closed, {r.Unconfirmed} unconfirmed), {r.Reports} student reports and {r.Confirmations} confirmations.";
+        TempData["StatusMessage"] = localizer[
+            "Demo data created: {0} windows ({1} open, {2} limited, {3} closed, {4} unconfirmed), {5} student reports and {6} confirmations.",
+            r.Windows, r.Open, r.Limited, r.Closed, r.Unconfirmed, r.Reports, r.Confirmations].Value;
         if (r.SuspensionActive)
-            TempData["StatusError"] =
-                "An official suspension is active, so the board still shows Suspended (official). Suspensions cannot be removed.";
+            TempData["StatusError"] = localizer[
+                "An official suspension is active, so the board still shows Suspended (official). Suspensions cannot be removed."].Value;
         return RedirectToAction(nameof(Index));
     }
 
@@ -47,7 +50,7 @@ public class DemoController(
         if (await ActiveAdminAsync() is null) return Forbid();
 
         var n = await demo.ClearAsync(HttpContext.RequestAborted);
-        TempData["StatusMessage"] = $"Removed {n} demo rows.";
+        TempData["StatusMessage"] = localizer["Removed {0} demo rows.", n].Value;
         return RedirectToAction(nameof(Index));
     }
 
@@ -59,7 +62,9 @@ public class DemoController(
 
         var endsAtUtc = await demo.StartTyphoonAsync(HttpContext.RequestAborted);
         var endsAt = clock.ToManila(endsAtUtc).ToString("h:mm tt");
-        TempData["StatusMessage"] = $"Typhoon simulation started: every office shows Suspended (official) until {endsAt} Manila. Open boards and maps update automatically.";
+        TempData["StatusMessage"] = localizer[
+            "Typhoon simulation started: every office shows Suspended (official) until {0} Manila. Open boards and maps update automatically.",
+            endsAt].Value;
         return RedirectToAction(nameof(Index));
     }
 
@@ -70,7 +75,7 @@ public class DemoController(
         if (await ActiveAdminAsync() is null) return Forbid();
 
         await demo.EndTyphoonAsync(HttpContext.RequestAborted);
-        TempData["StatusMessage"] = "Typhoon simulation ended.";
+        TempData["StatusMessage"] = localizer["Typhoon simulation ended."].Value;
         return RedirectToAction(nameof(Index));
     }
 

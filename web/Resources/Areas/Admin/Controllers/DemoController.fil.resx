@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Demo data created: {0} windows ({1} open, {2} limited, {3} closed, {4} unconfirmed), {5} student reports and {6} confirmations."><value>Nagawa ang demo data: {0} window ({1} bukas, {2} limitado, {3} sarado, {4} hindi pa kumpirmado), {5} report ng estudyante at {6} kumpirmasyon.</value></data>
+  <data name="An official suspension is active, so the board still shows Suspended (official). Suspensions cannot be removed."><value>May aktibong opisyal na suspensyon, kaya Suspendido (opisyal) pa rin ang ipinapakita ng board. Hindi maaaring alisin ang mga suspensyon.</value></data>
+  <data name="Removed {0} demo rows."><value>Inalis ang {0} demo row.</value></data>
+  <data name="Typhoon simulation started: every office shows Suspended (official) until {0} Manila. Open boards and maps update automatically."><value>Nagsimula ang simulation ng bagyo: Suspendido (opisyal) ang ipapakita ng bawat opisina hanggang {0} (oras sa Manila). Awtomatikong mag-a-update ang mga nakabukas na board at mapa.</value></data>
+  <data name="Typhoon simulation ended."><value>Natapos na ang simulation ng bagyo.</value></data>
+</root>

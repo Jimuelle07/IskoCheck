@@ -1,13 +1,13 @@
 ﻿@model SettingsViewModel
 @{
-    ViewData["Title"] = "Settings";
+    ViewData["Title"] = L["Settings"];
 }
 
 <header class="admin-head">
     <div class="admin-head-text">
-        <p class="kicker">Admin · Settings</p>
-        <h1 class="admin-title">Settings</h1>
-        <p class="admin-lead">Configure service hours and freshness rules for the public site.</p>
+        <p class="kicker">@L["Admin · Settings"]</p>
+        <h1 class="admin-title">@L["Settings"]</h1>
+        <p class="admin-lead">@L["Configure service hours and freshness rules for the public site."]</p>
     </div>
 </header>
 
@@ -20,12 +20,12 @@
 <form asp-area="Admin" asp-controller="Settings" asp-action="Index" method="post" class="admin-form">
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
-    <h2 class="admin-panel-title">Service settings</h2>
+    <h2 class="admin-panel-title">@L["Service settings"]</h2>
     <div class="row g-3 mb-4">
     <div class="col-12">
         <label asp-for="StalenessThresholdMinutes" class="form-label"></label>
         <input asp-for="StalenessThresholdMinutes" type="number" min="30" max="720" class="form-control" />
-        <div class="form-text">An official post stays fresh for this long. Allowed range: 30 to 720.</div>
+        <div class="form-text">@L["An official post stays fresh for this long. Allowed range: 30 to 720."]</div>
         <span asp-validation-for="StalenessThresholdMinutes" class="text-danger"></span>
     </div>
 
@@ -44,7 +44,7 @@
     <div class="col-12">
         <label asp-for="ServiceDays" class="form-label"></label>
         <input asp-for="ServiceDays" class="form-control" autocomplete="off" />
-        <div class="form-text">Shown with the service hours on window cards for offices without their own hours, e.g. "Tue–Sat, 8:00 AM–5:00 PM".</div>
+        <div class="form-text">@L["Shown with the service hours on window cards for offices without their own hours, e.g. \"Tue–Sat, 8:00 AM–5:00 PM\"."]</div>
         <span asp-validation-for="ServiceDays" class="text-danger"></span>
     </div>
     </div>
@@ -52,11 +52,11 @@
     <div class="admin-form-actions">
         <button type="submit" class="btn btn-brand">
             <partial name="_Icon" model='"check"' />
-            Save
+            @L["Save"]
         </button>
         <a class="btn btn-outline-brand" asp-area="" asp-controller="Home" asp-action="Index">
             <partial name="_Icon" model='"arrow-left"' />
-            Back to site
+            @L["Back to site"]
         </a>
     </div>
 </form>

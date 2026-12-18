@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Users"><value>Mga user</value></data>
+  <data name="Admin · Users"><value>Admin · Mga user</value></data>
+  <data name="Manage representative accounts, assigned windows, and access."><value>Pamahalaan ang mga account ng kinatawan, ang mga naka-assign na window, at ang access.</value></data>
+  <data name="Create rep"><value>Gumawa ng kinatawan</value></data>
+  <data name="User"><value>User</value></data>
+  <data name="Windows"><value>Mga window</value></data>
+  <data name="Role"><value>Role</value></data>
+  <data name="Status"><value>Status</value></data>
+  <data name="Actions"><value>Mga aksyon</value></data>
+  <data name="No users yet."><value>Wala pang user.</value></data>
+  <data name="No windows assigned"><value>Walang naka-assign na window</value></data>
+  <data name="Active"><value>Aktibo</value></data>
+  <data name="Inactive"><value>Hindi aktibo</value></data>
+  <data name="You"><value>Ikaw</value></data>
+  <data name="Reactivate"><value>I-activate muli</value></data>
+  <data name="Deactivate {0}? They can no longer sign in."><value>I-deactivate ang {0}? Hindi na siya makakapag-sign in.</value></data>
+  <data name="Deactivate"><value>I-deactivate</value></data>
+</root>

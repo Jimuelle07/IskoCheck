@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Post the same status to all {0} window in {1}?"><value>I-post ang parehong status sa {0} window ng {1}?</value></data>
+  <data name="Post the same status to all {0} windows in {1}?"><value>I-post ang parehong status sa lahat ng {0} window ng {1}?</value></data>
+  <data name="Choose status"><value>Pumili ng status</value></data>
+  <data name="Status"><value>Status</value></data>
+  <data name="Open"><value>Bukas</value></data>
+  <data name="Limited"><value>Limitado</value></data>
+  <data name="Closed"><value>Sarado</value></data>
+  <data name="Note (optional)"><value>Note (opsyonal)</value></data>
+  <data name="Optional. Plain text, up to 140 characters."><value>Opsyonal. Plain text, hanggang 140 character.</value></data>
+  <data name="You are near the 140-character limit."><value>Malapit mo nang maabot ang 140-character na limit.</value></data>
+  <data name="Queue cut-off reached"><value>Naabot na ang cut-off ng pila</value></data>
+  <data name="Post status"><value>Mag-post ng status</value></data>
+  <data name="Post to all {0} windows"><value>I-post sa lahat ng {0} window</value></data>
+</root>

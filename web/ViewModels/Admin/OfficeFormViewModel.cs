@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.Extensions.Localization;
 using IskoCheck.Web.Models;
 using IskoCheck.Web.Services;
 
@@ -35,13 +36,17 @@ public class OfficeFormViewModel : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        // MVC supplies request services; a bare ValidationContext (unit tests) falls back to English.
+        var localizer = validationContext.GetService(typeof(IStringLocalizer<OfficeFormViewModel>)) as IStringLocalizer;
+        string Text(string english) => localizer?[english].Value ?? english;
+
         if (Latitude.HasValue != Longitude.HasValue)
             yield return new ValidationResult(
-                "Enter both latitude and longitude, or leave both empty.",
+                Text("Enter both latitude and longitude, or leave both empty."),
                 [nameof(Latitude), nameof(Longitude)]);
 
         if (Latitude is { } lat && Longitude is { } lng && !CampusBounds.Contains(lat, lng))
-            yield return new ValidationResult("Pick a location inside the PUP Main Campus.", [nameof(Latitude)]);
+            yield return new ValidationResult(Text("Pick a location inside the PUP Main Campus."), [nameof(Latitude)]);
     }
 
     public static OfficeFormViewModel From(Office o) => new()
