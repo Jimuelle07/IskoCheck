@@ -67,7 +67,7 @@ libman restore
 Set-Location ..
 ```
 
-`libman restore` re-creates `wwwroot/lib/` from `libman.json`. `dotnet tool restore` makes `dotnet ef` available inside the repository.
+`libman restore` re-creates `wwwroot/lib/` from `libman.json`. `dotnet tool restore` makes the repository-pinned `dotnet-ef` 10.0.16 available.
 
 ### User secrets
 
@@ -146,7 +146,7 @@ Integration tests use a separate PostgreSQL database whose name must end in `_Te
 | Password authentication failed | Verify the username/password in the connection string matches the PostgreSQL instance. User-secrets override the Development default. |
 | TLS connection error | For Neon, use `SSL Mode=Require` and the pooled connection string; the local container does not require TLS. |
 | `relation does not exist` | Confirm the app and SQL client target the same `IskoCheck` database; apply migrations with `dotnet ef database update --project web -- --environment Development`. |
-| EF tool or scaffolding error | Run `dotnet tool restore`, then `dotnet build`; check the .NET SDK, EF Core packages and `dotnet-ef` are compatible `10.0.x` versions. The guide's scaffolding is a demo, not this project's custom-view workflow. |
+| EF tool or scaffolding error | Run `dotnet tool restore`; the repository pins `dotnet-ef` 10.0.16. Check the .NET SDK and EF Core packages are compatible. The guide's scaffolding is a demo, not this project's custom-view workflow. |
 
 **Port already in use.** Pick another URL, for example `dotnet run --project web --urls http://localhost:5081`. To find the holder on Windows, run `netstat -ano | findstr :5080` and then `taskkill /PID <pid> /F`; on macOS or Linux use `lsof -i :5080`.
 
@@ -158,7 +158,7 @@ Integration tests use a separate PostgreSQL database whose name must end in `_Te
 
 **No offices or windows appear after first run.** Seeding only runs in Development and only when the tables are empty. Check that `ASPNETCORE_ENVIRONMENT` is `Development`, then reset the database and run again.
 
-**Bootstrap, jQuery, Leaflet or SignalR files are missing (unstyled pages).** Run `libman restore` from `web`. If `libman` itself is not found, install it with `dotnet tool install -g Microsoft.Web.LibraryManager.Cli` and reopen the terminal.
+**Bootstrap, jQuery, MapLibre, Leaflet or SignalR files are missing (unstyled pages or a blank map).** Run `libman restore` from `web`. If `libman` itself is not found, install it with `dotnet tool install -g Microsoft.Web.LibraryManager.Cli` and reopen the terminal.
 
 **Visual Studio 2022 refuses to load the projects.** It cannot target `net10.0` (see [dotnet/sdk#51678](https://github.com/dotnet/sdk/issues/51678)). Use Visual Studio 2026 or VS Code with C# Dev Kit.
 

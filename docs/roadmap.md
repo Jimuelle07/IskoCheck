@@ -52,7 +52,7 @@ flowchart LR
 **FRs closed.** FR-001, FR-002, FR-003.
 
 **Exit check.**
-- `PostStatus_AssignedRep_AppearsOnBoard`, `PostStatus_NoteAndCutoff_ShownOnBoard`, `PostStatus_UnassignedWindow_Returns403AndSavesNothing` and `PostStatus_InactiveRep_Returns403` pass.
+- `PostStatus_AssignedRep_AppearsOnBoard`, `PostStatus_NoteAndCutoff_ShownOnBoard`, `PostStatus_UnassignedWindow_Returns403AndSavesNothing` and `PostStatus_InactiveRep_IsSignedOut` pass.
 - Manually: a rep posts `Open` with a note and cut-off flag from a 360 px browser in one submit; the card shows both; a rep cannot see or post another office's window.
 - `dotnet test` is green.
 
@@ -71,14 +71,14 @@ flowchart LR
 
 **Depends on.** M2.
 
-## M4 F-005 and F-006 — queue reports, confirmations, reliability, decision prompt
+## M4 F-005 and F-006 — queue reports, confirmations and decision prompt
 
-**Scope.** Build `WindowController.Details`, `QueueReport`, `Confirmation` and `Decision` with the anonymous forms, `public-post` rate limit policy, `DeviceIdMiddleware` cookie, `DeviceHash`, the per-window 15-minute and per-service-day limits, and the exact TempData messages. Implement the reliability calculation and render its text per office, plus the decision form with `Went`, `DidNotGo` and `WentLater`. Broadcast `windowUpdated` after a queue report so the board and window cards refresh. Keep student content in its own labelled block. (The reliability indicator was later removed at the owner's request, Dec 2026; confirmations are still recorded.)
+**Scope.** Build `WindowController.Details`, `QueueReport`, `Confirmation` and `Decision` with the anonymous forms, `public-post` rate limit policy, `DeviceIdMiddleware` cookie, `DeviceHash`, the signed-in per-window 5-minute repeat limit and per-device per-service-day anonymous limit, and the exact TempData messages. Build the decision form with `Went`, `DidNotGo` and `WentLater`. Broadcast `windowUpdated` after a queue report so the board and window cards refresh. Keep student content in its own labelled block. Confirmations are stored, but the reliability indicator was removed at the owner's request in Dec 2026.
 
 **FRs closed.** FR-009, FR-010, FR-011, FR-012.
 
 **Exit check.**
-- `QueueReport_Submitted_ShowsOnWindowWithAge`, `QueueReport_SecondWithin15Min_Rejected`, `Confirmation_Stored_AgainstWindowAndServiceDay`, `Confirmation_SecondSameDay_Rejected`, `Resolve_StudentReport_SeparateFromOfficialState`, `Reliability_UnderFiveConfirmations_ShowsNotEnough` and `Reliability_NewConfirmation_UpdatesPercentage` pass.
+- `QueueReport_Submitted_ShowsOnWindowWithAge`, `Confirmation_Stored_AgainstWindowAndServiceDay`, `Confirmation_SecondSameDay_Rejected`, `Resolve_StudentReport_SeparateFromOfficialState` pass.
 - Manually: a second report within 15 minutes shows the exact rejection message; a second confirmation the same day does too.
 - `dotnet test` is green, including the full board suite from M3.
 
@@ -86,7 +86,7 @@ flowchart LR
 
 ## M5 F-004 — official suspension layer
 
-**Scope.** Implement `SuspensionClassifier` with the configured keyword lists, `SuspensionPollingService` on the 10-minute `PeriodicTimer` plus startup run using `IHttpClientFactory`, per-source failure logging and `ExternalId` deduplication. Add the `Suspensions` configuration section with the PUP, DepEd and PCO sources; record PCO's 403 behaviour and disable it if it persists. Build `/Admin/Suspensions` (list) and `/Admin/Suspensions/Create` (manual, absolute https `SourceUrl`, `Origin=ManualEntry`), with no edit or delete routes. Broadcast `suspensionChanged`; make the banner and all cards flip to `Suspended (official)`.
+**Scope.** Implement `SuspensionClassifier` with the configured keyword lists, `SuspensionPollingService` on the 10-minute `PeriodicTimer` plus startup run using `IHttpClientFactory`, per-source failure logging and `ExternalId` deduplication. Add the `Suspensions` configuration section with the enabled PUP Announcements source. DepEd and Malacañang suspensions are manual entries. Build `/Admin/Suspensions` (list) and `/Admin/Suspensions/Create` (manual, absolute https `SourceUrl`, `Origin=ManualEntry`), with no edit or delete routes. Broadcast `suspensionChanged`; make the banner and all cards flip to `Suspended (official)`.
 
 **FRs closed.** FR-007, FR-008.
 
@@ -99,7 +99,7 @@ flowchart LR
 
 ## M6 F-007 — campus map
 
-**Scope.** Build `MapController.Index` and `MapController.Pins`, the Leaflet view with OSM tiles, the always-visible legend, server-side `worstState` in the documented precedence (suspension, then Open > Limited > Closed > Unconfirmed) and pin colours. Group offices sharing coordinates into one marker; popups list their windows with full resolved status and `Details` links to `/Window/{id}`. Offices without confirmed in-campus coordinates have no pin. Lock the map and admin pin tool to the shared campus bounds. Add the admin pin screen `GET/POST /Admin/Offices/{id}/Pin` with a draggable marker. Log `MapViewed`. Make `map.js` follow the board's hub events and connected/disconnected refresh intervals.
+**Scope.** Build `MapController.Index` and `MapController.Pins`, the MapLibre GL view with the OpenFreeMap style (2D/3D; WebGL fallback), the always-visible legend, server-side `worstState` in the documented precedence (suspension, then Open > Limited > Closed > Unconfirmed) and pin colours. Group offices sharing coordinates into one marker; popups list their windows with full resolved status and `Details` links to `/Window/{id}`. Offices without confirmed in-campus coordinates have no pin. Lock the map and admin pin tool to the shared campus bounds. Add the admin pin screen `GET/POST /Admin/Offices/{id}/Pin` with a draggable marker. Log `MapViewed`. Make `map.js` follow the board's hub events and connected/disconnected refresh intervals.
 
 **AI rule.** For work that touches or serves M6/M7 items, AI tools are read-only tutors: no code, no commits, pushes or pull requests, and no file edits except requested drafts of protected docs. They explain, review and ask you questions. The actual files and purpose decide scope, not the user's label.
 

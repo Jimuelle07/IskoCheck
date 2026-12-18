@@ -1,6 +1,6 @@
 # Data model
 
-Persistence for IskoCheck: EF Core code-first on PostgreSQL with Npgsql, entities in `web/Models/`, `AppDbContext` and migrations in `web/Data/`. This page is the schema contract for code, migrations and tests; see [architecture.md](architecture.md) for how the data is read and written.
+Persistence for IskoCheck: EF Core code-first on PostgreSQL with Npgsql, entities in `web/Models/`, `AppDbContext` and migrations in `web/Data/`. An optional SQL Server provider (`Database:Provider=SqlServer`, `SqlServerAppDbContext`) reuses the same model with its own migrations in `web/Data/SqlServerMigrations`; see [local-deployment.md](local-deployment.md). This page is the schema contract for code, migrations and tests; see [architecture.md](architecture.md) for how the data is read and written.
 
 ## Entity diagram
 
@@ -121,7 +121,7 @@ erDiagram
 
 ## Tables
 
-Types are PostgreSQL types mapped by the Npgsql EF Core provider (enums stored as `int`). Generated integer keys use identity columns. `citext` requires the extension configured by the initial migration. Enum names, not numbers, appear everywhere else in the docs.
+Types are PostgreSQL types mapped by the Npgsql EF Core provider (enums stored as `int`). Generated integer keys use identity columns. `citext` requires the extension configured by the initial migration. On SQL Server, `citext` names become `nvarchar(120)` and rely on the database's default case-insensitive collation for uniqueness, and `DateTime` values are read back as UTC by a value converter in `SqlServerAppDbContext`. Enum names, not numbers, appear everywhere else in the docs.
 
 ### Office
 

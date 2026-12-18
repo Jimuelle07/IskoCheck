@@ -15,6 +15,7 @@ Technical docs for IskoCheck, an ASP.NET Core MVC app (.NET 10, PostgreSQL 17) t
 | [roadmap.md](roadmap.md) | Completed build milestones M0–M7, post-M7 deployment and data work, and remaining launch tasks. |
 | [deployment.md](deployment.md) | Render, Vercel and Neon hosting; D16 published URL and QR assets; quotas, release runbook and remaining launch checks. |
 | [ai-policy.md](ai-policy.md) | AI usage policy (intentionally empty). |
+| [guides/](guides/) | EF Core MVC product catalog lab and slides (PDF reference material). |
 
 ## Contributing
 
