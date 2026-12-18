@@ -1,23 +1,23 @@
 ﻿@model IskoCheck.Web.ViewModels.Admin.SuspensionCreateViewModel
 @using IskoCheck.Web.Models
 @{
-    ViewData["Title"] = "Add manual suspension";
+    ViewData["Title"] = L["Add manual suspension"];
 }
 
 <header class="admin-head">
     <div class="admin-head-text">
-        <p class="kicker">Admin · Suspensions</p>
-        <h1 class="admin-title">Add manual suspension</h1>
-        <p class="admin-lead">Record an official notice and when it takes effect.</p>
+        <p class="kicker">@L["Admin · Suspensions"]</p>
+        <h1 class="admin-title">@L["Add manual suspension"]</h1>
+        <p class="admin-lead">@L["Record an official notice and when it takes effect."]</p>
     </div>
 </header>
 
 <div class="admin-panel">
     <form method="post" asp-action="Create" class="admin-form">
-        <h2 class="admin-panel-title">Suspension details</h2>
+        <h2 class="admin-panel-title">@L["Suspension details"]</h2>
         <div class="row g-3">
             <div class="col-12 col-md-6">
-                <label asp-for="SourceKind" class="form-label">Source</label>
+                <label asp-for="SourceKind" class="form-label">@L["Source"]</label>
                 <select asp-for="SourceKind" class="form-select">
                     @foreach (var source in Enum.GetValues<SuspensionSource>())
                     {
@@ -27,32 +27,32 @@
                 <span asp-validation-for="SourceKind" class="text-danger"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="Type" class="form-label">Type</label>
+                <label asp-for="Type" class="form-label">@L["Type"]</label>
                 <select asp-for="Type" class="form-select">
                     @foreach (var type in Enum.GetValues<SuspensionType>())
                     {
-                        <option value="@type">@SuspensionTypeNames.Display(type)</option>
+                        <option value="@type">@L[SuspensionTypeNames.Display(type)]</option>
                     }
                 </select>
                 <span asp-validation-for="Type" class="text-danger"></span>
             </div>
             <div class="col-12">
-                <label asp-for="SourceUrl" class="form-label">Source URL</label>
+                <label asp-for="SourceUrl" class="form-label">@L["Source URL"]</label>
                 <input asp-for="SourceUrl" class="form-control" type="url" />
                 <span asp-validation-for="SourceUrl" class="text-danger"></span>
             </div>
             <div class="col-12">
-                <label asp-for="Title" class="form-label">Title</label>
+                <label asp-for="Title" class="form-label">@L["Title"]</label>
                 <input asp-for="Title" class="form-control" />
                 <span asp-validation-for="Title" class="text-danger"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="StartsAt" class="form-label">Starts (Manila time)</label>
+                <label asp-for="StartsAt" class="form-label">@L["Starts (Manila time)"]</label>
                 <input asp-for="StartsAt" type="datetime-local" class="form-control" />
                 <span asp-validation-for="StartsAt" class="text-danger"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="EndsAt" class="form-label">Ends (Manila time)</label>
+                <label asp-for="EndsAt" class="form-label">@L["Ends (Manila time)"]</label>
                 <input asp-for="EndsAt" type="datetime-local" class="form-control" />
                 <span asp-validation-for="EndsAt" class="text-danger"></span>
             </div>
@@ -60,11 +60,11 @@
         <div class="admin-form-actions mt-4">
             <button type="submit" class="btn btn-brand">
                 <partial name="_Icon" model='"plus"' />
-                Add suspension
+                @L["Add suspension"]
             </button>
             <a class="btn btn-outline-brand" asp-action="Index">
                 <partial name="_Icon" model='"arrow-left"' />
-                Back to suspensions
+                @L["Back to suspensions"]
             </a>
         </div>
     </form>

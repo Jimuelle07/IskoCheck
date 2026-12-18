@@ -1,13 +1,17 @@
 (() => {
+    // Fills {0}, {1}, … placeholders in the localized templates the view passes as data-* attributes.
+    const format = (template, ...args) => template.replace(/\{(\d+)\}/g, (_, index) => args[Number(index)]);
+
     const initializePicker = (picker) => {
         const offices = Array.from(picker.querySelectorAll("[data-picker-office]"));
         if (offices.length === 0) return;
         const removeGlyph = picker.querySelector("template[data-picker-remove]").content;
+        const text = picker.dataset;
 
         const officeSelect = document.createElement("select");
         officeSelect.className = "form-select";
         officeSelect.style.minHeight = "44px";
-        officeSelect.setAttribute("aria-label", "Office");
+        officeSelect.setAttribute("aria-label", text.labelOffice);
 
         const officeOptions = offices.map((office, index) => {
             const option = document.createElement("option");
@@ -19,7 +23,7 @@
 
         const officeLabel = document.createElement("label");
         officeLabel.className = "form-label";
-        officeLabel.textContent = "Office";
+        officeLabel.textContent = text.labelOffice;
         const selectId = `window-picker-office-${Math.random().toString(36).slice(2)}`;
         officeSelect.id = selectId;
         officeLabel.htmlFor = selectId;
@@ -51,14 +55,16 @@
             offices.forEach((office, index) => {
                 office.hidden = index !== Number(officeSelect.value);
                 const count = office.querySelectorAll('input[type="checkbox"][name="WindowIds"]:checked').length;
-                officeOptions[index].textContent = `${office.dataset.officeName}${count ? ` (${count} selected)` : ""}`;
+                officeOptions[index].textContent = count
+                    ? format(text.textOfficeCount, office.dataset.officeName, count)
+                    : office.dataset.officeName;
             });
-            summaryHeading.textContent = `Selected windows (${selected.length})`;
+            summaryHeading.textContent = format(text.textSelected, selected.length);
             chips.replaceChildren();
             if (selected.length === 0) {
                 const empty = document.createElement("span");
                 empty.className = "text-muted small";
-                empty.textContent = "None selected yet";
+                empty.textContent = text.textNone;
                 chips.append(empty);
                 return;
             }
@@ -75,7 +81,7 @@
                 button.type = "button";
                 button.className = "btn btn-outline-brand btn-sm d-inline-flex align-items-center gap-1";
                 button.style.minHeight = "44px";
-                button.setAttribute("aria-label", `Remove ${windowName} (${office.dataset.officeName})`);
+                button.setAttribute("aria-label", format(text.textRemove, windowName, office.dataset.officeName));
                 button.append(document.createTextNode(`${office.dataset.officeName} — ${windowName}`));
                 if (inactive) {
                     const badge = document.createElement("span");

@@ -1,10 +1,13 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using IskoCheck.Web.Models;
+using Microsoft.Extensions.Localization;
 
 namespace IskoCheck.Web.ViewModels.Admin;
 
 public class SettingsViewModel : IValidatableObject
 {
+    private const string EndBeforeStartMessage = "Service hours end must be later than the start.";
+
     [Display(Name = "Staleness threshold (minutes)")]
     [Range(30, 720, ErrorMessage = "The staleness threshold must be between 30 and 720 minutes.")]
     public int StalenessThresholdMinutes { get; set; } = 240;
@@ -25,8 +28,10 @@ public class SettingsViewModel : IValidatableObject
     {
         if (ServiceHoursEnd <= ServiceHoursStart)
         {
+            // MVC validation supplies request services; plain Validator calls (unit tests) do not.
+            var localizer = validationContext.GetService(typeof(IStringLocalizer<SettingsViewModel>)) as IStringLocalizer<SettingsViewModel>;
             yield return new ValidationResult(
-                "Service hours end must be later than the start.",
+                localizer?[EndBeforeStartMessage].Value ?? EndBeforeStartMessage,
                 new[] { nameof(ServiceHoursEnd) });
         }
     }

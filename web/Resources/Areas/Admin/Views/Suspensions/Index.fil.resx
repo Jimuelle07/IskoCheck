@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Suspensions"><value>Pagsuspinde</value></data>
+  <data name="Admin · Suspensions"><value>Admin · Pagsuspinde</value></data>
+  <data name="Review official suspension notices and their validity periods."><value>Suriin ang mga opisyal na abiso ng suspensyon at kung hanggang kailan may bisa ang mga ito.</value></data>
+  <data name="Add manual suspension"><value>Magdagdag ng manual na suspensyon</value></data>
+  <data name="Title"><value>Pamagat</value></data>
+  <data name="Source"><value>Pinagmulan</value></data>
+  <data name="Type"><value>Uri</value></data>
+  <data name="Starts (Manila)"><value>Simula (Manila)</value></data>
+  <data name="Ends (Manila)"><value>Katapusan (Manila)</value></data>
+  <data name="Origin"><value>Paano naitala</value></data>
+  <data name="Link"><value>Link</value></data>
+  <data name="No suspensions yet."><value>Wala pang suspensyon.</value></data>
+  <data name="View source"><value>Tingnan ang pinagmulan</value></data>
+  <data name="Classes"><value>Klase</value></data>
+  <data name="Work"><value>Trabaho</value></data>
+  <data name="Classes and work"><value>Klase at trabaho</value></data>
+  <data name="Auto-ingested"><value>Awtomatikong nakuha</value></data>
+  <data name="Manual"><value>Manual</value></data>
+</root>

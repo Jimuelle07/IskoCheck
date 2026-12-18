@@ -1,11 +1,11 @@
 @model IskoCheck.Web.ViewModels.Account.LoginViewModel
 @{
-    ViewData["Title"] = "Log in";
+    ViewData["Title"] = L["Log in"].Value;
     ViewData["Chrome"] = "minimal";
 }
 
 <section class="ic-card auth-card" aria-labelledby="login-heading">
-        <h1 id="login-heading" class="h2 fw-bold mb-4">Log in</h1>
+        <h1 id="login-heading" class="h2 fw-bold mb-4">@L["Log in"]</h1>
 
         <form method="post" asp-controller="Account" asp-action="Login">
             <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
@@ -25,10 +25,10 @@
 
             <button type="submit" class="btn btn-brand w-100">
                 <partial name="_Icon" model='"sign-in"' />
-                Log in
+                @L["Log in"]
             </button>
         </form>
-        <p class="form-text mt-3 mb-0">Forgot your password? Ask an IskoCheck admin to reset it.</p>
+        <p class="form-text mt-3 mb-0">@L["Forgot your password? Ask an IskoCheck admin to reset it."]</p>
 </section>
 
 @section Scripts {

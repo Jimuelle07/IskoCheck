@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Staleness threshold (minutes)"><value>Hangganan bago maluma ang status (minuto)</value></data>
+  <data name="The staleness threshold must be between 30 and 720 minutes."><value>Dapat nasa pagitan ng 30 at 720 minuto ang hangganan bago maluma ang status.</value></data>
+  <data name="Service hours start"><value>Simula ng oras ng serbisyo</value></data>
+  <data name="Service hours end"><value>Katapusan ng oras ng serbisyo</value></data>
+  <data name="Service days"><value>Mga araw ng serbisyo</value></data>
+  <data name="Service hours end must be later than the start."><value>Dapat mas huli ang katapusan ng oras ng serbisyo kaysa sa simula.</value></data>
+</root>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Demo data"><value>Demo data</value></data>
+  <data name="Admin · Demo"><value>Admin · Demo</value></data>
+  <data name="Manage sample statuses and the typhoon simulation shown on the public board."><value>Pamahalaan ang mga sample na status at ang simulation ng bagyo na ipinapakita sa pampublikong board.</value></data>
+  <data name="Demo statuses"><value>Mga demo na status</value></data>
+  <data name='Fills every active window with random official statuses (65% Open, 25% Limited, 10% Closed) and student queue reports, as if the offices were open now. A few windows stay Unconfirmed, plus 30 days of "Did the previous report match?" confirmations as sample answers. Posts are labelled "Demo data" and are re-randomized automatically every 2 hours until you remove them, so the board stays fresh. Real posts are never modified.'><value>Pinupuno ang bawat aktibong window ng random na opisyal na status (65% Bukas, 25% Limitado, 10% Sarado) at mga report ng pila mula sa estudyante, na parang bukas ngayon ang mga opisina. May ilang window na mananatiling Hindi pa kumpirmado, kasama ang 30 araw ng mga sagot sa "Tugma ba ang naunang report?" bilang sample. May label na "Demo data" ang mga post at awtomatikong nire-randomize tuwing 2 oras hanggang alisin mo ang mga ito, kaya laging bago ang board. Hindi kailanman binabago ang mga totoong post.</value></data>
+  <data name="Current demo rows: {0} statuses, {1} reports, {2} confirmations"><value>Kasalukuyang demo row: {0} status, {1} report, {2} kumpirmasyon</value></data>
+  <data name="Randomize statuses"><value>I-randomize ang mga status</value></data>
+  <data name="Remove demo data"><value>Alisin ang demo data</value></data>
+  <data name="Typhoon simulation"><value>Simulation ng bagyo</value></data>
+  <data name="Suspends every office for 1 hour and shows the official-suspension banner to everyone viewing the site."><value>Sinususpinde ang bawat opisina nang 1 oras at ipinapakita ang banner ng opisyal na suspensyon sa lahat ng tumitingin sa site.</value></data>
+  <data name="Active until {0} Manila"><value>Aktibo hanggang {0} (oras sa Manila)</value></data>
+  <data name="Simulate typhoon suspension"><value>I-simulate ang suspensyon dahil sa bagyo</value></data>
+  <data name="End simulation"><value>Tapusin ang simulation</value></data>
+</root>

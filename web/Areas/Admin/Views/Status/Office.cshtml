@@ -1,18 +1,22 @@
 @model OfficeStatusViewModel
+@inject Microsoft.Extensions.Localization.IStringLocalizer<IskoCheck.Web.SharedResource> SL
 @{
-    ViewData["Title"] = $"Update status · {Model.Office.Name}";
+    // GetString formats the office name in; LocalizedHtmlString.Value (what the layout reads) would not.
+    ViewData["Title"] = L.GetString("Update status · {0}", Model.Office.Name).Value;
 }
 
 <header class="admin-head">
     <div class="admin-head-text">
-        <p class="kicker">Admin · Status</p>
+        <p class="kicker">@L["Admin · Status"]</p>
         <h1 class="admin-title">@Model.Office.Name</h1>
-        <p class="admin-lead">@Model.Windows.Count active @(Model.Windows.Count == 1 ? "window" : "windows"). Current statuses match the public board, including service hours and suspensions.</p>
+        <p class="admin-lead">@(Model.Windows.Count == 1
+            ? L["{0} active window. Current statuses match the public board, including service hours and suspensions.", Model.Windows.Count]
+            : L["{0} active windows. Current statuses match the public board, including service hours and suspensions.", Model.Windows.Count])</p>
     </div>
     <div class="admin-head-actions">
         <a asp-action="Index" class="btn btn-outline-brand">
             <partial name="_Icon" model='"arrow-left"' />
-            All offices
+            @L["All offices"]
         </a>
     </div>
 </header>
@@ -26,13 +30,13 @@
 }
 @if (Model.Windows.Count == 0)
 {
-    <p>No active windows to update. <a asp-controller="Windows" asp-action="Index" asp-route-officeId="@Model.Office.Id">Manage windows</a></p>
+    <p>@L["No active windows to update."] <a asp-controller="Windows" asp-action="Index" asp-route-officeId="@Model.Office.Id">@L["Manage windows"]</a></p>
 }
 else
 {
     <section class="admin-panel status-bulk-panel mb-4" aria-labelledby="set-all-heading">
-        <h2 id="set-all-heading" class="admin-panel-title">Post to every active window</h2>
-        <p>This posts the same status to every active window in this office.</p>
+        <h2 id="set-all-heading" class="admin-panel-title">@L["Post to every active window"]</h2>
+        <p>@L["This posts the same status to every active window in this office."]</p>
         @{
             ViewData["OfficeName"] = Model.Office.Name;
             ViewData["WindowCount"] = Model.Windows.Count;
@@ -40,20 +44,20 @@ else
         <partial name="_PostForm" model="new PostStatusInputModel()" />
     </section>
     <section class="admin-panel mb-3" aria-labelledby="individual-windows-heading">
-        <h2 id="individual-windows-heading" class="admin-panel-title">Individual windows</h2>
+        <h2 id="individual-windows-heading" class="admin-panel-title">@L["Individual windows"]</h2>
     @foreach (var resolved in Model.Windows)
     {
         var status = resolved.Status;
         <section class="admin-panel mb-3" aria-labelledby="window-@resolved.Window.Id-heading">
             <h3 id="window-@resolved.Window.Id-heading" class="h5">@resolved.Window.Name</h3>
-            <p><strong>@status.Label</strong> · @status.AgeText</p>
+            <p><strong>@StatusTextLocalizer.Localize(SL, status.Label)</strong> · @StatusTextLocalizer.Localize(SL, status.AgeText)</p>
             @if (!string.IsNullOrEmpty(status.Note))
             {
                 <p>@status.Note</p>
             }
             @if (status.CutoffReached)
             {
-                <p>@WindowStatusView.CutoffBadgeText</p>
+                <p>@StatusTextLocalizer.Localize(SL, WindowStatusView.CutoffBadgeText)</p>
             }
             <partial name="_PostForm" model="Model.TodayForms[resolved.Window.Id]" />
         </section>
@@ -63,4 +67,3 @@ else
 @section Scripts {
     <script src="~/js/admin-status.js" asp-append-version="true" defer></script>
 }
-

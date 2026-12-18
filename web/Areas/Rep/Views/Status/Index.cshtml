@@ -1,13 +1,13 @@
 ﻿@model List<RepWindowCardViewModel>
 @{
-    ViewData["Title"] = "My windows";
+    ViewData["Title"] = L["My windows"];
 }
 
 <header class="admin-head">
     <div class="admin-head-text">
-        <p class="kicker">Rep · Status</p>
-        <h1 class="admin-title">My windows</h1>
-        <p class="admin-lead">Post how each of your windows is doing right now. Students see it on the board straight away.</p>
+        <p class="kicker">@L["Rep · Status"]</p>
+        <h1 class="admin-title">@L["My windows"]</h1>
+        <p class="admin-lead">@L["Post how each of your windows is doing right now. Students see it on the board straight away."]</p>
     </div>
 </header>
 
@@ -23,7 +23,7 @@
 @if (Model.Count == 0)
 {
     <div class="admin-panel" role="status">
-        <p class="admin-empty">You have no active windows assigned to you yet. An admin assigns windows on the Users screen.</p>
+        <p class="admin-empty">@L["You have no active windows assigned to you yet. An admin assigns windows on the Users screen."]</p>
     </div>
 }
 else

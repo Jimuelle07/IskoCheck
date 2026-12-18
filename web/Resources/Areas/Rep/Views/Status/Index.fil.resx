@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="My windows"><value>Mga window ko</value></data>
+  <data name="Rep · Status"><value>Rep · Status</value></data>
+  <data name="Post how each of your windows is doing right now. Students see it on the board straight away."><value>I-post kung kumusta ang bawat window mo ngayon. Makikita agad ito ng mga estudyante sa board.</value></data>
+  <data name="You have no active windows assigned to you yet. An admin assigns windows on the Users screen."><value>Wala ka pang aktibong window na naka-assign sa iyo. Ang admin ang nag-a-assign ng mga window sa screen na Mga user.</value></data>
+</root>

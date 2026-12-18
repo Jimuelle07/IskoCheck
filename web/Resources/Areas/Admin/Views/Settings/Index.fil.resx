@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Settings"><value>Mga setting</value></data>
+  <data name="Admin · Settings"><value>Admin · Mga setting</value></data>
+  <data name="Configure service hours and freshness rules for the public site."><value>Itakda ang oras ng serbisyo at kung gaano katagal ituturing na bago ang status sa pampublikong site.</value></data>
+  <data name="Service settings"><value>Mga setting ng serbisyo</value></data>
+  <data name="An official post stays fresh for this long. Allowed range: 30 to 720."><value>Ganito katagal ituturing na bago ang isang opisyal na post. Pinapayagang saklaw: 30 hanggang 720.</value></data>
+  <data name='Shown with the service hours on window cards for offices without their own hours, e.g. "Tue–Sat, 8:00 AM–5:00 PM".'><value>Ipinapakita kasama ng oras ng serbisyo sa mga window card ng mga opisinang walang sariling oras, hal. "Tue–Sat, 8:00 AM–5:00 PM".</value></data>
+  <data name="Save"><value>I-save</value></data>
+  <data name="Back to site"><value>Bumalik sa site</value></data>
+</root>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Metrics"><value>Mga sukatan</value></data>
+  <data name="Unknown office"><value>Hindi kilalang opisina</value></data>
+  <data name="Admin · Metrics"><value>Admin · Mga sukatan</value></data>
+  <data name="Weekly metrics"><value>Lingguhang sukatan</value></data>
+  <data name="{0} to {1} (Manila)"><value>{0} hanggang {1} (Manila)</value></data>
+  <data name="Week"><value>Linggo</value></data>
+  <data name="Previous week"><value>Nakaraang linggo</value></data>
+  <data name="Next week"><value>Susunod na linggo</value></data>
+  <data name="Pick a date"><value>Pumili ng petsa</value></data>
+  <data name="Show week"><value>Ipakita ang linggo</value></data>
+  <data name="Pre-trip checks"><value>Pagtingin bago pumunta</value></data>
+  <data name="For {0}–{1} (Manila), Decisions counts “Did not go” and “Went later” answers; Check days counts unique device-days with a board, map, or window visit."><value>Para sa {0}–{1} (Manila), binibilang ng Mga desisyon ang mga sagot na “Hindi pumunta” at “Magpunta mamaya”; binibilang ng Mga araw ng pagtingin ang mga natatanging device-day na may pagbisita sa board, mapa, o window.</value></data>
+  <data name="A 0 means none matched that count that week, not missing data."><value>Ang 0 ay nangangahulugang walang tumugma sa bilang na iyon sa linggong iyon, hindi kulang na data.</value></data>
+  <data name="Decisions"><value>Mga desisyon</value></data>
+  <data name="Check days"><value>Mga araw ng pagtingin</value></data>
+  <data name="Office post days"><value>Mga araw na nag-post ang opisina</value></data>
+  <data name="For this Monday–Sunday week, counts weekdays when an office had at least one status post across its windows, out of 5."><value>Para sa linggong ito (Lunes–Linggo), binibilang ang mga weekday na may kahit isang status post ang opisina sa alinman sa mga window nito, mula sa 5.</value></data>
+  <data name="Admin-role posts are excluded. A 0 means no office post days were recorded that week, not missing data."><value>Hindi kasama ang mga post ng admin. Ang 0 ay nangangahulugang walang naitalang araw na nag-post ang opisina sa linggong iyon, hindi kulang na data.</value></data>
+  <data name="No offices are available to report for this week."><value>Walang opisinang maiuulat para sa linggong ito.</value></data>
+  <data name="Office"><value>Opisina</value></data>
+  <data name="Days posted"><value>Mga araw na nag-post</value></data>
+  <data name="Share"><value>Bahagi</value></data>
+  <data name="{0} of {1}"><value>{0} sa {1}</value></data>
+  <data name="Median status age"><value>Median na edad ng status</value></data>
+  <data name="Median minutes since the latest post at 15-minute checks during weekday service hours when a status was already posted, across windows during this Monday–Sunday week; admin-role posts are excluded."><value>Median na bilang ng minuto mula sa pinakahuling post, sinusukat tuwing 15 minuto sa oras ng serbisyo tuwing weekday kapag may naka-post nang status, sa lahat ng window sa linggong ito (Lunes–Linggo); hindi kasama ang mga post ng admin.</value></data>
+  <data name="0 minutes is a measured age; no eligible posts shows “No status posts to measure this week.”"><value>Ang 0 minuto ay nasukat na edad; kapag walang angkop na post, ipinapakita ang “Walang status post na masusukat ngayong linggo.”</value></data>
+  <data name="{0} minutes"><value>{0} minuto</value></data>
+  <data name="No status posts to measure this week."><value>Walang status post na masusukat ngayong linggo.</value></data>
+  <data name="Decisions changed"><value>Nabagong desisyon</value></data>
+  <data name="Counts pre-trip answers marked “Did not go” or “Went later” for the displayed Monday–Sunday week."><value>Binibilang ang mga sagot bago pumunta na “Hindi pumunta” o “Magpunta mamaya” para sa ipinapakitang linggo (Lunes–Linggo).</value></data>
+  <data name="0 means no answers matched those choices that week, not missing data."><value>Ang 0 ay nangangahulugang walang sagot na tumugma sa mga pagpipiliang iyon sa linggong iyon, hindi kulang na data.</value></data>
+  <data name="{0} ({1} of {2} decisions)"><value>{0} ({1} sa {2} desisyon)</value></data>
+  <data name="No decisions reported this week."><value>Walang naiulat na desisyon ngayong linggo.</value></data>
+  <data name="Went"><value>Pumunta</value></data>
+  <data name="Did not go"><value>Hindi pumunta</value></data>
+  <data name="Went later"><value>Magpunta mamaya</value></data>
+</root>

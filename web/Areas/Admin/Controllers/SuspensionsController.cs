@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using IskoCheck.Web.Data;
 using IskoCheck.Web.Hubs;
 using IskoCheck.Web.ViewModels;
@@ -29,12 +30,15 @@ namespace IskoCheck.Web.Areas.Admin.Controllers
         private readonly ClockService _clockService;
 
         private readonly BroadcastCoalescer _broadcast;
-        public SuspensionsController(AppDbContext db, TimeProvider timeProvider, ClockService clockService, BroadcastCoalescer broadcast)
+
+        private readonly IStringLocalizer<SuspensionsController> _localizer;
+        public SuspensionsController(AppDbContext db, TimeProvider timeProvider, ClockService clockService, BroadcastCoalescer broadcast, IStringLocalizer<SuspensionsController> localizer)
         {
             _db = db;
             _timeProvider = timeProvider;
             _broadcast = broadcast;
             _clockService = clockService;
+            _localizer = localizer;
         }
 
         [HttpGet]
@@ -89,12 +93,12 @@ namespace IskoCheck.Web.Areas.Admin.Controllers
 
             if (!Uri.TryCreate(sourceUrl, UriKind.Absolute, out var sourceUri) || sourceUri.Scheme != Uri.UriSchemeHttps)
             {
-                ModelState.AddModelError(nameof(model.SourceUrl), InvalidUrlMessage);
+                ModelState.AddModelError(nameof(model.SourceUrl), _localizer[InvalidUrlMessage].Value);
             }
 
             if (ModelState.IsValid && model.EndsAt <= model.StartsAt)
             {
-                ModelState.AddModelError(nameof(model.EndsAt), EndBeforeStartMessage);
+                ModelState.AddModelError(nameof(model.EndsAt), _localizer[EndBeforeStartMessage].Value);
             }
 
             if (!ModelState.IsValid)
@@ -132,7 +136,7 @@ namespace IskoCheck.Web.Areas.Admin.Controllers
             }
 
             await _broadcast.SuspensionChangedAsync();
-            TempData["StatusMessage"] = string.Format(CreatedMessage, suspension.Title);        
+            TempData["StatusMessage"] = _localizer[CreatedMessage, suspension.Title].Value;
             return RedirectToAction(nameof(Index));
 
         }
@@ -146,7 +150,7 @@ namespace IskoCheck.Web.Areas.Admin.Controllers
             }
             catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
             {
-                ModelState.AddModelError(nameof(SuspensionCreateViewModel.SourceUrl), DuplicateUrlMessage);
+                ModelState.AddModelError(nameof(SuspensionCreateViewModel.SourceUrl), _localizer[DuplicateUrlMessage].Value);
                 return false;
             }
 

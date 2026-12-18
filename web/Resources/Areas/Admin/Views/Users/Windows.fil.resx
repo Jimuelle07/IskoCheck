@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Edit windows"><value>I-edit ang mga window</value></data>
+  <data name="Admin · Users"><value>Admin · Mga user</value></data>
+  <data name="Choose which service windows {0} can post for."><value>Piliin kung para sa aling mga service window maaaring mag-post ang {0}.</value></data>
+  <data name="Assigned windows"><value>Mga naka-assign na window</value></data>
+  <data name="The rep can post only for the windows checked here. Unchecking every window leaves the account active with nothing to post to."><value>Makakapag-post lang ang kinatawan para sa mga window na naka-check dito. Kapag inalis ang check sa lahat ng window, mananatiling aktibo ang account pero wala itong mapo-post-an.</value></data>
+  <data name="Save windows"><value>I-save ang mga window</value></data>
+  <data name="Back to users"><value>Bumalik sa mga user</value></data>
+</root>

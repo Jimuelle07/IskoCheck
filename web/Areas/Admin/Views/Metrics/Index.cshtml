@@ -1,39 +1,40 @@
 ﻿@using System.Globalization
 @model IskoCheck.Web.ViewModels.Admin.MetricsViewModel
 @{
-    ViewData["Title"] = "Metrics";
+    ViewData["Title"] = L["Metrics"];
     var m = Model.Metrics;
     var d = m.Decisions;
     var culture = CultureInfo.InvariantCulture;
     string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", culture);
     string Percent(double ratio) =>
         Math.Round(ratio * 100, MidpointRounding.AwayFromZero).ToString("0", culture) + "%";
+    var unknownOffice = L["Unknown office"].Value;
 }
 
 <header class="admin-head">
     <div class="admin-head-text">
-        <p class="kicker">Admin · Metrics</p>
-        <h1 class="admin-title">Weekly metrics</h1>
-        <p class="admin-lead">@m.WeekStart.ToString("ddd, MMM d, yyyy", culture) to @m.WeekEnd.ToString("ddd, MMM d, yyyy", culture) (Manila)</p>
+        <p class="kicker">@L["Admin · Metrics"]</p>
+        <h1 class="admin-title">@L["Weekly metrics"]</h1>
+        <p class="admin-lead">@L["{0} to {1} (Manila)", m.WeekStart.ToString("ddd, MMM d, yyyy", culture), m.WeekEnd.ToString("ddd, MMM d, yyyy", culture)]</p>
     </div>
     <div class="admin-head-actions">
-        <nav class="d-flex flex-wrap gap-2 align-items-end" aria-label="Week">
+        <nav class="d-flex flex-wrap gap-2 align-items-end" aria-label="@L["Week"]">
             <a class="btn btn-outline-brand" asp-action="Index" asp-route-weekStart="@Iso(m.WeekStart.AddDays(-7))">
                 <partial name="_Icon" model='"arrow-left"' />
-                Previous week
+                @L["Previous week"]
             </a>
             <a class="btn btn-outline-brand" asp-action="Index" asp-route-weekStart="@Iso(m.WeekStart.AddDays(7))">
-                Next week
+                @L["Next week"]
                 <partial name="_Icon" model='"arrow-right"' />
             </a>
             <form method="get" asp-action="Index" class="d-flex flex-wrap gap-2 align-items-end">
                 <div>
-                    <label for="weekStart" class="form-label">Pick a date</label>
+                    <label for="weekStart" class="form-label">@L["Pick a date"]</label>
                     <input type="date" id="weekStart" name="weekStart" value="@Iso(m.WeekStart)" class="form-control" />
                 </div>
                 <button type="submit" class="btn btn-outline-brand">
                     <partial name="_Icon" model='"filter-sliders"' />
-                    Show week
+                    @L["Show week"]
                 </button>
             </form>
         </nav>
@@ -41,40 +42,40 @@
 </header>
 
 <section class="admin-panel mb-3" aria-labelledby="pre-trip-heading">
-    <h2 id="pre-trip-heading" class="admin-panel-title">Pre-trip checks</h2>
+    <h2 id="pre-trip-heading" class="admin-panel-title">@L["Pre-trip checks"]</h2>
     <p class="admin-panel-note">
-        For @m.WeekStart.ToString("MMM d", culture)–@m.WeekEnd.ToString("MMM d, yyyy", culture) (Manila), Decisions counts “Did not go” and “Went later” answers; Check days counts unique device-days with a board, map, or window visit.
-        A 0 means none matched that count that week, not missing data.
+        @L["For {0}–{1} (Manila), Decisions counts “Did not go” and “Went later” answers; Check days counts unique device-days with a board, map, or window visit.", m.WeekStart.ToString("MMM d", culture), m.WeekEnd.ToString("MMM d, yyyy", culture)]
+        @L["A 0 means none matched that count that week, not missing data."]
     </p>
     <ul class="admin-stats">
-        <li class="admin-stat"><span class="admin-stat-value">@m.PreTripDecisionCount</span><span class="admin-stat-label">Decisions</span></li>
-        <li class="admin-stat"><span class="admin-stat-value">@m.CheckDayCount</span><span class="admin-stat-label">Check days</span></li>
+        <li class="admin-stat"><span class="admin-stat-value">@m.PreTripDecisionCount</span><span class="admin-stat-label">@L["Decisions"]</span></li>
+        <li class="admin-stat"><span class="admin-stat-value">@m.CheckDayCount</span><span class="admin-stat-label">@L["Check days"]</span></li>
     </ul>
 </section>
 
 <section class="admin-panel admin-panel-flush mb-3" aria-labelledby="office-post-days-heading">
-    <h2 id="office-post-days-heading" class="admin-panel-title">Office post days</h2>
+    <h2 id="office-post-days-heading" class="admin-panel-title">@L["Office post days"]</h2>
     <p class="admin-panel-note">
-        For this Monday–Sunday week, counts weekdays when an office had at least one status post across its windows, out of 5.
-        Admin-role posts are excluded. A 0 means no office post days were recorded that week, not missing data.
+        @L["For this Monday–Sunday week, counts weekdays when an office had at least one status post across its windows, out of 5."]
+        @L["Admin-role posts are excluded. A 0 means no office post days were recorded that week, not missing data."]
     </p>
     @if (m.OfficePostDays.Count == 0)
     {
-        <p class="admin-empty">No offices are available to report for this week.</p>
+        <p class="admin-empty">@L["No offices are available to report for this week."]</p>
     }
     else
     {
         <div class="table-responsive">
             <table class="table">
             <thead>
-                <tr><th>Office</th><th>Days posted</th><th>Share</th></tr>
+                <tr><th>@L["Office"]</th><th>@L["Days posted"]</th><th>@L["Share"]</th></tr>
             </thead>
             <tbody>
                 @foreach (var office in m.OfficePostDays)
                 {
                     <tr>
-                        <td>@Model.OfficeNames.GetValueOrDefault(office.OfficeId, "Unknown office")</td>
-                        <td>@office.PostDays of @office.Weekdays</td>
+                        <td>@Model.OfficeNames.GetValueOrDefault(office.OfficeId, unknownOffice)</td>
+                        <td>@L["{0} of {1}", office.PostDays, office.Weekdays]</td>
                         <td>@Percent(office.Ratio)</td>
                     </tr>
                 }
@@ -85,31 +86,31 @@
 </section>
 
 <section class="admin-panel mb-3" aria-labelledby="median-status-age-heading">
-    <h2 id="median-status-age-heading" class="admin-panel-title">Median status age</h2>
+    <h2 id="median-status-age-heading" class="admin-panel-title">@L["Median status age"]</h2>
     <p class="admin-panel-note">
-        Median minutes since the latest post at 15-minute checks during weekday service hours when a status was already posted, across windows during this Monday–Sunday week; admin-role posts are excluded.
-        0 minutes is a measured age; no eligible posts shows “No status posts to measure this week.”
+        @L["Median minutes since the latest post at 15-minute checks during weekday service hours when a status was already posted, across windows during this Monday–Sunday week; admin-role posts are excluded."]
+        @L["0 minutes is a measured age; no eligible posts shows “No status posts to measure this week.”"]
     </p>
-    <p>@(m.MedianStatusAgeMinutes is double age ? $"{age.ToString("0.#", culture)} minutes" : "No status posts to measure this week.")</p>
+    <p>@(m.MedianStatusAgeMinutes is double age ? L["{0} minutes", age.ToString("0.#", culture)] : L["No status posts to measure this week."])</p>
 </section>
 
 <section class="admin-panel mb-3" aria-labelledby="decisions-changed-heading">
-    <h2 id="decisions-changed-heading" class="admin-panel-title">Decisions changed</h2>
+    <h2 id="decisions-changed-heading" class="admin-panel-title">@L["Decisions changed"]</h2>
     <p class="admin-panel-note">
-        Counts pre-trip answers marked “Did not go” or “Went later” for the displayed Monday–Sunday week.
-        0 means no answers matched those choices that week, not missing data.
+        @L["Counts pre-trip answers marked “Did not go” or “Went later” for the displayed Monday–Sunday week."]
+        @L["0 means no answers matched those choices that week, not missing data."]
     </p>
     @if (d.ChangedShare is double share)
     {
-        <p>@Percent(share) (@d.Changed of @d.Total decisions)</p>
+        <p>@L["{0} ({1} of {2} decisions)", Percent(share), d.Changed, d.Total]</p>
     }
     else
     {
-        <p>No decisions reported this week.</p>
+        <p>@L["No decisions reported this week."]</p>
     }
     <ul class="admin-stats">
-        <li class="admin-stat"><span class="admin-stat-value">@d.Went</span><span class="admin-stat-label">Went</span></li>
-        <li class="admin-stat"><span class="admin-stat-value">@d.DidNotGo</span><span class="admin-stat-label">Did not go</span></li>
-        <li class="admin-stat"><span class="admin-stat-value">@d.WentLater</span><span class="admin-stat-label">Went later</span></li>
+        <li class="admin-stat"><span class="admin-stat-value">@d.Went</span><span class="admin-stat-label">@L["Went"]</span></li>
+        <li class="admin-stat"><span class="admin-stat-value">@d.DidNotGo</span><span class="admin-stat-label">@L["Did not go"]</span></li>
+        <li class="admin-stat"><span class="admin-stat-value">@d.WentLater</span><span class="admin-stat-label">@L["Went later"]</span></li>
     </ul>
 </section>

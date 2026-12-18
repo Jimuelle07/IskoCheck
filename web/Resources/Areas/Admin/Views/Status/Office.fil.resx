@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Update status · {0}"><value>I-update ang status · {0}</value></data>
+  <data name="Admin · Status"><value>Admin · Status</value></data>
+  <data name="{0} active window. Current statuses match the public board, including service hours and suspensions."><value>{0} aktibong window. Tugma ang kasalukuyang status sa pampublikong board, kasama ang oras ng serbisyo at mga suspensyon.</value></data>
+  <data name="{0} active windows. Current statuses match the public board, including service hours and suspensions."><value>{0} aktibong window. Tugma ang kasalukuyang status sa pampublikong board, kasama ang oras ng serbisyo at mga suspensyon.</value></data>
+  <data name="All offices"><value>Lahat ng opisina</value></data>
+  <data name="No active windows to update."><value>Walang aktibong window na maa-update.</value></data>
+  <data name="Manage windows"><value>Pamahalaan ang mga window</value></data>
+  <data name="Post to every active window"><value>Mag-post sa bawat aktibong window</value></data>
+  <data name="This posts the same status to every active window in this office."><value>Ipo-post nito ang parehong status sa bawat aktibong window ng opisinang ito.</value></data>
+  <data name="Individual windows"><value>Bawat window</value></data>
+</root>
