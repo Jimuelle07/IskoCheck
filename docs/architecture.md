@@ -8,12 +8,12 @@ How the IskoCheck application is put together: one ASP.NET Core MVC project, con
 |---|---|---|
 | Runtime | .NET 10 (`net10.0`) | Verified with SDK 10.0.400 |
 | Web | ASP.NET Core MVC | Controllers + Razor views; no page framework, no client SPA |
-| Data | EF Core 10 with Npgsql provider | Code-first migrations in `Data/Migrations` |
-| Database | PostgreSQL 17 locally and in CI; Neon in production | Database `IskoCheck`; test database `IskoCheck_Test` (D13) |
+| Data | EF Core 10 with Npgsql and optional SQL Server provider | PostgreSQL migrations in `Data/Migrations`; SQL Server migrations in `Data/SqlServerMigrations` |
+| Database | PostgreSQL 17 locally and in CI; Neon in production; SQL Server is an opt-in provider | `Database:Provider` selects `Postgres` (default) or `SqlServer` |
 | Auth | ASP.NET Core Identity | `ApplicationUser : IdentityUser` + `IsActive`; roles `Admin`, `OfficeRep` |
 | Real-time | SignalR | Hub at `/hubs/status`, server-to-client only |
 | Hosting | Render free Docker service + Neon PostgreSQL | Singapore; Vercel external rewrite is an informal alternate host (D15/D16) |
-| Map | Leaflet 1.9.4 with OpenStreetMap tiles | Assets via LibMan in `wwwroot/lib/leaflet/` |
+| Map | MapLibre GL JS 5.6.0 with OpenFreeMap style | Public campus map supports 2D/3D and WebGL fallback; Leaflet 1.9.4 is used only on the admin office-pin page. Assets via LibMan |
 | Client assets | LibMan (`jsdelivr` provider) | `libman.json`; no Node toolchain |
 | UI framework | Bootstrap 5 | From the MVC template; mobile-first, 360 px target |
 | Feed parsing | `System.ServiceModel.Syndication`, `AngleSharp` | RSS/Atom and HTML sources respectively |
@@ -39,10 +39,10 @@ IskoCheck.sln
 │   ├── Data/
 │   │   ├── AppDbContext.cs
 │   │   ├── DbSeeder.cs
-│   │   ├── Migrations/
-│   │   └── SqlServerMigrations/
+│   │   ├── Migrations/            # PostgreSQL
+│   │   └── SqlServerMigrations/   # SQL Server
 │   ├── Hubs/StatusHub.cs
-│   ├── Middleware/                # DeviceIdMiddleware
+│   ├── Middleware/                # SecurityHeadersMiddleware, DeviceIdMiddleware
 │   ├── Models/                    # EF entities + enums
 │   ├── Services/                  # status loading/posting, metrics, campus bounds, clock, device hashing
 │   │   └── Suspensions/           # options, source fetcher and parser, classifier, poller
@@ -52,7 +52,7 @@ IskoCheck.sln
 │   ├── Views/                     # shared layout, board, window, map, account
 │   └── wwwroot/
 │       ├── css/, js/, img/        # site.css, board.js, status-refresh.js, map.js, logo
-│       └── lib/                   # Bootstrap, jQuery, validation, Leaflet, SignalR (restored by LibMan, not committed)
+│   │   └── lib/                   # Bootstrap, jQuery, validation, MapLibre, Leaflet, SignalR (restored by LibMan, not committed)
 └── tests/               # NUnit
     ├── Fixtures/                  # web app factory, database fixture, helpers, Rss/ feed fixtures
     ├── Integration/
@@ -66,12 +66,12 @@ One web project carries controllers, views, data access and services. There is n
 ```mermaid
 flowchart LR
     B["Browser: board, window details, map"] --> HOST["Render; optional Vercel rewrite"]
-    HOST --> MW["Middleware: forwarded headers, caching, device id, rate limiter, auth"]
+    HOST --> MW["Middleware: forwarded headers, security headers, health, localization, cache, device id, rate limiter, auth"]
     MW --> C["Controllers: Board, Window, Map, Account, Rep, Admin"]
     C --> S["Services: WindowStatusLoader, StatusResolver, StatusPostingService, MetricsService"]
     C --> DB["AppDbContext"]
     S --> DB
-    DB --> PG["PostgreSQL: local container or Neon"]
+    DB --> PG["PostgreSQL or optional SQL Server"]
     P["SuspensionPollingService"] --> CL["SuspensionClassifier"]
     CL --> P
     P --> SRC["Official source: PUP"]
@@ -88,12 +88,13 @@ Reads use async EF queries and render Razor views, HTML fragments or JSON. The b
 
 ## Data access conventions
 
+`AppDbContext` is shared by both providers. Set `Database:Provider` to `Postgres` (default) or `SqlServer`; PostgreSQL uses `Data/Migrations`, SQL Server uses `Data/SqlServerMigrations`. Keep migration sets provider-specific.
 The references are the [EF Core MVC product catalog lab](guides/ef-core-mvc-sql-server-2025-guide.pdf) and [Entity Framework Core in ASP.NET Core MVC slides](guides/ef-core-mvc-slides.pdf). Their `CatalogContext` and `Product` names are demo names; this project uses `AppDbContext` and its own entities and custom Razor views, not `dotnet-aspnet-codegenerator` scaffolding. Database-specific guidance is superseded by D13.
 
-- Register `AppDbContext` with `AddDbContext` and `UseNpgsql`, scoped per request. Read `DefaultConnection` from configuration and throw if it is missing.
+- Register `AppDbContext` with `UseNpgsql` by default or `SqlServerAppDbContext` with `UseSqlServer` when `Database:Provider=SqlServer`. Read `DefaultConnection` from configuration and throw if it is missing.
 - LINQ queries that return entities for read-only use call `AsNoTracking()`; `Select` projections into view models or anonymous types are already untracked and need no `AsNoTracking()`. Queries execute asynchronously with `ToListAsync()` or `FirstOrDefaultAsync()`. Return `NotFound()` when a requested key is missing.
 - Writes use `Add` / `Update` / `Remove`, then `SaveChangesAsync()`, then redirect (Post/Redirect/Get). Keep antiforgery on form POSTs and limit binding to allowed fields through view models or explicit allowlists.
-- Change the schema only through migrations in `web/Data/Migrations`: run `dotnet ef migrations add <Name> --project web --output-dir Data/Migrations -- --environment Development` and `dotnet ef database update --project web -- --environment Development` from the repository root. Inspect `Up` / `Down`; the model snapshot is the baseline. The Development argument loads user-secrets.
+- Change the schema only through the matching provider's migrations: PostgreSQL in `web/Data/Migrations`, SQL Server in `web/Data/SqlServerMigrations`. Use the matching DbContext and output directory for EF commands; inspect `Up` / `Down` and its snapshot. Development configuration loads user-secrets.
 - Store connection secrets only in user-secrets, never committed configuration. Use placeholders in shared commands and screenshots.
 
 ## Services
@@ -111,6 +112,10 @@ The references are the [EF Core MVC product catalog lab](guides/ef-core-mvc-sql-
 | `SuspensionClassifier` | Decides whether a feed item is a suspension, its `Type`, its effective Manila day (including `tomorrow`/`bukas`) and its `ExternalId`. |
 | `MetricsService` | Computes Monday-start weekly pre-trip checks, office post days/ratios, median status age and decision mix. Excludes posts by users holding the `Admin` role from post-day and status-age metrics (FR-015). |
 | `DeviceIdMiddleware` | Issues the `ic_did` cookie when absent and puts the id in `HttpContext.Items["ic_did"]` for the rate limiter and device hashing. |
+| `CultureCookie` | Writes the one-year culture cookie; used by `LanguageController` and by `TagalogUrls` so later pages stay in the chosen language. |
+| `TagalogUrls` | Rewrites only the indexable `/tl` paths and makes them render in Filipino. |
+| `OfficeHours` | Parses admin-entered hours text such as `Tue–Sat, 8:00 AM–5:00 PM`; `StatusResolver` uses it for outside-hours display, and the board and map use the open days for the office-hours notification. |
+| `ProjectTeam` | The four team members shown on the privacy page and in its structured data. |
 | `DbSeeder` | Ensures roles and settings exist, bootstraps an admin from `Seed:*` when none holds the role, and seeds two offices/four windows only in Development. Missing admin credentials log a warning without preventing other seed data. |
 
 ## Middleware and pipeline order
@@ -118,21 +123,22 @@ The references are the [EF Core MVC product catalog lab](guides/ef-core-mvc-sql-
 `Program.cs` registers the pipeline in this order, which is load-bearing:
 
 1. `UseForwardedHeaders` trusts forwarded client IP and scheme from the hosting proxy.
-2. `/healthz` returns `ok` without database access, before HTTPS redirection.
-3. Exception handler / HSTS (non-Development), then status-code page re-execution.
-4. `UseHttpsRedirection`.
-5. Brotli/Gzip response compression, excluding `/hubs/status`; HTML compression is acceptable because antiforgery request tokens are re-randomized per response.
-6. `UseStaticFiles` for `wwwroot` — versioned assets cache immutably for one year; unversioned assets cache for one week.
-7. `TagalogUrls.Rewrite`: `/tl`, `/tl/Map`, `/tl/Privacy`, `/tl/Office/{id}` and `/tl/Window/{id}` drop the prefix, render in Tagalog with their own canonical URL and `hreflang` links, and set the culture cookie so live fragments and later pages stay in Tagalog. Any other `/tl` path is a 404.
-8. `UseRequestLocalization`: a `/tl` URL first, then the culture cookie, then `Accept-Language`.
-9. `UseRouting`.
-10. Conditional-GET middleware scoped to `/Board/Cards` and `/Board/Office/{id}`, then `UseOutputCache`. On a conditional cache miss, the middleware lets output caching store the full response before converting a matching ETag to 304; cache hits handle validators directly.
-11. `DeviceIdMiddleware` — before the rate limiter so `public-post` has an `ic_did` partition key on a first-visit POST.
-12. `UseRateLimiter`: fixed window, 30 public POSTs per minute per device.
-13. `UseAuthentication`, then `UseAuthorization`.
-14. Area/default controller routes and `/hubs/status` endpoint mapping.
+2. `SecurityHeadersMiddleware` sets `nosniff`, `X-Frame-Options: DENY`, the referrer policy and, outside Development, the Content Security Policy.
+3. `/healthz` returns `ok` without database access, before HTTPS redirection.
+4. Exception handler and HSTS outside Development; then status-code page re-execution.
+5. `UseHttpsRedirection`.
+6. Brotli/Gzip response compression, excluding `/hubs/status`; HTML compression is acceptable because antiforgery request tokens are re-randomized per response.
+7. `UseStaticFiles` for `wwwroot` — versioned assets cache immutably for one year; unversioned assets cache for one week.
+8. `TagalogUrls.Rewrite`: `/tl`, `/tl/Map`, `/tl/Privacy`, `/tl/Office/{id}` and `/tl/Window/{id}` drop the prefix, render in Tagalog with their own canonical URL and `hreflang` links, and set the culture cookie so live fragments and later pages stay in Tagalog. Any other `/tl` path is a 404.
+9. `UseRequestLocalization`: a `/tl` URL first, then the culture cookie, then `Accept-Language`; UI cultures are `en` (default) and `fil`.
+10. `UseRouting`.
+11. Conditional-GET middleware scoped to `/Board/Cards` and `/Board/Office/{id}`, then `UseOutputCache`. On a conditional cache miss, the middleware lets output caching store the full response before converting a matching ETag to 304; cache hits handle validators directly.
+12. `DeviceIdMiddleware` — before the rate limiter so `public-post` has an `ic_did` partition key on a first-visit POST.
+13. `UseRateLimiter`: fixed window, 30 public POSTs per minute per device.
+14. `UseAuthentication`, then `UseAuthorization`.
+15. Area/default controller routes and `/hubs/status` endpoint mapping.
 
-Before serving requests, Development runs `Database.MigrateAsync()`. All non-Testing environments run `DbSeeder`; the test fixture owns test seeding. In production, the container entrypoint runs the EF migration bundle when `MIGRATIONS_CONNECTION` is set, then starts the app. Identity data-protection keys persist in PostgreSQL so authentication cookies survive container restarts.
+Before serving requests (after the `/healthz` registration), Development runs `Database.MigrateAsync()`. All non-Testing environments run `DbSeeder`; the test fixture owns test seeding. In production, the container entrypoint runs the EF migration bundle when `MIGRATIONS_CONNECTION` is set, then starts the app. Identity data-protection keys persist in the application database so authentication cookies survive container restarts.
 
 ## Real-time
 
@@ -165,7 +171,7 @@ Committed `appsettings*.json` provide safe defaults. Local secrets use user-secr
 | Key | Where | Meaning |
 |---|---|---|
 | `ConnectionStrings:DefaultConnection` | `appsettings.Development.json`; overridable in user-secrets or environment variables | `Host=localhost;Port=5432;Database=IskoCheck;Username=postgres;Password=postgres` locally; pooled Neon connection in production (D13). |
-| `Database:Provider` | environment variable `Database__Provider` | `Postgres` by default, or `SqlServer`; any other value fails startup. |
+| `Database:Provider` | environment variable `Database__Provider`, or the `sqlserver` launch profile | `Postgres` by default, or `SqlServer`; any other value fails startup. |
 | `Suspensions:PollMinutes` | `appsettings.json` | Poller interval in minutes; `10`. |
 | `Suspensions:Sources` | `appsettings.json` | Array of `{ Name, SourceKind, Url, Format, ItemSelector, Enabled }`. |
 | `Suspensions:Keywords` | `appsettings.json` | Case-insensitive keyword lists for suspension, area and level terms. |
@@ -206,6 +212,7 @@ Sample `Suspensions` section:
 ```
 
 Only PUP is polled. DepEd and Malacañang announcements are entered manually at `/Admin/Suspensions/Create`.
+`SeoController` also serves `/robots.txt`, `/sitemap.xml` and `/llms.txt`; the sitemap includes canonical English and Tagalog indexable URLs. IndexNow key verification is served as a static file from `wwwroot`.
 
 ## Deployment scope
 

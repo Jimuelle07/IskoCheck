@@ -50,7 +50,7 @@ Then run the app from the repository root:
 dotnet run --project web
 ```
 
-Run the tests with `dotnet test`. Integration tests use the `IskoCheck_Test` database on the same instance.
+Run the NUnit tests with `dotnet test`. Integration tests use the `IskoCheck_Test` database on the same instance.
 
 In Development, startup applies migrations and seeds two demo offices with four windows when the offices table is empty. The admin account is created from the seed secrets only when no admin exists. Production directory data is imported separately, not app-seeded. Database configuration and troubleshooting are in [docs/setup.md](docs/setup.md).
 
