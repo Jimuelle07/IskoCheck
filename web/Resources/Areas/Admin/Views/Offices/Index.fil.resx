@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Offices" xml:space="preserve"><value>Mga opisina</value></data>
+  <data name="Admin · Offices" xml:space="preserve"><value>Admin · Mga opisina</value></data>
+  <data name="Manage campus offices, their public status, and map locations." xml:space="preserve"><value>Pamahalaan ang mga opisina sa campus, ang kanilang pampublikong status, at ang lokasyon nila sa mapa.</value></data>
+  <data name="Create office" xml:space="preserve"><value>Gumawa ng opisina</value></data>
+  <data name="Office" xml:space="preserve"><value>Opisina</value></data>
+  <data name="Order" xml:space="preserve"><value>Pagkakasunod</value></data>
+  <data name="Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Actions" xml:space="preserve"><value>Mga aksyon</value></data>
+  <data name="No offices yet." xml:space="preserve"><value>Wala pang opisina.</value></data>
+  <data name="Search offices" xml:space="preserve"><value>Maghanap ng opisina</value></data>
+  <data name="Office name, kind or building" xml:space="preserve"><value>Pangalan, uri, o gusali ng opisina</value></data>
+  <data name="No matching offices." xml:space="preserve"><value>Walang tugmang opisina.</value></data>
+  <data name="Registrar" xml:space="preserve"><value>Registrar</value></data>
+  <data name="Cashier" xml:space="preserve"><value>Cashier</value></data>
+  <data name="Other" xml:space="preserve"><value>Iba pa</value></data>
+  <data name="Location not yet confirmed" xml:space="preserve"><value>Hindi pa kumpirmado ang lokasyon</value></data>
+  <data name="Not on map" xml:space="preserve"><value>Wala sa mapa</value></data>
+  <data name="Active" xml:space="preserve"><value>Aktibo</value></data>
+  <data name="Inactive" xml:space="preserve"><value>Hindi aktibo</value></data>
+  <data name="Update status" xml:space="preserve"><value>I-update ang status</value></data>
+  <data name="Edit" xml:space="preserve"><value>I-edit</value></data>
+  <data name="Pin" xml:space="preserve"><value>I-pin</value></data>
+  <data name="Reactivate" xml:space="preserve"><value>I-activate muli</value></data>
+  <data name="Deactivate" xml:space="preserve"><value>I-deactivate</value></data>
+  <data name="Delete" xml:space="preserve"><value>Burahin</value></data>
+  <data name="Deactivate {0}? Its windows disappear from the public board." xml:space="preserve"><value>I-deactivate ang {0}? Mawawala ang mga window nito sa pampublikong status board.</value></data>
+  <data name="Delete {0} permanently? Its {1} window and their status history are removed. This cannot be undone." xml:space="preserve"><value>Permanenteng burahin ang {0}? Mabubura ang {1} window nito at ang kasaysayan ng status nito. Hindi na ito maibabalik.</value></data>
+  <data name="Delete {0} permanently? Its {1} windows and their status history are removed. This cannot be undone." xml:space="preserve"><value>Permanenteng burahin ang {0}? Mabubura ang {1} window nito at ang kasaysayan ng kanilang status. Hindi na ito maibabalik.</value></data>
+</root>

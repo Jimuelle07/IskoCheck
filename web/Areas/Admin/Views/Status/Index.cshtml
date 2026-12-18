@@ -1,22 +1,22 @@
 @model List<OfficeStatusViewModel>
 @{
-    ViewData["Title"] = "Update status";
+    ViewData["Title"] = L["Update status"];
 }
 
 <header class="admin-head">
     <div class="admin-head-text">
-        <p class="kicker">Admin · Status</p>
-        <h1 class="admin-title">Update status</h1>
-        <p class="admin-lead">Select an office to update all its windows or set an individual window’s status.</p>
+        <p class="kicker">@L["Admin · Status"]</p>
+        <h1 class="admin-title">@L["Update status"]</h1>
+        <p class="admin-lead">@L["Select an office to update all its windows or set an individual window’s status."]</p>
     </div>
 </header>
 <section class="admin-panel mb-3">
-    <label for="office-search" class="form-label">Search offices</label>
-    <input id="office-search" type="search" class="form-control" placeholder="Office name or building" autocomplete="off" />
+    <label for="office-search" class="form-label">@L["Search offices"]</label>
+    <input id="office-search" type="search" class="form-control" placeholder="@L["Office name or building"]" autocomplete="off" />
 </section>
 <section class="admin-panel admin-panel-flush table-responsive">
     <table class="table table-hover align-middle mb-0">
-        <thead><tr><th scope="col">Office</th><th scope="col">Active windows</th><th scope="col">Current status</th></tr></thead>
+        <thead><tr><th scope="col">@L["Office"]</th><th scope="col">@L["Active windows"]</th><th scope="col">@L["Current status"]</th></tr></thead>
         <tbody>
         @foreach (var item in Model)
         {
@@ -26,11 +26,11 @@
                 <td>
                     @if (item.Windows.Count == 0)
                     {
-                        <span class="text-body-secondary">No active windows</span>
+                        <span class="text-body-secondary">@L["No active windows"]</span>
                     }
                     @foreach (var group in item.Windows.GroupBy(w => w.Status.State).OrderBy(g => g.Key))
                     {
-                        <span class="d-inline-block me-3">@group.Count() @group.Key</span>
+                        <span class="d-inline-block me-3">@group.Count() @L[group.Key.ToString()]</span>
                     }
                 </td>
             </tr>
@@ -38,8 +38,8 @@
         </tbody>
     </table>
 </section>
-<p id="office-empty" class="text-body-secondary mt-3" role="status" hidden="@(Model.Count != 0)">No matching active offices.</p>
+<p id="office-empty" class="text-body-secondary mt-3" role="status" hidden="@(Model.Count != 0)">@L["No matching active offices."]</p>
 
 @section Scripts {
-    <script src="~/js/admin-status.js" asp-append-version="true" defer></script>
+    <script src="~/js/admin-office-search.js" asp-append-version="true" defer></script>
 }
